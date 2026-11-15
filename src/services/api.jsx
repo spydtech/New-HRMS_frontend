@@ -1,8 +1,9 @@
 import axios from "axios";
 
-//const API_URL = "http://localhost:8000/api/v1";
+// const API_URL = "http://localhost:8000/api/v1";
 //const API_URL = "https://www.api.hrms.spydtech.com";
 const API_URL = "https://api.hrms.spydtech.com/api/v1";
+export const WS_CHAT_URL = API_URL.replace(/^http/, "ws") + "/chat";
 
 // Do NOT set a default Content-Type. Axios picks the right one automatically:
 // - JSON object → application/json
@@ -245,6 +246,211 @@ export const bankAccountAPI = {
   update: (data) => api.put("/bank-account", data),
   listAll: () => api.get("/bank-account/all"),
 };
+
+
+// ---------- NEW: Compensation ----------
+export const compensationAPI = {
+  get: (userId) => api.get(`/compensation/${userId}`),
+  update: (userId, data) => api.put(`/compensation/${userId}`, data),
+};
+
+// ---------- NEW: IT Declarations ----------
+export const itDeclarationsAPI = {
+  stats: (userId) =>
+    api.get("/it-declarations/stats", {
+      params: userId ? { user_id: userId } : {},
+    }),
+  list: (params = {}) => api.get("/it-declarations", { params }),
+  create: (data) => api.post("/it-declarations", data),
+  requestReturn: (data) => api.post("/it-declarations/request", data),
+};
+
+// ---------- Users (for employee dropdowns) ----------
+export const usersAPI = {
+  list: async () => {
+    const res = await api.get("/auth/all-users");
+    // /auth/all-users wraps the payload as { data: [...] }; /users does not.
+    const users = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
+    return { ...res, data: users };
+  },
+  getById: (id) => api.get(`/users/${id}`),
+};
+
+
+// ---------- Chat ----------
+export const chatAPI = {
+  contacts: () => api.get("/chat/contacts"),
+  history: (otherUserId, params = {}) =>
+    api.get(`/chat/history/${otherUserId}`, { params }),
+  send: (formData) =>
+    api.post("/chat/send", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }),
+  markRead: (otherUserId) => api.post(`/chat/mark-read/${otherUserId}`),
+  unreadCount: () => api.get("/chat/unread-count"),
+  conversations: () => api.get("/chat/conversations"),
+  heartbeat: () => api.post("/chat/heartbeat"),
+};
+
+// ---------- Posts ----------
+export const postsAPI = {
+  list: (params = {}) => api.get("/posts", { params }),
+  create: (formData) =>
+    api.post("/posts", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }),
+  remove: (postId) => api.delete(`/posts/${postId}`),
+  toggleLike: (postId) => api.post(`/posts/${postId}/like`),
+  listComments: (postId) => api.get(`/posts/${postId}/comments`),
+  addComment: (postId, content) =>
+    api.post(`/posts/${postId}/comments`, { content }),
+  removeComment: (postId, commentId) =>
+    api.delete(`/posts/${postId}/comments/${commentId}`),
+};
+//Admin
+// ---------- Company Information ----------
+export const companyInfoAPI = {
+  get: () => api.get("/company-info"),
+  update: (data) => api.put("/company-info", data),
+};
+
+
+// ---------- Notifications ----------
+export const notificationsAPI = {
+  list: (params = {}) => api.get("/notifications", { params }),
+  unreadCount: () => api.get("/notifications/unread-count"),
+  stats: () => api.get("/notifications/stats"),
+  markOneRead: (id) => api.post(`/notifications/${id}/read`),
+  markAllRead: () => api.post("/notifications/read-all"),
+  remove: (id) => api.delete(`/notifications/${id}`),
+  clearRead: () => api.delete("/notifications/clear-read"),
+  broadcast: (data) => api.post("/notifications/broadcast", data),
+};
+
+// ---------- Tickets ----------
+export const ticketsAPI = {
+  list: (params = {}) => api.get("/tickets", { params }),
+  stats: () => api.get("/tickets/stats"),
+  getById: (id) => api.get(`/tickets/${id}`),
+  create: (data) => api.post("/tickets", data),
+  update: (id, data) => api.patch(`/tickets/${id}`, data),
+  messages: (id) => api.get(`/tickets/${id}/messages`),
+  sendMessage: (id, content) =>
+    api.post(`/tickets/${id}/messages`, { content }),
+  markMessagesRead: (id) => api.post(`/tickets/${id}/messages/mark-read`),
+};
+
+// ---------- Hiring (HR) ----------
+// export const hiringAPI = {
+//   // Jobs
+//   listJobs: (params = {}) => api.get("/hiring/jobs", { params }),
+//   createJob: (data) => api.post("/hiring/jobs", data),
+//   getJob: (id) => api.get(`/hiring/jobs/${id}`),
+//   updateJob: (id, data) => api.patch(`/hiring/jobs/${id}`, data),
+//   deleteJob: (id) => api.delete(`/hiring/jobs/${id}`),
+
+//   // Applications
+//   listApplications: (params = {}) => api.get("/hiring/applications", { params }),
+//   createApplication: (data) => api.post("/hiring/applications", data),
+//   updateStage: (id, data) => api.patch(`/hiring/applications/${id}/stage`, data),
+
+//   // Interviews
+//   listInterviews: (appId) => api.get(`/hiring/applications/${appId}/interviews`),
+//   scheduleInterview: (appId, data) =>
+//     api.post(`/hiring/applications/${appId}/interviews`, data),
+//   submitFeedback: (interviewId, data) =>
+//     api.post(`/hiring/interviews/${interviewId}/feedback`, data),
+
+//   // Offers
+//   listOffers: (appId) => api.get(`/hiring/applications/${appId}/offers`),
+//   createOffer: (appId, data) =>
+//     api.post(`/hiring/applications/${appId}/offers`, data),
+//   sendOffer: (offerId) => api.post(`/hiring/offers/${offerId}/send`),
+
+//   // Hire + Onboarding
+//   hire: (appId) => api.post(`/hiring/applications/${appId}/hire`),
+//   getOnboarding: (appId) => api.get(`/hiring/applications/${appId}/onboarding`),
+//   updateOnboarding: (appId, data) =>
+//     api.patch(`/hiring/applications/${appId}/onboarding`, data),
+
+//   // Export
+//   exportExcel: (jobId) =>
+//     api.get(`/hiring/jobs/${jobId}/applications/export.xlsx`, {
+//       responseType: "blob",
+//     }),
+
+//   // Stats
+//   stats: () => api.get("/hiring/stats"),
+// };
+
+
+
+export const hiringAPI = {
+  // Jobs
+  listJobs: (params = {}) => api.get("/hiring/jobs", { params }),
+  createJob: (data) => api.post("/hiring/jobs", data),
+  getJob: (id) => api.get(`/hiring/jobs/${id}`),
+  updateJob: (id, data) => api.patch(`/hiring/jobs/${id}`, data),
+  deleteJob: (id) => api.delete(`/hiring/jobs/${id}`),
+
+  // Applications
+  listApplications: (params = {}) => api.get("/hiring/applications", { params }),
+  createApplication: (data) => api.post("/hiring/applications", data),
+  updateStage: (id, data) => api.patch(`/hiring/applications/${id}/stage`, data),
+
+  // Interviews
+  listInterviews: (appId) => api.get(`/hiring/applications/${appId}/interviews`),
+  scheduleInterview: (appId, data) =>
+    api.post(`/hiring/applications/${appId}/interviews`, data),
+  submitFeedback: (interviewId, data) =>
+    api.post(`/hiring/interviews/${interviewId}/feedback`, data),
+
+  // Offers
+  listOffers: (appId) => api.get(`/hiring/applications/${appId}/offers`),
+  createOffer: (appId, data) =>
+    api.post(`/hiring/applications/${appId}/offers`, data),
+  sendOffer: (offerId) => api.post(`/hiring/offers/${offerId}/send`),
+
+  // Hire + Onboarding
+  hire: (appId) => api.post(`/hiring/applications/${appId}/hire`),
+  getOnboarding: (appId) => api.get(`/hiring/applications/${appId}/onboarding`),
+  updateOnboarding: (appId, data) =>
+    api.patch(`/hiring/applications/${appId}/onboarding`, data),
+
+  // Export
+  exportExcel: (jobId) =>
+    api.get(`/hiring/jobs/${jobId}/applications/export.xlsx`, {
+      responseType: "blob",
+    }),
+
+  // Stats
+  stats: () => api.get("/hiring/stats"),
+
+  // ── NEW: manual email resends (bypass auto-mode toggle) ──
+  sendAckEmail:        (appId)       => api.post(`/hiring/applications/${appId}/send-ack-email`),
+  resendInterviewEmail:(interviewId) => api.post(`/hiring/interviews/${interviewId}/send-email`),
+  resendOfferEmail:    (offerId)     => api.post(`/hiring/offers/${offerId}/send-email`),
+};
+
+// ---------- Automation (auto-mode toggle) ----------
+export const automationAPI = {
+  getSettings:    ()     => api.get("/automation/settings"),
+  updateSettings: (data) => api.patch("/automation/settings", data),
+};
+
+// ---------- Careers (public — no auth) ----------
+export const careersAPI = {
+  listJobs: () => api.get("/careers/jobs"),
+  getJob: (slug) => api.get(`/careers/jobs/${slug}`),
+  apply: (slug, formData) =>
+    api.post(`/careers/jobs/${slug}/apply`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }),
+  status: (token) => api.get(`/careers/status/${token}`),
+  acceptOffer: (token) => api.post(`/careers/offers/${token}/accept`),
+  declineOffer: (token) => api.post(`/careers/offers/${token}/decline`),
+};
+
 
 // Only export things NOT already exported above.
 // documentsAPI and educationAPI are already exported via `export const`.

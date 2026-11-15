@@ -292,11 +292,281 @@
 
 
 
+// /* eslint-disable no-unused-vars */
+// import { useState, useEffect } from "react";
+// import { useDispatch, useSelector } from "react-redux";
+// import { toast } from "react-toastify";
+// import { FiPlusCircle, FiEdit, FiTrash2 } from "react-icons/fi";
+// import {
+//   fetchHolidays,
+//   createHoliday,
+//   updateHoliday,
+//   deleteHoliday,
+//   selectHolidays,
+//   selectHolidaysLoading,
+//   selectHolidaysSaving,
+//   clearHolidayError,
+// } from "../../../store/slices/holidaySlice";
+
+// const EMPTY = { day: "", date: "", holidayName: "" };
+
+// function HolidayList() {
+//   const dispatch = useDispatch();
+//   const holidays = useSelector(selectHolidays);
+//   const loading = useSelector(selectHolidaysLoading);
+//   const saving = useSelector(selectHolidaysSaving);
+
+//   const [isModalOpen, setIsModalOpen] = useState(false);
+//   const [newHoliday, setNewHoliday] = useState(EMPTY);
+//   const [editId, setEditId] = useState(null);
+
+//   useEffect(() => {
+//     dispatch(fetchHolidays());
+//   }, [dispatch]);
+
+//   const handleInputChange = (e) => {
+//     const { name, value } = e.target;
+//     setNewHoliday((prev) => ({ ...prev, [name]: value }));
+//   };
+
+//   const closeModal = () => {
+//     setIsModalOpen(false);
+//     setEditId(null);
+//     setNewHoliday(EMPTY);
+//   };
+
+//   const handleAddHoliday = async () => {
+//     if (!newHoliday.date || !newHoliday.holidayName.trim()) {
+//       toast.error("Date and name are required");
+//       return;
+//     }
+
+//     const result = await dispatch(
+//       createHoliday({
+//         day: newHoliday.day || undefined,
+//         date: newHoliday.date,
+//         holidayName: newHoliday.holidayName.trim(),
+//       })
+//     );
+
+//     if (createHoliday.fulfilled.match(result)) {
+//       toast.success("Holiday added");
+//       closeModal();
+//     } else {
+//       toast.error(result.payload || "Failed to add holiday");
+//       dispatch(clearHolidayError());
+//     }
+//   };
+
+//   const handleEditHoliday = (holiday) => {
+//     setNewHoliday({
+//       day: holiday.day || "",
+//       date: (holiday.date || "").toString().slice(0, 10),
+//       holidayName: holiday.holidayName || holiday.holiday_name || "",
+//     });
+//     setEditId(holiday.id);
+//     setIsModalOpen(true);
+//   };
+
+//   const handleUpdateHoliday = async () => {
+//     if (!editId) return;
+
+//     const result = await dispatch(
+//       updateHoliday({
+//         id: editId,
+//         data: {
+//           day: newHoliday.day || undefined,
+//           date: newHoliday.date,
+//           holidayName: newHoliday.holidayName.trim(),
+//         },
+//       })
+//     );
+
+//     if (updateHoliday.fulfilled.match(result)) {
+//       toast.success("Holiday updated");
+//       closeModal();
+//     } else {
+//       toast.error(result.payload || "Failed to update holiday");
+//       dispatch(clearHolidayError());
+//     }
+//   };
+
+//   const handleDeleteHoliday = async (id) => {
+//     if (!window.confirm("Delete this holiday?")) return;
+//     const result = await dispatch(deleteHoliday(id));
+//     if (deleteHoliday.fulfilled.match(result)) {
+//       toast.success("Holiday deleted");
+//     } else {
+//       toast.error(result.payload || "Failed to delete holiday");
+//       dispatch(clearHolidayError());
+//     }
+//   };
+
+//   return (
+//     <>
+//       <div className="p-4 mt-4 min-h-screen">
+//         <h2 className="text-[#0098F1] lg:text-lg text-sm font-bold">
+//           HR / Holidays List
+//         </h2>
+
+//         <div className="flex mt-2 justify-end">
+//           <button
+//             type="button"
+//             className="flex items-center justify-center py-3 px-4 mt-2 rounded-lg bg-[#0098f1] text-white text-sm lg:text-lg"
+//             onClick={() => {
+//               setNewHoliday(EMPTY);
+//               setEditId(null);
+//               setIsModalOpen(true);
+//             }}
+//           >
+//             <FiPlusCircle className="text-xl mr-2 font-bold" />
+//             Add Holiday
+//           </button>
+//         </div>
+
+//         {loading ? (
+//           <div className="p-6 text-center text-gray-500">Loading...</div>
+//         ) : (
+//           <div className="mt-2 overflow-x-scroll pt-4">
+//             <table className="min-w-full max-w-3xl mx-auto text-nowrap">
+//               <thead className="bg-[#0098f1] text-white">
+//                 <tr>
+//                   {["Sl.No", "Day", "Date", "Holiday Name", "Action"].map((h) => (
+//                     <th
+//                       key={h}
+//                       className="py-3 px-4 border-r border-white text-center text-sm font-medium"
+//                     >
+//                       {h}
+//                     </th>
+//                   ))}
+//                 </tr>
+//               </thead>
+//               <tbody>
+//                 {holidays.length === 0 && (
+//                   <tr>
+//                     <td colSpan={5} className="text-center p-6 text-gray-500">
+//                       No holidays yet
+//                     </td>
+//                   </tr>
+//                 )}
+//                 {holidays.map((holiday, index) => (
+//                   <tr
+//                     key={holiday.id}
+//                     className="bg-white border border-[#0098F1]"
+//                   >
+//                     <td className="py-3 px-4 border-r border-[#0098f1] text-center">
+//                       {index + 1}
+//                     </td>
+//                     <td className="py-3 px-4 border-r border-[#0098f1] text-center">
+//                       {holiday.day}
+//                     </td>
+//                     <td className="py-3 px-4 border-r border-[#0098f1] text-center">
+//                       {holiday.date}
+//                     </td>
+//                     <td className="py-3 px-4 border-r border-[#0098f1] text-center">
+//                       {holiday.holidayName || holiday.holiday_name}
+//                     </td>
+//                     <td className="py-3 px-4 text-center">
+//                       <button
+//                         className="text-blue-500 mr-3"
+//                         onClick={() => handleEditHoliday(holiday)}
+//                       >
+//                         <FiEdit className="inline text-xl" />
+//                       </button>
+//                       <button
+//                         className="text-red-500"
+//                         onClick={() => handleDeleteHoliday(holiday.id)}
+//                       >
+//                         <FiTrash2 className="inline text-xl" />
+//                       </button>
+//                     </td>
+//                   </tr>
+//                 ))}
+//               </tbody>
+//             </table>
+//           </div>
+//         )}
+//       </div>
+
+//       {isModalOpen && (
+//         <div className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-50">
+//           <div className="bg-white lg:w-full w-80 rounded-lg p-6 max-w-lg">
+//             <h2 className="text-2xl mb-4">
+//               {editId ? "Edit Holiday" : "Add Holiday"}
+//             </h2>
+//             <form onSubmit={(e) => e.preventDefault()}>
+//               <div className="mb-4">
+//                 <label className="block text-gray-700">Day</label>
+//                 <input
+//                   type="text"
+//                   name="day"
+//                   value={newHoliday.day}
+//                   onChange={handleInputChange}
+//                   placeholder="Auto-filled from date if empty"
+//                   className="border p-2 w-full rounded"
+//                 />
+//               </div>
+//               <div className="mb-4">
+//                 <label className="block text-gray-700">Date</label>
+//                 <input
+//                   type="date"
+//                   name="date"
+//                   value={newHoliday.date}
+//                   onChange={handleInputChange}
+//                   className="border p-2 w-full rounded"
+//                   required
+//                 />
+//               </div>
+//               <div className="mb-4">
+//                 <label className="block text-gray-700">Holiday Name</label>
+//                 <input
+//                   type="text"
+//                   name="holidayName"
+//                   value={newHoliday.holidayName}
+//                   onChange={handleInputChange}
+//                   className="border p-2 w-full rounded"
+//                   required
+//                 />
+//               </div>
+
+//               <div className="flex justify-end gap-2">
+//                 <button
+//                   type="button"
+//                   disabled={saving}
+//                   onClick={editId ? handleUpdateHoliday : handleAddHoliday}
+//                   className={`text-white px-4 py-3 rounded ${
+//                     saving ? "bg-gray-400" : "bg-[#0098f1] hover:opacity-90"
+//                   }`}
+//                 >
+//                   {saving ? "Saving..." : editId ? "Update" : "Add"}
+//                 </button>
+//                 <button
+//                   type="button"
+//                   onClick={closeModal}
+//                   className="bg-gray-500 text-white px-4 py-3 rounded hover:bg-gray-600"
+//                 >
+//                   Cancel
+//                 </button>
+//               </div>
+//             </form>
+//           </div>
+//         </div>
+//       )}
+//     </>
+//   );
+// }
+
+// export default HolidayList;
+
+
+
+
+
 /* eslint-disable no-unused-vars */
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import { FiPlusCircle, FiEdit, FiTrash2 } from "react-icons/fi";
+import { FiPlusCircle, FiEdit, FiTrash2, FiX, FiCalendar } from "react-icons/fi";
 import {
   fetchHolidays,
   createHoliday,
@@ -404,148 +674,203 @@ function HolidayList() {
 
   return (
     <>
-      <div className="p-4 mt-4 min-h-screen">
-        <h2 className="text-[#0098F1] lg:text-lg text-sm font-bold">
-          HR / Holidays List
-        </h2>
+      <div className="p-4 mt-4 min-h-screen app-bg-tint rounded-2xl">
+        {/* ─── Header Section ─── */}
+        <div className="flex flex-wrap justify-between items-end gap-3 mb-6">
+          <div>
+            <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+              HR · Management
+            </p>
+            <h1 className="text-2xl font-bold text-slate-900 mt-1 flex items-center gap-2">
+              Holidays List
+            </h1>
+            <p className="text-sm text-slate-500 mt-0.5">
+              Manage company holidays and time off for the year.
+            </p>
+          </div>
 
-        <div className="flex mt-2 justify-end">
           <button
             type="button"
-            className="flex items-center justify-center py-3 px-4 mt-2 rounded-lg bg-[#0098f1] text-white text-sm lg:text-lg"
             onClick={() => {
               setNewHoliday(EMPTY);
               setEditId(null);
               setIsModalOpen(true);
             }}
+            className="flex items-center gap-2 bg-brand-gradient text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-all shadow-md shadow-[var(--primary-rgb)]/30 hover:shadow-lg"
           >
-            <FiPlusCircle className="text-xl mr-2 font-bold" />
+            <FiPlusCircle size={16} />
             Add Holiday
           </button>
         </div>
 
+        {/* ─── Table Section ─── */}
         {loading ? (
-          <div className="p-6 text-center text-gray-500">Loading...</div>
+          <div className="flex justify-center items-center h-64 bg-white border border-slate-200 rounded-2xl shadow-sm">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--primary)]"></div>
+          </div>
         ) : (
-          <div className="mt-2 overflow-x-scroll pt-4">
-            <table className="min-w-full max-w-3xl mx-auto text-nowrap">
-              <thead className="bg-[#0098f1] text-white">
-                <tr>
-                  {["Sl.No", "Day", "Date", "Holiday Name", "Action"].map((h) => (
-                    <th
-                      key={h}
-                      className="py-3 px-4 border-r border-white text-center text-sm font-medium"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {holidays.length === 0 && (
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-slate-50 border-b border-slate-200">
                   <tr>
-                    <td colSpan={5} className="text-center p-6 text-gray-500">
-                      No holidays yet
-                    </td>
+                    <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider w-16 text-center">
+                      Sl.No
+                    </th>
+                    <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                      Holiday Name
+                    </th>
+                    <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider w-32">
+                      Day
+                    </th>
+                    <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider w-40">
+                      Date
+                    </th>
+                    <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider w-32 text-right">
+                      Action
+                    </th>
                   </tr>
-                )}
-                {holidays.map((holiday, index) => (
-                  <tr
-                    key={holiday.id}
-                    className="bg-white border border-[#0098F1]"
-                  >
-                    <td className="py-3 px-4 border-r border-[#0098f1] text-center">
-                      {index + 1}
-                    </td>
-                    <td className="py-3 px-4 border-r border-[#0098f1] text-center">
-                      {holiday.day}
-                    </td>
-                    <td className="py-3 px-4 border-r border-[#0098f1] text-center">
-                      {holiday.date}
-                    </td>
-                    <td className="py-3 px-4 border-r border-[#0098f1] text-center">
-                      {holiday.holidayName || holiday.holiday_name}
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <button
-                        className="text-blue-500 mr-3"
-                        onClick={() => handleEditHoliday(holiday)}
-                      >
-                        <FiEdit className="inline text-xl" />
-                      </button>
-                      <button
-                        className="text-red-500"
-                        onClick={() => handleDeleteHoliday(holiday.id)}
-                      >
-                        <FiTrash2 className="inline text-xl" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {holidays.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-16 text-center">
+                        <div className="flex flex-col items-center justify-center text-slate-400">
+                          <FiCalendar size={32} className="mb-3 opacity-20" />
+                          <p className="text-sm font-medium text-slate-600">No holidays added yet</p>
+                          <p className="text-xs mt-1">Click "Add Holiday" to get started.</p>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  {holidays.map((holiday, index) => (
+                    <tr
+                      key={holiday.id}
+                      className="hover:bg-slate-50/70 transition-colors group"
+                    >
+                      <td className="py-4 px-6 text-center text-slate-500">
+                        {index + 1}
+                      </td>
+                      <td className="py-4 px-6 font-semibold text-slate-800">
+                        {holiday.holidayName || holiday.holiday_name}
+                      </td>
+                      <td className="py-4 px-6 text-slate-600">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-gradient-soft text-brand">
+                          {holiday.day || "—"}
+                        </span>
+                      </td>
+                      <td className="py-4 px-6 text-slate-600">
+                        {holiday.date}
+                      </td>
+                      <td className="py-4 px-6 text-right">
+                        <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <button
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--primary)] hover:bg-[rgba(var(--primary-rgb),0.1)] transition-colors"
+                            onClick={() => handleEditHoliday(holiday)}
+                            title="Edit"
+                          >
+                            <FiEdit size={15} />
+                          </button>
+                          <button
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-600 hover:bg-rose-50 transition-colors"
+                            onClick={() => handleDeleteHoliday(holiday.id)}
+                            title="Delete"
+                          >
+                            <FiTrash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
 
+      {/* ─── Modal Section ─── */}
       {isModalOpen && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-50">
-          <div className="bg-white lg:w-full w-80 rounded-lg p-6 max-w-lg">
-            <h2 className="text-2xl mb-4">
-              {editId ? "Edit Holiday" : "Add Holiday"}
-            </h2>
-            <form onSubmit={(e) => e.preventDefault()}>
-              <div className="mb-4">
-                <label className="block text-gray-700">Day</label>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            {/* Modal Header */}
+            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+              <h2 className="text-lg font-bold text-slate-900">
+                {editId ? "Edit Holiday" : "Add New Holiday"}
+              </h2>
+              <button
+                onClick={closeModal}
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors"
+              >
+                <FiX size={18} />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <form onSubmit={(e) => e.preventDefault()} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Holiday Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="holidayName"
+                  value={newHoliday.holidayName}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Diwali, New Year"
+                  className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.25)] outline-none transition-all text-sm"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Date <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  name="date"
+                  value={newHoliday.date}
+                  onChange={handleInputChange}
+                  className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.25)] outline-none transition-all text-sm"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Day (Optional)
+                </label>
                 <input
                   type="text"
                   name="day"
                   value={newHoliday.day}
                   onChange={handleInputChange}
                   placeholder="Auto-filled from date if empty"
-                  className="border p-2 w-full rounded"
-                />
-              </div>
-              <div className="mb-4">
-                <label className="block text-gray-700">Date</label>
-                <input
-                  type="date"
-                  name="date"
-                  value={newHoliday.date}
-                  onChange={handleInputChange}
-                  className="border p-2 w-full rounded"
-                  required
-                />
-              </div>
-              <div className="mb-4">
-                <label className="block text-gray-700">Holiday Name</label>
-                <input
-                  type="text"
-                  name="holidayName"
-                  value={newHoliday.holidayName}
-                  onChange={handleInputChange}
-                  className="border p-2 w-full rounded"
-                  required
+                  className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.25)] outline-none transition-all text-sm"
                 />
               </div>
 
-              <div className="flex justify-end gap-2">
+              {/* Modal Footer */}
+              <div className="flex justify-end gap-2 pt-4 mt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+                >
+                  Cancel
+                </button>
                 <button
                   type="button"
                   disabled={saving}
                   onClick={editId ? handleUpdateHoliday : handleAddHoliday}
-                  className={`text-white px-4 py-3 rounded ${
-                    saving ? "bg-gray-400" : "bg-[#0098f1] hover:opacity-90"
+                  className={`px-6 py-2.5 rounded-lg text-sm font-semibold text-white transition-all shadow-md ${
+                    saving
+                      ? "bg-slate-400 cursor-not-allowed"
+                      : "bg-brand-gradient shadow-[var(--primary-rgb)]/30 hover:shadow-lg"
                   }`}
                 >
-                  {saving ? "Saving..." : editId ? "Update" : "Add"}
-                </button>
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="bg-gray-500 text-white px-4 py-3 rounded hover:bg-gray-600"
-                >
-                  Cancel
+                  {saving ? "Saving..." : editId ? "Save Changes" : "Add Holiday"}
                 </button>
               </div>
             </form>

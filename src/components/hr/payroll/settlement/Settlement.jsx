@@ -323,14 +323,14 @@
 
 
 
-
-
 import React, { useEffect, useState } from "react";
 import Select from "react-select";
-import { FiPlusCircle } from "react-icons/fi";
-import { IoMdCheckmarkCircleOutline } from "react-icons/io";
+import { FiPlusCircle, FiXCircle, FiCheckCircle } from "react-icons/fi";
 import { toast } from "react-toastify";
 import { payrollAPI, employeesAPI } from "../../../../services/api";
+
+const fmt = (n) =>
+  Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 });
 
 function Settlement() {
   const [employees, setEmployees] = useState([]);
@@ -339,28 +339,42 @@ function Settlement() {
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [period, setPeriod] = useState({ start: "", end: "" });
   const [showSuccess, setShowSuccess] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const load = async () => {
-    try { const res = await payrollAPI.listSettlements(); setSettlements(Array.isArray(res.data) ? res.data : []); }
-    catch { toast.error("Failed to load"); }
+    try {
+      const res = await payrollAPI.listSettlements();
+      setSettlements(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      toast.error("Failed to load settlements");
+    }
   };
 
   useEffect(() => {
     load();
     (async () => {
-      try { const res = await employeesAPI.getAll(); setEmployees(Array.isArray(res.data) ? res.data : []); }
-      catch (e) { console.error(e); }
+      try {
+        const res = await employeesAPI.getAll();
+        setEmployees(Array.isArray(res.data) ? res.data : []);
+      } catch (e) {
+        console.error(e);
+      }
     })();
   }, []);
 
   const handleStart = async () => {
     if (!selectedEmployee) return;
+    setSaving(true);
     try {
       await payrollAPI.createSettlement({
         userId: Number(selectedEmployee.value),
         payPeriodStart: period.start || null,
         payPeriodEnd: period.end || null,
-        gross: 0, incomeTax: 0, surcharge: 0, cess: 0, netAmount: 0,
+        gross: 0,
+        incomeTax: 0,
+        surcharge: 0,
+        cess: 0,
+        netAmount: 0,
       });
       await load();
       setShowSuccess(true);
@@ -368,84 +382,189 @@ function Settlement() {
       setIsModalOpen(false);
       setSelectedEmployee(null);
       setPeriod({ start: "", end: "" });
-    } catch (e) { toast.error(e?.response?.data?.detail || "Failed"); }
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Failed to create settlement");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <div className="p-4 mt-4 min-h-screen">
-      <div className="mb-4">
-        <span className="text-[#0098F1] text-sm lg:text-lg font-bold">Payroll / Settlements</span>
-      </div>
+    <div className="p-4 mt-4 min-h-screen max-w-[1500px] mx-auto">
 
-      <div className="flex justify-end">
-        <button onClick={() => setIsModalOpen(true)} className="flex items-center gap-2 bg-[#0098f1] text-white p-3 rounded-lg">
-          <FiPlusCircle className="text-xl" /><span>Add Settlement</span>
+      {/* ─── Page Header ─── */}
+      <div className="flex flex-wrap justify-between items-end gap-3 mb-6">
+        <div>
+          <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+            Payroll · Settlements
+          </p>
+          <h1 className="text-2xl font-bold text-slate-900 mt-1">Settlements</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Generate final settlements for exiting employees.
+          </p>
+        </div>
+        <button
+          onClick={() => setIsModalOpen(true)}
+          className="flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold px-4 py-2.5 rounded-lg transition-colors shadow-sm shadow-primary-sm"
+        >
+          <FiPlusCircle size={16} /> Add Settlement
         </button>
       </div>
 
-      <div className="mt-4 w-full overflow-x-auto">
-        <table className="min-w-full text-nowrap">
-          <thead>
-            <tr className="bg-[#0098F1] text-white">
-              {["Employee","Run Date","Status","Gross","Income Tax","Surcharge","Cess","Net Amount"].map(h =>
-                <th key={h} className="py-3 px-4 border-r border-white text-sm">{h}</th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {settlements.length === 0 && <tr><td colSpan={8} className="py-3 text-center text-gray-500">No settlements yet.</td></tr>}
-            {settlements.map((s) => (
-              <tr key={s.id} className="text-center bg-white border border-[#0098F1]">
-                <td className="py-2 px-4 border-r border-[#0098f1]">{s.user?.name || `User #${s.user_id}`}</td>
-                <td className="py-2 px-4 border-r border-[#0098f1]">{s.run_date}</td>
-                <td className="py-2 px-4 border-r border-[#0098f1]">{s.status}</td>
-                <td className="py-2 px-4 border-r border-[#0098f1]">{s.gross}</td>
-                <td className="py-2 px-4 border-r border-[#0098f1]">{s.income_tax}</td>
-                <td className="py-2 px-4 border-r border-[#0098f1]">{s.surcharge}</td>
-                <td className="py-2 px-4 border-r border-[#0098f1]">{s.cess}</td>
-                <td className="py-2 px-4">{s.net_amount}</td>
+      {/* ─── Data Table ─── */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left whitespace-nowrap">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                {[
+                  "Employee",
+                  "Run Date",
+                  "Status",
+                  "Gross",
+                  "Income Tax",
+                  "Surcharge",
+                  "Cess",
+                  "Net Amount",
+                ].map((h) => (
+                  <th
+                    key={h}
+                    className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider"
+                  >
+                    {h}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {settlements.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-10 text-center text-slate-500">
+                    No settlements yet. Click{" "}
+                    <span className="font-semibold text-primary">Add Settlement</span> to
+                    create one.
+                  </td>
+                </tr>
+              ) : (
+                settlements.map((s) => (
+                  <tr key={s.id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-3 px-4 font-semibold text-slate-800">
+                      {s.user?.name || `User #${s.user_id}`}
+                    </td>
+                    <td className="py-3 px-4 text-slate-600">{s.run_date}</td>
+                    <td className="py-3 px-4">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        {s.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-slate-600">₹{fmt(s.gross)}</td>
+                    <td className="py-3 px-4 text-slate-600">₹{fmt(s.income_tax)}</td>
+                    <td className="py-3 px-4 text-slate-600">₹{fmt(s.surcharge)}</td>
+                    <td className="py-3 px-4 text-slate-600">₹{fmt(s.cess)}</td>
+                    <td className="py-3 px-4 font-bold text-primary">
+                      ₹{fmt(s.net_amount)}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
+      {/* ─── Add Settlement Modal ─── */}
       {isModalOpen && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-          <div className="bg-white p-8 rounded-lg shadow-lg w-[90vw] md:w-[60vw]">
-            <h2 className="text-3xl text-[#0098f1] mb-4">Settlement</h2>
-            <div className="mb-4">
-              <label className="block text-xl text-[#0098f1] mb-2">Employee</label>
-              <Select
-                options={employees.map((e) => ({ value: e.id, label: e.name }))}
-                value={selectedEmployee}
-                onChange={setSelectedEmployee}
-                isClearable
-              />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            {/* Modal header */}
+            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+              <h2 className="text-lg font-bold text-slate-900">New Settlement</h2>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors"
+              >
+                <FiXCircle size={18} />
+              </button>
             </div>
-            <div className="grid grid-cols-2 gap-4 mb-4">
+
+            {/* Modal body */}
+            <div className="p-6 space-y-4">
               <div>
-                <label className="block text-sm mb-1">Period Start</label>
-                <input type="date" value={period.start} onChange={(e) => setPeriod((p) => ({ ...p, start: e.target.value }))} className="border rounded p-2 w-full" />
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Employee <span className="text-rose-500">*</span>
+                </label>
+                <Select
+                  options={employees.map((e) => ({ value: e.id, label: e.name }))}
+                  value={selectedEmployee}
+                  onChange={setSelectedEmployee}
+                  isClearable
+                  placeholder="Search employee..."
+                  className="text-sm"
+                  classNamePrefix="rs"
+                />
               </div>
-              <div>
-                <label className="block text-sm mb-1">Period End</label>
-                <input type="date" value={period.end} onChange={(e) => setPeriod((p) => ({ ...p, end: e.target.value }))} className="border rounded p-2 w-full" />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Period Start
+                  </label>
+                  <input
+                    type="date"
+                    value={period.start}
+                    onChange={(e) =>
+                      setPeriod((p) => ({ ...p, start: e.target.value }))
+                    }
+                    className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Period End
+                  </label>
+                  <input
+                    type="date"
+                    value={period.end}
+                    onChange={(e) =>
+                      setPeriod((p) => ({ ...p, end: e.target.value }))
+                    }
+                    className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none transition-all"
+                  />
+                </div>
               </div>
             </div>
-            <div className="flex justify-end gap-4">
-              <button onClick={() => setIsModalOpen(false)} className="border border-blue-500 text-blue-500 h-[40px] w-[120px] rounded-lg">Cancel</button>
-              <button onClick={handleStart} disabled={!selectedEmployee} className="bg-[#0098f1] text-white h-[40px] w-[120px] rounded-lg">Save</button>
+
+            {/* Modal footer */}
+            <div className="flex justify-end gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50/50">
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="px-5 py-2.5 rounded-lg border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleStart}
+                disabled={!selectedEmployee || saving}
+                className="px-6 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold disabled:opacity-60 transition-all shadow-sm shadow-primary-sm"
+              >
+                {saving ? "Saving..." : "Save Settlement"}
+              </button>
             </div>
           </div>
         </div>
       )}
 
+      {/* ─── Success Toast (overlay) ─── */}
       {showSuccess && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-          <div className="bg-sky-500 p-8 rounded-lg text-center text-white">
-            <IoMdCheckmarkCircleOutline className="inline-block text-6xl" />
-            <p className="mt-2">Settlement Added Successfully!</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 text-center animate-in zoom-in-95 duration-200">
+            <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center mx-auto mb-4 border-4 border-white shadow-sm">
+              <FiCheckCircle size={32} />
+            </div>
+            <p className="text-slate-800 font-bold">Settlement Added Successfully!</p>
+            <p className="text-sm text-slate-500 mt-1">
+              You can view it in the table above.
+            </p>
           </div>
         </div>
       )}

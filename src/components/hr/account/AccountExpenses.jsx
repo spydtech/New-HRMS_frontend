@@ -1,101 +1,120 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
+
 const ExpensesList = [
   {
+    id: 1,
     item: "Items",
     orderBy: "Ava Alexander",
     from: "Flipkart India",
-    date: "07,Mar,2021",
+    date: "07, Mar, 2021",
     paidBy: "src/assets/hr/accounts/Frame_masterCard.png",
     status: "Approved",
     amount: "$205",
   },
   {
+    id: 2,
     item: "Items",
     orderBy: "Ava Alexander",
     from: "Flipkart India",
-    date: "07,Mar,2021",
+    date: "07, Mar, 2021",
     paidBy: "src/assets/hr/accounts/Frame_Paypal.png",
     status: "Pending",
     amount: "$205",
   },
   {
+    id: 3,
     item: "Items",
     orderBy: "Ava Alexander",
     from: "Flipkart India",
-    date: "07,Mar,2021",
+    date: "07, Mar, 2021",
     paidBy: "src/assets/hr/accounts/Frame_Paypal.png",
     status: "Approved",
     amount: "$4,205",
   },
   {
+    id: 4,
     item: "Items",
     orderBy: "Ava Alexander",
     from: "Flipkart India",
-    date: "07,Mar,2021",
+    date: "07, Mar, 2021",
     paidBy: "src/assets/hr/accounts/Frame_Visa.png",
     status: "Pending",
     amount: "$800",
   },
   {
+    id: 5,
     item: "Items",
     orderBy: "Ava Alexander",
     from: "Flipkart India",
-    date: "07,Mar,2021",
+    date: "07, Mar, 2021",
     paidBy: "src/assets/hr/accounts/Frame_Paypal.png",
     status: "Approved",
     amount: "$355",
   },
 ];
+
+const getStatusBadge = (status) => {
+  switch (status) {
+    case "Approved": return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    case "Pending":  return "bg-amber-50 text-amber-700 border-amber-200";
+    case "Rejected": return "bg-rose-50 text-rose-700 border-rose-200";
+    default:         return "bg-slate-100 text-slate-600 border-slate-200";
+  }
+};
+
 const AccountExpenses = () => {
-  const [ExpensesData, setExpenseData] = useState([]);
-  useEffect(() => {
-    setExpenseData(ExpensesList);
-  }, []);
   return (
-    <div className=" mt-4 min-h-screen p-4 ">
-      <h1 className="text-[#0098F1] lg:text-lg text-sm font-bold ">
-        <span>Accounts / Expenses</span>
-      </h1>
-      <div className=" overflow-x-scroll scrollbar-thin   scrollbar-track-white scrollbar-thumb-[#0098f1] pt-6 mx-4">
-        <table className="min-w-full w-screen overflow-x-scroll text-nowrap">
-          <thead >
-            <tr className="text-white bg-[#0098f1] border border-[#0098F1]">
-              <th className="py-3 px-2 border-r border-white text-sm font-medium text-nowrap">Items</th>
-              <th className="py-3 px-2 border-r border-white text-sm font-medium text-nowrap">Order By</th>
-              <th className="py-3 px-2 border-r border-white text-sm font-medium text-nowrap">From</th>
-              <th className="py-3 px-2 border-r border-white text-sm font-medium text-nowrap">Date</th>
-              <th className="py-3 px-2 border-r border-white text-sm font-medium text-nowrap">Paid By</th>
-              <th className="py-3 px-2 border-r border-white text-sm font-medium text-nowrap">Status</th>
-              <th className="py-3 px-2  text-sm font-medium text-nowrap">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ExpensesData.map((data) => (
-              <tr key={data.id} className="bg-white text-center border border-[#0098F1]">
-                <td className="py-2 px-2 border-r border-[#0098f1]">{data.item}</td>
-                <td className="py-2 px-2 border-r border-[#0098f1]">{data.orderBy}</td>
-                <td className="py-2 px-2 border-r border-[#0098f1]">{data.from}</td>
-                <td className="py-2 px-2 border-r border-[#0098f1]">{data.date}</td>
-                <td className="py-2 px-2 border-r border-[#0098f1] flex justify-center">
-                  <img src={data.paidBy} alt="" />
-                </td>
-                <td className="py-2 px-2 border-r border-[#0098f1]">
-                  <p
-                    type="button"
-                    className={`${
-                      data.status === "Approved"
-                        ? "bg-[#2A8F4C]"
-                        : "bg-[#F78822]"
-                    } w-auto py-1 rounded-lg text-white text-center`}
+    <div className="p-4 mt-4 min-h-screen max-w-[1500px] mx-auto">
+      {/* Page Header */}
+      <div className="mb-6">
+        <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+          Accounts · Expenses
+        </p>
+        <h1 className="text-2xl font-bold text-slate-900 mt-1">Account Expenses</h1>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Track all expense payments and their approval status.
+        </p>
+      </div>
+
+      {/* Data Table */}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left whitespace-nowrap">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                {["Items", "Order By", "From", "Date", "Paid By", "Status", "Amount"].map((h) => (
+                  <th
+                    key={h}
+                    className="py-4 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider"
                   >
-                    {data.status}
-                  </p>
-                </td>
-                <td className="py-2 px-2">{data.amount}</td>
+                    {h}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {ExpensesList.map((data) => (
+                <tr key={data.id} className="hover:bg-slate-50/70 transition-colors">
+                  <td className="py-3 px-5 font-semibold text-slate-800">{data.item}</td>
+                  <td className="py-3 px-5 text-slate-600">{data.orderBy}</td>
+                  <td className="py-3 px-5 text-slate-600">{data.from}</td>
+                  <td className="py-3 px-5 text-slate-500 font-medium">{data.date}</td>
+                  <td className="py-3 px-5">
+                    <img src={data.paidBy} alt="payment method" className="h-6 w-auto object-contain" />
+                  </td>
+                  <td className="py-3 px-5">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border ${getStatusBadge(data.status)}`}
+                    >
+                      {data.status}
+                    </span>
+                  </td>
+                  <td className="py-3 px-5 font-bold text-slate-800">{data.amount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

@@ -1168,8 +1168,6 @@
 // export default Register;
 
 
-
-
 import React, { useState } from "react";
 import { FaEye, FaEyeSlash, FaCheckCircle, FaIdCard, FaCopy } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
@@ -1305,20 +1303,6 @@ function Register() {
       setPassword("");
       setConfirmPassword("");
       setRole("employee");
-
-      setTimeout(() => {
-        if (currentUser) {
-          if (currentUser.role === "super_admin" || currentUser.role === "hr_admin") {
-            navigate("/hr");
-          } else if (currentUser.role === "admin") {
-            navigate("/admin/dashboard");
-          } else {
-            navigate("/login");
-          }
-        } else {
-          navigate("/login");
-        }
-      }, 8000);
     } catch (err) {
       let message = "Registration failed. Please try again.";
       if (typeof err === "string") message = err;
@@ -1343,77 +1327,77 @@ function Register() {
       .catch(() => toast.error("Failed to copy"));
   };
 
+  // ─── Loading ───
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0098F1]">
-        <div className="text-center p-8 border-white border-4 rounded-xl">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
-          <h2 className="text-white text-lg font-semibold">Registering user...</h2>
+      <div className="bg-brand-gradient min-h-screen flex items-center justify-center">
+        <div className="bg-white p-8 rounded-2xl shadow-xl text-center max-w-sm">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <h2 className="text-slate-800 text-lg font-bold">Registering user...</h2>
+          <p className="text-sm text-slate-500 mt-1">Please wait a moment</p>
         </div>
       </div>
     );
   }
 
+  // ─── Success ───
   if (registrationSuccess && registeredUserData) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0098F1] p-4">
-        <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden">
-          <div className="bg-gradient-to-r from-green-500 to-emerald-600 py-8 px-6 text-center">
+      <div className="bg-brand-gradient min-h-screen flex items-center justify-center p-4">
+        <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden">
+          {/* Success header — semantic emerald */}
+          <div className="bg-gradient-to-r from-emerald-500 to-emerald-600 py-8 px-6 text-center">
             <div className="flex justify-center mb-4">
               <div className="bg-white p-4 rounded-full">
-                <FaCheckCircle className="text-5xl text-green-500" />
+                <FaCheckCircle className="text-5xl text-emerald-500" />
               </div>
             </div>
-            <h2 className="text-3xl font-bold text-white mb-2">
-              Registration Successful! 🎉
-            </h2>
-            <p className="text-white text-lg">User account has been created</p>
+            <h2 className="text-2xl font-bold text-white mb-1">Registration Successful!</h2>
+            <p className="text-emerald-50">User account has been created</p>
           </div>
 
           <div className="p-6 md:p-8">
-            <div className="bg-gray-50 rounded-xl p-6 mb-6 border border-gray-200">
-              <h3 className="text-xl font-semibold text-gray-800 mb-4 flex items-center">
-                <FaIdCard className="mr-2 text-blue-500" />
+            <div className="bg-slate-50 rounded-xl p-6 mb-6 border border-slate-200">
+              <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <FaIdCard className="text-primary" />
                 User Registration Details
               </h3>
 
               {registeredUserData.employee_id && (
-                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-500 p-4 rounded-r-lg mb-4">
+                <div className="bg-primary-soft border-l-4 border-primary p-4 rounded-r-lg mb-4">
                   <div className="flex justify-between items-center">
                     <div>
-                      <p className="text-sm text-gray-600 font-medium">Employee ID</p>
-                      <p className="text-2xl font-bold text-gray-900 font-mono">
+                      <p className="text-xs text-slate-600 font-medium">Employee ID</p>
+                      <p className="text-2xl font-bold text-slate-900 font-mono mt-0.5">
                         {registeredUserData.employee_id}
                       </p>
                     </div>
                     <button
                       onClick={() => copyToClipboard(registeredUserData.employee_id)}
-                      className="flex items-center gap-2 bg-blue-100 hover:bg-blue-200 text-blue-700 px-4 py-2 rounded-lg"
+                      className="flex items-center gap-2 bg-primary text-primary-foreground hover:bg-primary-hover px-4 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm shadow-primary-sm"
                     >
-                      <FaCopy /> Copy
+                      <FaCopy size={12} /> Copy
                     </button>
                   </div>
                 </div>
               )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white p-4 rounded-lg border">
-                  <p className="text-sm text-gray-500">Full Name</p>
-                  <p className="text-lg font-semibold">{registeredUserData.name}</p>
+                <div className="bg-white p-4 rounded-lg border border-slate-200">
+                  <p className="text-xs text-slate-500 font-medium">Full Name</p>
+                  <p className="text-base font-bold text-slate-900 mt-0.5">{registeredUserData.name}</p>
                 </div>
-                <div className="bg-white p-4 rounded-lg border">
-                  <p className="text-sm text-gray-500">Email</p>
-                  <p className="text-lg font-semibold">{registeredUserData.email}</p>
+                <div className="bg-white p-4 rounded-lg border border-slate-200">
+                  <p className="text-xs text-slate-500 font-medium">Email</p>
+                  <p className="text-base font-bold text-slate-900 mt-0.5 truncate">{registeredUserData.email}</p>
                 </div>
-                <div className="bg-white p-4 rounded-lg border">
-                  <p className="text-sm text-gray-500">Role</p>
-                  <p className="text-lg font-semibold">
-                    {registeredUserData.role}
-                  </p>
+                <div className="bg-white p-4 rounded-lg border border-slate-200">
+                  <p className="text-xs text-slate-500 font-medium">Role</p>
+                  <p className="text-base font-bold text-slate-900 mt-0.5 capitalize">{registeredUserData.role}</p>
                 </div>
-                <div className="bg-white p-4 rounded-lg border">
-                  <p className="text-sm text-gray-500">Status</p>
-                  <p className="text-lg font-semibold text-green-600">Active</p>
+                <div className="bg-white p-4 rounded-lg border border-slate-200">
+                  <p className="text-xs text-slate-500 font-medium">Status</p>
+                  <p className="text-base font-bold text-emerald-600 mt-0.5">Active</p>
                 </div>
               </div>
             </div>
@@ -1429,7 +1413,7 @@ function Register() {
                     navigate("/login");
                   }
                 }}
-                className="flex-1 bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-blue-700"
+                className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground py-3 rounded-lg font-bold transition-colors shadow-sm shadow-primary-sm"
               >
                 {currentUser ? "Go to Dashboard" : "Proceed to Login"}
               </button>
@@ -1438,7 +1422,7 @@ function Register() {
                   setRegistrationSuccess(false);
                   setRegisteredUserData(null);
                 }}
-                className="flex-1 bg-gray-200 text-gray-800 py-3 px-6 rounded-lg font-semibold hover:bg-gray-300"
+                className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-lg font-bold transition-colors"
               >
                 Register Another
               </button>
@@ -1449,37 +1433,33 @@ function Register() {
     );
   }
 
+  // ─── Form ───
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0098F1] p-4">
-      <div
-        className="w-full max-w-xl rounded-3xl"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(0, 88, 139, 0.1936) 0%, rgba(0, 88, 139, 0.1936) 100%)",
-        }}
-      >
-        <div className="text-center py-8">
-          <h2 className="text-2xl font-medium text-white">
+    <div className="bg-brand-gradient min-h-screen flex items-center justify-center p-4">
+      <div className="w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+        <div className="text-center py-6 px-6 border-b border-slate-100">
+          <h2 className="text-2xl font-bold text-slate-900">
             {isPublicRegistration ? "Create an Account" : "Register New User"}
           </h2>
-          <p className="text-white mt-2">
+          <p className="text-sm text-slate-500 mt-1">
             {isPublicRegistration
               ? "Fill in your details to register as an employee"
-              : `Registering as: ${currentUser?.role}`}
+              : `Registering as ${currentUser?.role}`}
           </p>
         </div>
 
         {error && typeof error === "string" && (
-          <div className="mx-8 mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+          <div className="mx-6 mt-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-sm">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-4 md:p-8">
+        <form onSubmit={handleSubmit} className="space-y-4 p-6">
+          {/* Role */}
           <div>
-            <label className="block text-white text-sm font-medium mb-1">Role *</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Role *</label>
             <select
-              className="w-full p-3 h-12 border rounded-md focus:ring-2 focus:ring-blue-500 bg-white"
+              className="w-full h-12 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring transition-all"
               value={role}
               onChange={(e) => setRole(e.target.value)}
               disabled={isLoading}
@@ -1491,100 +1471,108 @@ function Register() {
                 </option>
               ))}
             </select>
-            <p className="text-gray-200 text-xs mt-1">
+            <p className="text-slate-500 text-xs mt-1">
               {isPublicRegistration
                 ? "Public registration available for employees only"
                 : `You can register: ${availableRoles.map((r) => r.label).join(", ")}`}
             </p>
           </div>
 
+          {/* Name */}
           <div>
-            <label className="block text-white text-sm font-medium mb-1">Full Name *</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
             <input
               type="text"
-              className="w-full p-3 h-12 border rounded-md bg-white"
+              className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring transition-all"
               value={name}
               onChange={(e) => setName(e.target.value)}
               disabled={isLoading}
               placeholder="Enter full name"
             />
             {validationErrors.name && (
-              <p className="text-red-500 text-sm mt-1">{validationErrors.name}</p>
+              <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.name}</p>
             )}
           </div>
 
+          {/* Email */}
           <div>
-            <label className="block text-white text-sm font-medium mb-1">Email *</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Email *</label>
             <input
               type="email"
-              className="w-full p-3 h-12 border rounded-md bg-white"
+              className="w-full h-12 px-4 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring transition-all"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={isLoading}
               placeholder="Enter email"
             />
             {validationErrors.email && (
-              <p className="text-red-500 text-sm mt-1">{validationErrors.email}</p>
+              <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.email}</p>
             )}
           </div>
 
-          <div className="relative">
-            <label className="block text-white text-sm font-medium mb-1">Password *</label>
-            <input
-              type={passwordVisible ? "text" : "password"}
-              className="w-full p-3 h-12 border rounded-md bg-white pr-12"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={isLoading}
-              placeholder="Create a strong password"
-            />
-            <button
-              type="button"
-              className="absolute right-3 top-9"
-              onClick={() => setPasswordVisible(!passwordVisible)}
-            >
-              {passwordVisible ? <FaEyeSlash /> : <FaEye />}
-            </button>
+          {/* Password */}
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+            <div className="relative">
+              <input
+                type={passwordVisible ? "text" : "password"}
+                className="w-full h-12 px-4 pr-11 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring transition-all"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={isLoading}
+                placeholder="Create a strong password"
+              />
+              <button
+                type="button"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors"
+                onClick={() => setPasswordVisible((v) => !v)}
+              >
+                {passwordVisible ? <FaEyeSlash /> : <FaEye />}
+              </button>
+            </div>
             {validationErrors.password && (
-              <p className="text-red-500 text-sm mt-1">{validationErrors.password}</p>
+              <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.password}</p>
             )}
           </div>
 
-          <div className="relative">
-            <label className="block text-white text-sm font-medium mb-1">Confirm Password *</label>
-            <input
-              type={confirmPasswordVisible ? "text" : "password"}
-              className="w-full p-3 h-12 border rounded-md bg-white pr-12"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              disabled={isLoading}
-              placeholder="Re-enter password"
-            />
-            <button
-              type="button"
-              className="absolute right-3 top-9"
-              onClick={() => setConfirmPasswordVisible(!confirmPasswordVisible)}
-            >
-              {confirmPasswordVisible ? <FaEyeSlash /> : <FaEye />}
-            </button>
+          {/* Confirm Password */}
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Confirm Password *</label>
+            <div className="relative">
+              <input
+                type={confirmPasswordVisible ? "text" : "password"}
+                className="w-full h-12 px-4 pr-11 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring transition-all"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                disabled={isLoading}
+                placeholder="Re-enter password"
+              />
+              <button
+                type="button"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors"
+                onClick={() => setConfirmPasswordVisible((v) => !v)}
+              >
+                {confirmPasswordVisible ? <FaEyeSlash /> : <FaEye />}
+              </button>
+            </div>
             {validationErrors.confirmPassword && (
-              <p className="text-red-500 text-sm mt-1">{validationErrors.confirmPassword}</p>
+              <p className="text-rose-500 text-xs mt-1 font-medium">{validationErrors.confirmPassword}</p>
             )}
           </div>
 
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full h-14 rounded-md text-white bg-blue-600 hover:bg-blue-700 font-semibold text-xl disabled:opacity-50"
+            className="w-full h-12 bg-primary hover:bg-primary-hover text-primary-foreground font-bold rounded-lg transition-colors shadow-md shadow-primary-sm disabled:opacity-60"
           >
             {isLoading ? "Registering..." : "Register"}
           </button>
         </form>
 
-        <div className="text-center pb-8">
-          <p className="text-white">
+        <div className="text-center pb-6 px-6">
+          <p className="text-sm text-slate-500">
             Already have an account?{" "}
-            <Link to="/login" className="text-white font-semibold underline">
+            <Link to="/" className="text-primary font-bold hover:underline">
               Login here
             </Link>
           </p>

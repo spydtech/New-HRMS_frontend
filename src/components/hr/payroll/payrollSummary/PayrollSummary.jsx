@@ -391,35 +391,332 @@
 
 
 
+// import React, { useEffect, useState } from "react";
+// import { toast } from "react-toastify";
+// import Activity from "./Activity";
+// import EmployeeSummary from "./EmployeeSummary";
+// import { payrollAPI } from "../../../../services/api";
+
+// const fmt = (n) =>
+//   Number(n || 0).toLocaleString("en-IN", {
+//     minimumFractionDigits: 2,
+//     maximumFractionDigits: 2,
+//   });
+
+// const PayrollSummary = ({ runId, onBack }) => {
+//   const [run, setRun] = useState(null);
+//   const [payslips, setPayslips] = useState([]);
+//   const [loading, setLoading] = useState(true);
+//   const [error, setError] = useState(null);
+//   const [submitting, setSubmitting] = useState(false);
+
+//   const runIdKey = runId == null ? "" : String(runId);
+
+//   useEffect(() => {
+//     console.log("[PayrollSummary] effect fired, runId =", runIdKey);
+
+//     // Empty runId → don't hit the API. Show a friendly empty state.
+//     if (!runIdKey) {
+//       setLoading(false);
+//       setRun(null);
+//       setPayslips([]);
+//       return;
+//     }
+
+//     let cancelled = false;
+
+//     (async () => {
+//       setLoading(true);
+//       setError(null);
+
+//       try {
+//         const runRes = await payrollAPI.getRun(runIdKey);
+//         if (cancelled) return;
+//         setRun(runRes.data);
+
+//         try {
+//           const slipsRes = await payrollAPI.listRunPayslips(runIdKey);
+//           if (cancelled) return;
+//           setPayslips(Array.isArray(slipsRes.data) ? slipsRes.data : []);
+//         } catch (slipErr) {
+//           if (cancelled) return;
+//           console.error("[PayrollSummary] payslips fetch failed:", slipErr);
+//           setPayslips([]);
+//           const d = slipErr?.response?.data?.detail;
+//           toast.error(typeof d === "string" ? d : "Failed to load payslips");
+//         }
+//       } catch (err) {
+//         if (cancelled) return;
+//         console.error("[PayrollSummary] run fetch failed:", err);
+//         const d = err?.response?.data?.detail;
+//         const msg =
+//           typeof d === "string" ? d : err?.message || "Failed to load payroll";
+//         setError(msg);
+//       } finally {
+//         if (!cancelled) setLoading(false);
+//       }
+//     })();
+
+//     return () => {
+//       cancelled = true;
+//     };
+//     // eslint-disable-next-line react-hooks/exhaustive-deps
+//   }, [runIdKey]);
+
+//   const handleSubmit = async () => {
+//     if (!run) return;
+//     setSubmitting(true);
+//     try {
+//       await payrollAPI.completeRun(run.id);
+//       toast.success("Payroll submitted");
+//       // Refetch only the run header, no need to reload payslips
+//       const runRes = await payrollAPI.getRun(run.id);
+//       setRun(runRes.data);
+//     } catch (err) {
+//       const d = err?.response?.data?.detail;
+//       toast.error(typeof d === "string" ? d : "Failed to submit");
+//     } finally {
+//       setSubmitting(false);
+//     }
+//   };
+
+//   const handleVoid = async () => {
+//     if (!run) return;
+//     if (!window.confirm("Void this payroll run?")) return;
+//     try {
+//       await payrollAPI.voidRun(run.id);
+//       toast.success("Payroll voided");
+//       onBack?.();
+//     } catch (err) {
+//       const d = err?.response?.data?.detail;
+//       toast.error(typeof d === "string" ? d : "Failed to void");
+//     }
+//   };
+
+//   // ------------------------------------------------------------------
+//   // Render
+//   // ------------------------------------------------------------------
+
+//   // No runId → friendly empty state (NOT an error)
+//   if (!runIdKey) {
+//     return (
+//       <div className="p-4 mt-4 min-h-screen flex flex-col items-center justify-center text-center">
+//         <p className="text-gray-600 text-lg mb-1">No payroll run selected.</p>
+//         <p className="text-gray-400 text-sm mb-4">
+//           Start one from the <b>Run Payroll</b> tab, or pick an existing batch.
+//         </p>
+//         {onBack && (
+//           <button
+//             onClick={onBack}
+//             className="px-4 py-2 bg-[#0098F1] text-white rounded-md text-sm"
+//           >
+//             ← Back to Batch Selection
+//           </button>
+//         )}
+//       </div>
+//     );
+//   }
+
+//   if (loading) {
+//     return (
+//       <div className="p-4 mt-4 min-h-screen text-center text-gray-500">
+//         Loading payroll...
+//       </div>
+//     );
+//   }
+
+//   if (error) {
+//     return (
+//       <div className="p-4 mt-4 min-h-screen text-center">
+//         <p className="text-red-500 font-semibold mb-3">{error}</p>
+//         {onBack && (
+//           <button
+//             onClick={onBack}
+//             className="px-3 py-1 bg-gray-300 rounded-md text-sm"
+//           >
+//             ← Back
+//           </button>
+//         )}
+//       </div>
+//     );
+//   }
+
+//   if (!run) {
+//     return (
+//       <div className="p-4 mt-4 min-h-screen text-center text-gray-500">
+//         Payroll run not found.
+//       </div>
+//     );
+//   }
+
+//   const payPeriodLabel = `${new Date(run.pay_period_start).toLocaleDateString(
+//     "en-GB",
+//     { day: "2-digit", month: "short", year: "numeric" }
+//   )} to ${new Date(run.pay_period_end).toLocaleDateString("en-GB", {
+//     day: "2-digit",
+//     month: "short",
+//     year: "numeric",
+//   })}`;
+
+//   const employees = payslips.map((p) => ({
+//     id: p.id,
+//     name: p.user?.name || `User #${p.user_id}`,
+//     gross: Number(p.gross),
+//     actualGross: Number(p.actual_gross),
+//     basic: Number(p.basic),
+//     allowances: Number(p.allowances),
+//     deductions: Number(p.total_deductions),
+//     lossOfPay: Number(p.lop_amount),
+//     incomeTax: Number(p.income_tax),
+//     surcharge: Number(p.surcharge),
+//     cess: Number(p.cess),
+//     netAmount: Number(p.net_amount),
+//   }));
+
+//   return (
+//     <div className="p-4 mt-4 min-h-screen">
+//       {onBack && (
+//         <button
+//           onClick={onBack}
+//           className="mb-3 px-3 py-1 bg-gray-300 rounded-md text-sm"
+//         >
+//           ← Back
+//         </button>
+//       )}
+
+//       <h1 className="text-[#0098F1] lg:text-lg text-sm font-bold mb-4">
+//         Payroll / PayPeriod:{" "}
+//         <span className="text-[#0098F1]">{payPeriodLabel}</span>
+//       </h1>
+
+//       <div className="flex flex-col lg:flex-row justify-between items-center mb-4 border-b pb-2 border-gray-700">
+//         <div className="flex flex-col gap-y-2 md:flex-row md:items-center md:gap-x-5">
+//           <button
+//             onClick={handleVoid}
+//             className="border border-gray-700 text-gray-700 bg-white px-5 py-1 rounded-lg font-semibold"
+//           >
+//             Void Payroll
+//           </button>
+//           <button
+//             onClick={handleSubmit}
+//             disabled={submitting || run.status === "Completed"}
+//             className={`border text-white px-5 py-1 rounded-lg font-semibold ${
+//               run.status === "Completed"
+//                 ? "bg-green-600 cursor-default"
+//                 : submitting
+//                 ? "bg-gray-400"
+//                 : "bg-gray-700"
+//             }`}
+//           >
+//             {run.status === "Completed"
+//               ? "Completed ✓"
+//               : submitting
+//               ? "Submitting..."
+//               : "Submit for Process"}
+//           </button>
+//         </div>
+//         <div className="text-sm text-gray-500 mt-2 lg:mt-0">
+//           Status: <b>{run.status}</b>
+//         </div>
+//       </div>
+
+//       <div className="grid md:grid-cols-3 gap-4">
+//         {/* Payroll Summary */}
+//         <div className="rounded-md leading-7">
+//           <h2 className="text-lg font-bold mb-2 text-black">Payroll Summary</h2>
+//           <p>
+//             <strong className="text-[#0098F1]">Payroll Type: </strong>
+//             {run.payroll_type}
+//           </p>
+//           <p>
+//             <strong className="text-[#0098F1]">Batch: </strong>
+//             {run.batch_id ?? "—"}
+//           </p>
+//           <p>
+//             <strong className="text-[#0098F1]">Employee Count: </strong>
+//             {run.total_employees}
+//           </p>
+//           <p>
+//             <strong className="text-[#0098F1]">Gross: </strong> ₹
+//             {fmt(run.total_gross)}
+//           </p>
+//           <p>
+//             <strong className="text-[#0098F1]">Net Amount: </strong> ₹
+//             {fmt(run.total_net)}
+//           </p>
+//         </div>
+
+//         {/* TDS Summary */}
+//         <div className="rounded-md leading-7">
+//           <h2 className="text-lg font-bold mb-2 text-black">TDS Summary</h2>
+//           <p>
+//             <strong className="text-[#0098F1]">Income Tax: </strong> ₹
+//             {fmt(payslips.reduce((s, p) => s + Number(p.income_tax), 0))}
+//           </p>
+//           <p>
+//             <strong className="text-[#0098F1]">Surcharge: </strong> ₹
+//             {fmt(payslips.reduce((s, p) => s + Number(p.surcharge), 0))}
+//           </p>
+//           <p>
+//             <strong className="text-[#0098F1]">CESS: </strong> ₹
+//             {fmt(payslips.reduce((s, p) => s + Number(p.cess), 0))}
+//           </p>
+//           <p>
+//             <strong className="text-[#0098F1]">Total TDS: </strong> ₹
+//             {fmt(run.total_tds)}
+//           </p>
+//         </div>
+
+//         {/* PF Summary */}
+//         <div className="rounded-md leading-7">
+//           <h2 className="text-lg font-bold mb-2 text-black">PF Summary</h2>
+//           <p>
+//             <strong className="text-[#0098F1]">Employee Contribution: </strong> ₹
+//             {fmt(payslips.reduce((s, p) => s + Number(p.pf_employee), 0))}
+//           </p>
+//           <p>
+//             <strong className="text-[#0098F1]">Employer Contribution: </strong> ₹
+//             {fmt(payslips.reduce((s, p) => s + Number(p.pf_employer), 0))}
+//           </p>
+//           <p>
+//             <strong className="text-[#0098F1]">Total PF: </strong> ₹
+//             {fmt(run.total_pf)}
+//           </p>
+//           <p>
+//             <strong className="text-[#0098F1]">Employees: </strong>
+//             {run.total_employees}
+//           </p>
+//         </div>
+//       </div>
+
+//       <EmployeeSummary employees={employees} />
+//       <Activity />
+//     </div>
+//   );
+// };
+
+// export default PayrollSummary;
+
+
+
+
+
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
+import { FiArrowLeft, FiCheckCircle, FiXCircle } from "react-icons/fi";
 import Activity from "./Activity";
 import EmployeeSummary from "./EmployeeSummary";
 import { payrollAPI } from "../../../../services/api";
-
-const fmt = (n) =>
-  Number(n || 0).toLocaleString("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 
 const PayrollSummary = ({ runId, onBack }) => {
   const [run, setRun] = useState(null);
   const [payslips, setPayslips] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  const runIdKey = runId == null ? "" : String(runId);
 
   useEffect(() => {
-    console.log("[PayrollSummary] effect fired, runId =", runIdKey);
-
-    // Empty runId → don't hit the API. Show a friendly empty state.
-    if (!runIdKey) {
+    if (!runId) {
       setLoading(false);
-      setRun(null);
-      setPayslips([]);
       return;
     }
 
@@ -428,137 +725,100 @@ const PayrollSummary = ({ runId, onBack }) => {
     (async () => {
       setLoading(true);
       setError(null);
-
       try {
-        const runRes = await payrollAPI.getRun(runIdKey);
+        const runRes = await payrollAPI.getRun(runId);
         if (cancelled) return;
         setRun(runRes.data);
 
-        try {
-          const slipsRes = await payrollAPI.listRunPayslips(runIdKey);
-          if (cancelled) return;
-          setPayslips(Array.isArray(slipsRes.data) ? slipsRes.data : []);
-        } catch (slipErr) {
-          if (cancelled) return;
-          console.error("[PayrollSummary] payslips fetch failed:", slipErr);
-          setPayslips([]);
-          const d = slipErr?.response?.data?.detail;
-          toast.error(typeof d === "string" ? d : "Failed to load payslips");
-        }
+        const slipsRes = await payrollAPI.listRunPayslips(runId);
+        if (cancelled) return;
+        setPayslips(Array.isArray(slipsRes.data) ? slipsRes.data : []);
       } catch (err) {
         if (cancelled) return;
-        console.error("[PayrollSummary] run fetch failed:", err);
-        const d = err?.response?.data?.detail;
-        const msg =
-          typeof d === "string" ? d : err?.message || "Failed to load payroll";
+        const msg = err?.response?.data?.detail || "Failed to load payroll summary";
         setError(msg);
+        toast.error(msg);
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
 
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runIdKey]);
+    return () => { cancelled = true; };
+  }, [runId]);
 
   const handleSubmit = async () => {
     if (!run) return;
-    setSubmitting(true);
     try {
       await payrollAPI.completeRun(run.id);
-      toast.success("Payroll submitted");
-      // Refetch only the run header, no need to reload payslips
-      const runRes = await payrollAPI.getRun(run.id);
-      setRun(runRes.data);
-    } catch (err) {
-      const d = err?.response?.data?.detail;
-      toast.error(typeof d === "string" ? d : "Failed to submit");
-    } finally {
-      setSubmitting(false);
+      toast.success("Submitted");
+      const r = await payrollAPI.getRun(run.id);
+      setRun(r.data);
+    } catch {
+      toast.error("Failed to submit");
     }
   };
 
   const handleVoid = async () => {
-    if (!run) return;
-    if (!window.confirm("Void this payroll run?")) return;
+    if (!run || !window.confirm("Are you sure you want to void this payroll run? This action cannot be undone.")) return;
     try {
       await payrollAPI.voidRun(run.id);
       toast.success("Payroll voided");
       onBack?.();
-    } catch (err) {
-      const d = err?.response?.data?.detail;
-      toast.error(typeof d === "string" ? d : "Failed to void");
+    } catch {
+      toast.error("Failed to void");
     }
   };
 
-  // ------------------------------------------------------------------
-  // Render
-  // ------------------------------------------------------------------
+  const fmt = (n) => Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 });
 
-  // No runId → friendly empty state (NOT an error)
-  if (!runIdKey) {
+  // 1. Handle No Run ID (Empty State)
+  if (!runId) {
     return (
-      <div className="p-4 mt-4 min-h-screen flex flex-col items-center justify-center text-center">
-        <p className="text-gray-600 text-lg mb-1">No payroll run selected.</p>
-        <p className="text-gray-400 text-sm mb-4">
-          Start one from the <b>Run Payroll</b> tab, or pick an existing batch.
-        </p>
+      <div className="p-10 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-slate-200 shadow-sm min-h-[400px]">
+        <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
+          <FiCheckCircle size={32} className="text-slate-300" />
+        </div>
+        <p className="text-slate-700 text-lg font-bold mb-1">No Payroll Run Selected</p>
+        <p className="text-slate-500 text-sm mb-6">Please select a batch and start a payroll run to view the summary.</p>
         {onBack && (
-          <button
-            onClick={onBack}
-            className="px-4 py-2 bg-[#0098F1] text-white rounded-md text-sm"
-          >
-            ← Back to Batch Selection
+          <button onClick={onBack} className="px-5 py-2.5 bg-primary hover:bg-primary-hover text-primary-foreground rounded-lg font-bold text-sm shadow-sm shadow-primary-sm transition-colors">
+            Back to Batch Selection
           </button>
         )}
       </div>
     );
   }
 
+  // 2. Handle Loading State
   if (loading) {
     return (
-      <div className="p-4 mt-4 min-h-screen text-center text-gray-500">
-        Loading payroll...
+      <div className="p-10 flex flex-col items-center justify-center text-slate-400 min-h-[400px]">
+        <div className="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin mb-4"></div>
+        <p className="text-sm font-medium">Loading payroll details...</p>
       </div>
     );
   }
 
-  if (error) {
+  // 3. Handle Error State
+  if (error || !run) {
     return (
-      <div className="p-4 mt-4 min-h-screen text-center">
-        <p className="text-red-500 font-semibold mb-3">{error}</p>
+      <div className="p-10 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-rose-200 shadow-sm min-h-[400px]">
+        <div className="w-16 h-16 bg-rose-50 rounded-full flex items-center justify-center mb-4">
+          <FiXCircle size={32} className="text-rose-500" />
+        </div>
+        <p className="text-rose-600 text-lg font-bold mb-1">Failed to Load Payroll</p>
+        <p className="text-slate-500 text-sm mb-6">{error || "The payroll run could not be found."}</p>
         {onBack && (
-          <button
-            onClick={onBack}
-            className="px-3 py-1 bg-gray-300 rounded-md text-sm"
-          >
-            ← Back
+          <button onClick={onBack} className="px-5 py-2.5 bg-slate-100 text-slate-700 rounded-lg font-bold text-sm shadow-sm transition-colors hover:bg-slate-200">
+            Go Back
           </button>
         )}
       </div>
     );
   }
 
-  if (!run) {
-    return (
-      <div className="p-4 mt-4 min-h-screen text-center text-gray-500">
-        Payroll run not found.
-      </div>
-    );
-  }
-
-  const payPeriodLabel = `${new Date(run.pay_period_start).toLocaleDateString(
-    "en-GB",
-    { day: "2-digit", month: "short", year: "numeric" }
-  )} to ${new Date(run.pay_period_end).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  })}`;
-
-  const employees = payslips.map((p) => ({
+  // 4. Success State - Render Data
+  const employees = payslips.map(p => ({
     id: p.id,
     name: p.user?.name || `User #${p.user_id}`,
     gross: Number(p.gross),
@@ -570,122 +830,45 @@ const PayrollSummary = ({ runId, onBack }) => {
     incomeTax: Number(p.income_tax),
     surcharge: Number(p.surcharge),
     cess: Number(p.cess),
-    netAmount: Number(p.net_amount),
+    netAmount: Number(p.net_amount)
   }));
 
   return (
-    <div className="p-4 mt-4 min-h-screen">
-      {onBack && (
-        <button
-          onClick={onBack}
-          className="mb-3 px-3 py-1 bg-gray-300 rounded-md text-sm"
-        >
-          ← Back
-        </button>
-      )}
-
-      <h1 className="text-[#0098F1] lg:text-lg text-sm font-bold mb-4">
-        Payroll / PayPeriod:{" "}
-        <span className="text-[#0098F1]">{payPeriodLabel}</span>
-      </h1>
-
-      <div className="flex flex-col lg:flex-row justify-between items-center mb-4 border-b pb-2 border-gray-700">
-        <div className="flex flex-col gap-y-2 md:flex-row md:items-center md:gap-x-5">
-          <button
-            onClick={handleVoid}
-            className="border border-gray-700 text-gray-700 bg-white px-5 py-1 rounded-lg font-semibold"
-          >
-            Void Payroll
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex items-center gap-3">
+        {onBack && (
+          <button onClick={onBack} className="p-2 bg-white rounded-lg border border-slate-200 shadow-sm hover:bg-slate-50 transition-colors">
+            <FiArrowLeft size={16} className="text-slate-600" />
           </button>
-          <button
-            onClick={handleSubmit}
-            disabled={submitting || run.status === "Completed"}
-            className={`border text-white px-5 py-1 rounded-lg font-semibold ${
-              run.status === "Completed"
-                ? "bg-green-600 cursor-default"
-                : submitting
-                ? "bg-gray-400"
-                : "bg-gray-700"
-            }`}
-          >
-            {run.status === "Completed"
-              ? "Completed ✓"
-              : submitting
-              ? "Submitting..."
-              : "Submit for Process"}
-          </button>
-        </div>
-        <div className="text-sm text-gray-500 mt-2 lg:mt-0">
-          Status: <b>{run.status}</b>
+        )}
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">Payroll Summary</h1>
+          <p className="text-xs text-slate-500">
+            {new Date(run.pay_period_start).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} to {new Date(run.pay_period_end).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+          </p>
         </div>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-4">
-        {/* Payroll Summary */}
-        <div className="rounded-md leading-7">
-          <h2 className="text-lg font-bold mb-2 text-black">Payroll Summary</h2>
-          <p>
-            <strong className="text-[#0098F1]">Payroll Type: </strong>
-            {run.payroll_type}
-          </p>
-          <p>
-            <strong className="text-[#0098F1]">Batch: </strong>
-            {run.batch_id ?? "—"}
-          </p>
-          <p>
-            <strong className="text-[#0098F1]">Employee Count: </strong>
-            {run.total_employees}
-          </p>
-          <p>
-            <strong className="text-[#0098F1]">Gross: </strong> ₹
-            {fmt(run.total_gross)}
-          </p>
-          <p>
-            <strong className="text-[#0098F1]">Net Amount: </strong> ₹
-            {fmt(run.total_net)}
-          </p>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center">
+          <p className="text-xs text-slate-400 font-bold uppercase">Total Gross</p>
+          <p className="text-2xl font-bold text-slate-800 mt-1">₹{fmt(run.total_gross)}</p>
         </div>
-
-        {/* TDS Summary */}
-        <div className="rounded-md leading-7">
-          <h2 className="text-lg font-bold mb-2 text-black">TDS Summary</h2>
-          <p>
-            <strong className="text-[#0098F1]">Income Tax: </strong> ₹
-            {fmt(payslips.reduce((s, p) => s + Number(p.income_tax), 0))}
-          </p>
-          <p>
-            <strong className="text-[#0098F1]">Surcharge: </strong> ₹
-            {fmt(payslips.reduce((s, p) => s + Number(p.surcharge), 0))}
-          </p>
-          <p>
-            <strong className="text-[#0098F1]">CESS: </strong> ₹
-            {fmt(payslips.reduce((s, p) => s + Number(p.cess), 0))}
-          </p>
-          <p>
-            <strong className="text-[#0098F1]">Total TDS: </strong> ₹
-            {fmt(run.total_tds)}
-          </p>
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center">
+          <p className="text-xs text-slate-400 font-bold uppercase">Total Net Pay</p>
+          <p className="text-2xl font-bold text-primary mt-1">₹{fmt(run.total_net)}</p>
         </div>
-
-        {/* PF Summary */}
-        <div className="rounded-md leading-7">
-          <h2 className="text-lg font-bold mb-2 text-black">PF Summary</h2>
-          <p>
-            <strong className="text-[#0098F1]">Employee Contribution: </strong> ₹
-            {fmt(payslips.reduce((s, p) => s + Number(p.pf_employee), 0))}
-          </p>
-          <p>
-            <strong className="text-[#0098F1]">Employer Contribution: </strong> ₹
-            {fmt(payslips.reduce((s, p) => s + Number(p.pf_employer), 0))}
-          </p>
-          <p>
-            <strong className="text-[#0098F1]">Total PF: </strong> ₹
-            {fmt(run.total_pf)}
-          </p>
-          <p>
-            <strong className="text-[#0098F1]">Employees: </strong>
-            {run.total_employees}
-          </p>
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex justify-between items-center">
+          <div>
+            <p className="text-xs text-slate-400 font-bold uppercase">Status</p>
+            <p className={`text-lg font-bold mt-1 ${run.status === "Completed" ? "text-emerald-500" : "text-amber-500"}`}>{run.status}</p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <button onClick={handleVoid} className="px-4 py-2 border border-rose-200 text-rose-600 text-xs font-bold rounded-lg hover:bg-rose-50 transition-colors">Void</button>
+            <button onClick={handleSubmit} disabled={run.status === "Completed"} className="px-4 py-2 bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold rounded-lg shadow-sm shadow-primary-sm disabled:opacity-50 transition-colors">
+              {run.status === "Completed" ? "Completed" : "Submit for Processing"}
+            </button>
+          </div>
         </div>
       </div>
 

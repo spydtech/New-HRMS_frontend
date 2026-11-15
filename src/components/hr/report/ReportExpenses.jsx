@@ -6,9 +6,8 @@ const userdata = [
     Items: "Items",
     OrderBy: "Ava Alexander",
     From: "Flipkart India",
-    Date: "16,mar,2002",
-    PaidBy:
-      "src/assets/hr/reports/Frame_masterCard.png",
+    Date: "16, Mar, 2002",
+    PaidBy: "src/assets/hr/reports/Frame_masterCard.png",
     Status: "Approved",
     Amount: "$205",
   },
@@ -17,9 +16,8 @@ const userdata = [
     Items: "Items",
     OrderBy: "Ava Alexander",
     From: "Flipkart India",
-    Date: "16,mar,2002",
-    PaidBy:
-      "src/assets/hr/reports/Frame_Visa.png",
+    Date: "16, Mar, 2002",
+    PaidBy: "src/assets/hr/reports/Frame_Visa.png",
     Status: "Approved",
     Amount: "$205",
   },
@@ -28,9 +26,8 @@ const userdata = [
     Items: "Items",
     OrderBy: "Ava Alexander",
     From: "Flipkart India",
-    Date: "16,mar,2002",
-    PaidBy:
-      "src/assets/hr/reports/Frame_Visa.png",
+    Date: "16, Mar, 2002",
+    PaidBy: "src/assets/hr/reports/Frame_Visa.png",
     Status: "Approved",
     Amount: "$205",
   },
@@ -39,95 +36,87 @@ const userdata = [
     Items: "Items",
     OrderBy: "Ava Alexander",
     From: "Flipkart India",
-    Date: "16,mar,2002",
-    PaidBy:
-      "src/assets/hr/reports/Frame_Paypal.png",
+    Date: "16, Mar, 2002",
+    PaidBy: "src/assets/hr/reports/Frame_Paypal.png",
     Status: "Pending",
     Amount: "$205",
   },
 ];
 
+const getStatusBadge = (status) => {
+  switch (status) {
+    case "Approved":
+      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    case "Pending":
+      return "bg-amber-50 text-amber-700 border-amber-200";
+    case "Rejected":
+      return "bg-rose-50 text-rose-700 border-rose-200";
+    default:
+      return "bg-slate-100 text-slate-600 border-slate-200";
+  }
+};
+
 const ReportExpenses = () => {
-  const getButtonStyle = (status) => {
-    if (status === "Approved") {
-      return "bg-[#2A8F4C] text-white"; // Background color for Approved status
-    } else if (status === "Pending") {
-      return "bg-[#F78822] text-white"; // Background color for Pending status
-    } else {
-      return "bg-gray-300"; // Default background color if status is neither Approved nor Pending
-    }
-  };
-
   return (
-    <div className="flex flex-col min-h-screen p-4 mt-4">
-      <h1 className="text-[#0098F1] lg:text-lg text-sm font-bold mb-4  ">
-        Report / Expenses
-      </h1>
+    <div className="p-4 mt-4 min-h-screen max-w-[1500px] mx-auto">
+      {/* ─── Page Header ─── */}
+      <div className="mb-6">
+        <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+          Reports · Expenses
+        </p>
+        <h1 className="text-2xl font-bold text-slate-900 mt-1">Expense Report</h1>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Track all expense payments and their approval status.
+        </p>
+      </div>
 
-      <div className="mt-5 overflow-x-scroll scrollbar-thin   scrollbar-track-white scrollbar-thumb-[#0098f1] pt-6 mx-2">
-        <table className="min-w-full  w-screen overflow-x-scroll text-nowrap">
-          <thead>
-            <tr className="text-white bg-[#0098f1] border border-[#0098F1]">
-              <th className="py-3  border-r border-white text-sm font-medium text-nowrap">
-                Items
-              </th>
-              <th className="py-3  border-r border-white text-sm font-medium text-nowrap">
-                Order By
-              </th>
-              <th className="py-3  border-r border-white text-sm font-medium text-nowrap">
-                From
-              </th>
-              <th className="py-3  border-r border-white text-sm font-medium text-nowrap">
-                Date
-              </th>
-              <th className="py-3  border-r border-white text-sm font-medium text-nowrap">
-                Paid By
-              </th>
-              <th className="py-3  border-r border-white text-sm font-medium text-nowrap">
-                Status
-              </th>
-              <th className="py-3   text-sm font-medium text-nowrap">
-                Amount
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {userdata.map((user) => (
-              <tr key={user.id} className="bg-white text-center border border-[#0098F1]">
-                <td className="py-2  border-r border-[#0098f1]">
-                  {user.Items}
-                </td>
-                <td className="py-2  border-r border-[#0098f1]">
-                  {user.OrderBy}
-                </td>
-                <td className="py-2  border-r border-[#0098f1]">
-                  {user.From}
-                </td>
-                <td className="py-2  border-r border-[#0098f1]">
-                  {user.Date}
-                </td>
-                <td className="py-2  border-r border-[#0098f1] flex justify-center">
-                  <img
-                    src={user.PaidBy}
-                    alt="type"
-                  />
-                </td>
-                <td className="py-2  border-r border-[#0098f1]">
-                  <button
-                    className={`h-6 w-24 md:h-8 md:w-32 ${getButtonStyle(
-                      user.Status
-                    )} rounded-lg text-center text-sm lg:text-[16px]`}
-                  >
-                    {user.Status}
-                  </button>
-                </td>
-                <td className="py-2 ">
-                  {user.Amount}
-                </td>
+      {/* ─── Data Table ─── */}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left whitespace-nowrap">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                {["Items", "Order By", "From", "Date", "Paid By", "Status", "Amount"].map(
+                  (h) => (
+                    <th
+                      key={h}
+                      className="py-4 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider"
+                    >
+                      {h}
+                    </th>
+                  )
+                )}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {userdata.map((user) => (
+                <tr key={user.id} className="hover:bg-slate-50/70 transition-colors">
+                  <td className="py-3 px-5 font-semibold text-slate-800">{user.Items}</td>
+                  <td className="py-3 px-5 text-slate-600">{user.OrderBy}</td>
+                  <td className="py-3 px-5 text-slate-600">{user.From}</td>
+                  <td className="py-3 px-5 text-slate-500 font-medium">{user.Date}</td>
+                  <td className="py-3 px-5">
+                    <img
+                      src={user.PaidBy}
+                      alt="payment method"
+                      className="h-6 w-auto object-contain"
+                    />
+                  </td>
+                  <td className="py-3 px-5">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border ${getStatusBadge(
+                        user.Status
+                      )}`}
+                    >
+                      {user.Status}
+                    </span>
+                  </td>
+                  <td className="py-3 px-5 font-bold text-slate-800">{user.Amount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

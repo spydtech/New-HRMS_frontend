@@ -1,8 +1,8 @@
 import React from "react";
-import { useEffect, useState } from "react";
 
 const InvoiceList = [
   {
+    id: 1,
     Invoice_Number: "#LA-0389",
     Client: "Lucid Pvt.",
     Date: "27 July, 2021",
@@ -11,6 +11,7 @@ const InvoiceList = [
     Amount: "$205",
   },
   {
+    id: 2,
     Invoice_Number: "#LA-0312",
     Client: "AUR Tech LLC.",
     Date: "13 July, 2021",
@@ -19,6 +20,7 @@ const InvoiceList = [
     Amount: "$205",
   },
   {
+    id: 3,
     Invoice_Number: "#LA-0222",
     Client: "Core Infoweb Pvt.",
     Date: "12 July, 2021",
@@ -27,6 +29,7 @@ const InvoiceList = [
     Amount: "$4,205",
   },
   {
+    id: 4,
     Invoice_Number: "#LA-0220",
     Client: "BT Technology",
     Date: "25 Jun, 2021",
@@ -35,6 +38,7 @@ const InvoiceList = [
     Amount: "$800",
   },
   {
+    id: 5,
     Invoice_Number: "#LA-0220",
     Client: "BT Technology",
     Date: "25 Jun, 2021",
@@ -43,6 +47,7 @@ const InvoiceList = [
     Amount: "$335",
   },
   {
+    id: 6,
     Invoice_Number: "#LA-0218",
     Client: "vPro Infoweb LLC.",
     Date: "07 Mar, 2021",
@@ -51,6 +56,7 @@ const InvoiceList = [
     Amount: "$355",
   },
   {
+    id: 7,
     Invoice_Number: "#LA-0218",
     Client: "vPro Infoweb LLC.",
     Date: "07 Mar, 2021",
@@ -60,54 +66,69 @@ const InvoiceList = [
   },
 ];
 
+const getStatusBadge = (status) => {
+  switch (status) {
+    case "Approved": return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    case "Pending":  return "bg-amber-50 text-amber-700 border-amber-200";
+    case "Rejected": return "bg-rose-50 text-rose-700 border-rose-200";
+    default:         return "bg-slate-100 text-slate-600 border-slate-200";
+  }
+};
+
 const AccountInvoice = () => {
-  const [InvoiceData, setInvoiceData] = useState([]);
-  useEffect(() => {
-    setInvoiceData(InvoiceList);
-  }, []);
   return (
-    <div className="mt-4 min-h-screen p-4">
-      <h1 className="text-[#0098F1] lg:text-lg text-sm font-bold ">
-        <span>Accounts / Invoice</span>
-      </h1>
-      <div className="overflow-x-scroll scrollbar-thin   scrollbar-track-white scrollbar-thumb-[#0098f1] pt-6 mx-4">
-        <table className="min-w-full  w-screen overflow-x-scroll text-nowrap">
-          <thead>
-            <tr className="text-white bg-[#0098f1] border border-[#0098F1]">
-              <th className="py-2 px-2 border-r border-white text-sm font-medium text-nowrap">Invoice_Number</th>
-              <th className="py-2 px-2 border-r border-white text-sm font-medium text-nowrap">Client </th>
-              <th className="py-2 px-2 border-r border-white text-sm font-medium text-nowrap">Date</th>
-              <th className="py-2 px-2 border-r border-white text-sm font-medium text-nowrap">Type</th>
-              <th className="py-2 px-2 border-r border-white text-sm font-medium text-nowrap">Status</th>
-              <th className="py-2 px-2 text-sm font-medium text-nowrap">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {InvoiceData.map((data) => (
-              <tr key={data.id} className="bg-white text-center border border-[#0098F1]">
-                <td className="py-2 px-2 border-r border-[#0098f1]">{data.Invoice_Number}</td>
-                <td className="py-2 px-2 border-r border-[#0098f1]">{data.Client}</td>
-                <td className="py-2 px-2 border-r border-[#0098f1]">{data.Date}</td>
-                <td className="py-2 px-2 border-r border-[#0098f1] flex justify-center">
-                  <img src={data.Type} alt="image" />
-                </td>
-                <td className="py-2 px-2 border-r border-[#0098f1]">
-                  <p
-                    type="button"
-                    className={`${
-                      data.Status === "Approved"
-                        ? "bg-[#2A8F4C]"
-                        : "bg-[#F78822]"
-                    }  py-1 rounded-lg text-white text-center`}
+    <div className="p-4 mt-4 min-h-screen max-w-[1500px] mx-auto">
+      {/* Page Header */}
+      <div className="mb-6">
+        <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+          Accounts · Invoices
+        </p>
+        <h1 className="text-2xl font-bold text-slate-900 mt-1">Account Invoices</h1>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Review all generated invoices and their status.
+        </p>
+      </div>
+
+      {/* Data Table */}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left whitespace-nowrap">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                {["Invoice Number", "Client", "Date", "Type", "Status", "Amount"].map((h) => (
+                  <th
+                    key={h}
+                    className="py-4 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider"
                   >
-                    {data.Status}
-                  </p>
-                </td>
-                <td className="py-2 px-2 ">{data.Amount}</td>
+                    {h}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {InvoiceList.map((data) => (
+                <tr key={data.id} className="hover:bg-slate-50/70 transition-colors">
+                  <td className="py-3 px-5 font-mono font-bold text-slate-800">
+                    {data.Invoice_Number}
+                  </td>
+                  <td className="py-3 px-5 font-semibold text-slate-700">{data.Client}</td>
+                  <td className="py-3 px-5 text-slate-500 font-medium">{data.Date}</td>
+                  <td className="py-3 px-5">
+                    <img src={data.Type} alt="payment method" className="h-6 w-auto object-contain" />
+                  </td>
+                  <td className="py-3 px-5">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border ${getStatusBadge(data.Status)}`}
+                    >
+                      {data.Status}
+                    </span>
+                  </td>
+                  <td className="py-3 px-5 font-bold text-slate-800">{data.Amount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

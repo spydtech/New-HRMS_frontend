@@ -1,10 +1,7 @@
 import React, { useState } from "react";
-import { FaPlusCircle } from "react-icons/fa";
-import { RiDeleteBin6Line } from "react-icons/ri";
-import { FiEdit } from "react-icons/fi";
-import { IoMdCheckmarkCircleOutline } from "react-icons/io";
-import { CiEdit } from "react-icons/ci";
-import { FiPlusCircle } from "react-icons/fi";
+import { FiPlusCircle, FiEdit, FiTrash2, FiX, FiCheckCircle, FiBriefcase, FiUser, FiUsers } from "react-icons/fi";
+import { useTheme } from "../../../../context/ThemeContext";
+
 const initialData = [
   {
     id: 1,
@@ -41,20 +38,20 @@ const initialData = [
 ];
 
 function DepartmentList() {
+  const { theme, themes } = useTheme();
+  const primaryHex = (themes[theme]?.primary || "#0098F1").replace("#", "");
+
   const [showModal, setShowModal] = useState(false);
   const [departmentName, setDepartmentName] = useState("");
   const [departmentHead, setDepartmentHead] = useState("");
   const [totalEmployees, setTotalEmployees] = useState("");
   const [departments, setDepartments] = useState(initialData);
   const [editId, setEditId] = useState(null);
-  const [showSuccessMessage, setShowSuccessMessage] = useState(false);
-  const [showDeleteSuccessMessage, setShowDeleteSuccessMessage] =
-    useState(false);
-
+  const [successMsg, setSuccessMsg] = useState("");
   const [errors, setErrors] = useState({});
 
   const handleAddDepartment = () => {
-    setEditId(null); // Clear edit ID when adding a new department
+    setEditId(null);
     setDepartmentName("");
     setDepartmentHead("");
     setTotalEmployees("");
@@ -72,13 +69,9 @@ function DepartmentList() {
 
   const handleSaveDepartment = () => {
     const newErrors = {};
-
-    if (!departmentName)
-      newErrors.departmentName = "Department Name is required.";
-    if (!departmentHead)
-      newErrors.departmentHead = "Department Head is required.";
-    if (!totalEmployees)
-      newErrors.totalEmployees = "Total Employees is required.";
+    if (!departmentName) newErrors.departmentName = "Department Name is required.";
+    if (!departmentHead) newErrors.departmentHead = "Department Head is required.";
+    if (!totalEmployees) newErrors.totalEmployees = "Total Employees is required.";
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -86,8 +79,6 @@ function DepartmentList() {
     }
 
     if (editId !== null) {
-      // Edit existing department
-
       setDepartments(
         departments.map((department) =>
           department.id === editId
@@ -100,11 +91,10 @@ function DepartmentList() {
             : department
         )
       );
+      setSuccessMsg("Department Updated Successfully");
     } else {
-      // Add new department
       const newId =
         departments.length > 0 ? departments[departments.length - 1].id + 1 : 1;
-
       const newDepartment = {
         id: newId,
         dp: "https://via.placeholder.com/40",
@@ -112,20 +102,14 @@ function DepartmentList() {
         departmentHead: departmentHead,
         totalEmployees: parseInt(totalEmployees, 10) || 0,
       };
-
       setDepartments([...departments, newDepartment]);
+      setSuccessMsg("Department Added Successfully");
     }
-
-    setShowSuccessMessage(true);
-    setTimeout(() => setShowSuccessMessage(false), 3000); // Hide message after 3 seconds
     handleCloseModal();
   };
 
   const handleEdit = (id) => {
-    const departmentToEdit = departments.find(
-      (department) => department.id === id
-    );
-
+    const departmentToEdit = departments.find((department) => department.id === id);
     if (departmentToEdit) {
       setEditId(id);
       setDepartmentName(departmentToEdit.department);
@@ -137,186 +121,217 @@ function DepartmentList() {
   };
 
   const handleDelete = (id) => {
+    if (!window.confirm("Are you sure you want to delete this department?")) return;
     setDepartments(departments.filter((department) => department.id !== id));
-
-    setShowDeleteSuccessMessage(true);
-    setTimeout(() => setShowDeleteSuccessMessage(false), 3000); // Hide message after 3 seconds
+    setSuccessMsg("Department Deleted Successfully");
   };
 
   return (
-    <div id="main" className="min-h-screen p-4 mt-4">
-      <div className=" mb-4">
-        <p className="text-[#0098F1] lg:text-lg text-sm font-bold mb-4">
-          Hr Management / Employee / Department List
-        </p>
-      </div>
+    <div id="main" className="min-h-screen p-4 mt-4 max-w-[1600px] mx-auto app-bg-tint rounded-2xl">
 
-      <div className="flex justify-end mb-4  rounded-lg">
+      {/* ─── Page Header ─── */}
+      <div className="flex flex-wrap justify-between items-end gap-3 mb-6">
+        <div>
+          <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+            HR · Management
+          </p>
+          <h1 className="text-2xl font-bold text-slate-900 mt-1">Departments</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Manage company departments, heads, and employee counts.
+          </p>
+        </div>
         <button
           type="button"
-          className="flex items-center  text-sm lg:text-lg bg-[#0098f1] text-white p-4 py-3 rounded-lg "
           onClick={handleAddDepartment}
+          className="flex items-center gap-2 bg-brand-gradient text-white px-4 py-2.5 rounded-lg text-sm font-semibold shadow-md shadow-[var(--primary-rgb)]/30 hover:shadow-lg transition-all"
         >
-          <FiPlusCircle className="text-xl mr-2" /> Add Department
+          <FiPlusCircle size={16} /> Add Department
         </button>
       </div>
 
-      <div className="  overflow-x-scroll scrollbar-thin   scrollbar-track-white scrollbar-thumb-[#0098f1] pt-4 ">
-        <table className="min-w-full w-screen overflow-x-scroll  text-nowrap">
-          <thead className="bg-[#0098f1] text-white">
-            <tr className="border border-[#0098F1]">
-              <th className="py-3 px-4 border-r border-white text-center text-sm font-medium text-nowrap">
-                Department Name
-              </th>
-              <th className="py-3 px-4 border-r border-white text-center text-sm font-medium text-nowrap">
-                Department Head
-              </th>
-              <th className="py-3 px-4 border-r border-white text-center text-sm font-medium text-nowrap">
-                Total Employees
-              </th>
-              <th className="py-3 px-4  text-center text-sm font-medium text-nowrap">
-                Action
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {departments.map((department) => (
-              <tr key={department.id} className="lg:font-semibold border border-[#0098F1] bg-white">
-                <td className="py-2 px-4 border-r border-[#0098f1] text-center">
-                  {department.department}
-                </td>
-                <td className="py-2 px-4 border-r border-[#0098f1] text-center">
-                  {department.departmentHead}
-                </td>
-                <td className="py-2 px-4 border-r border-[#0098f1] text-center">
-                  {department.totalEmployees}
-                </td>
-                <td className="py-2 px-4 border-r border-[#0098f1] text-center">
-                  <button
-                    className="bg-[#2A8F4C] text-white px-3 py-1 rounded-lg mr-2"
-                    onClick={() => handleEdit(department.id)}
+      {/* ─── Table ─── */}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left whitespace-nowrap">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                {["Department Name", "Department Head", "Total Employees", "Actions"].map((h) => (
+                  <th
+                    key={h}
+                    className={`py-4 px-6 text-[11px] font-bold text-slate-500 uppercase tracking-wider ${
+                      h === "Actions" ? "text-right" : ""
+                    }`}
                   >
-                    <FiEdit className="text-xl" />
-                  </button>
-                  <button
-                    className="bg-[#0098F1] text-white px-3 py-1 rounded-lg"
-                    onClick={() => handleDelete(department.id)}
-                  >
-                    <RiDeleteBin6Line className="text-xl" />
-                  </button>
-                </td>
+                    {h}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {departments.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-16 text-center">
+                    <div className="flex flex-col items-center justify-center text-slate-400">
+                      <FiBriefcase size={32} className="mb-3 opacity-20" />
+                      <p className="text-sm font-medium text-slate-600">No departments yet</p>
+                      <p className="text-xs mt-1">Click "Add Department" to create one.</p>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                departments.map((department) => (
+                  <tr
+                    key={department.id}
+                    className="hover:bg-slate-50/70 transition-colors group"
+                  >
+                    <td className="py-3 px-6">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-brand-gradient-soft text-brand flex items-center justify-center font-bold flex-shrink-0">
+                          <FiBriefcase size={16} />
+                        </div>
+                        <span className="font-semibold text-slate-800">
+                          {department.department}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-6 text-slate-600 font-medium">
+                      {department.departmentHead}
+                    </td>
+                    <td className="py-3 px-6">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold">
+                        <FiUsers size={12} /> {department.totalEmployees}
+                      </span>
+                    </td>
+                    <td className="py-3 px-6 text-right">
+                      <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          onClick={() => handleEdit(department.id)}
+                          className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--primary)] hover:bg-[rgba(var(--primary-rgb),0.1)] transition-colors"
+                          title="Edit"
+                        >
+                          <FiEdit size={15} />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(department.id)}
+                          className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-600 hover:bg-rose-50 transition-colors"
+                          title="Delete"
+                        >
+                          <FiTrash2 size={15} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
+      {/* ─── Add/Edit Modal ─── */}
       {showModal && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="bg-white lg:w-[600px] p-6 rounded-lg shadow-lg w-64">
-            <h2 className="text-xl font-roboto mb-4 text-[#0098F1]">
-              {editId ? "Edit Department" : "Add Department"}
-            </h2>
-            <div className="mb-4">
-              <label
-                className=" mb-2 text-sm font-roboto flex justify-between"
-                htmlFor="departmentName"
-              >
-                Department Name
-                {editId && <CiEdit className="text-[#0098F1] text-xl" />}
-              </label>
-              <input
-                type="text"
-                id="departmentName"
-                className="w-full p-2 border-[1.5px] border-[#0098f1] rounded-lg"
-                value={departmentName}
-                onChange={(e) => setDepartmentName(e.target.value)}
-              />
-              {errors.departmentName && (
-                <p className="text-[#0098F1] text-sm">{errors.departmentName}</p>
-              )}
-            </div>
-            <div className="mb-4">
-              <label
-                className=" mb-2 text-sm font-roboto flex justify-between"
-                htmlFor="departmentHead"
-              >
-                Department Head
-                {editId && <CiEdit className="text-[#0098F1] text-xl" />}
-              </label>
-              <input
-                type="text"
-                id="departmentHead"
-                className="w-full p-2 border-[1.5px] border-[#0098f1] rounded-lg"
-                value={departmentHead}
-                onChange={(e) => setDepartmentHead(e.target.value)}
-              />
-              {errors.departmentHead && (
-                <p className="text-[#0098F1] text-sm">{errors.departmentHead}</p>
-              )}
-            </div>
-            <div className="mb-4">
-              <label
-                className=" mb-2 text-sm font-roboto flex justify-between"
-                htmlFor="totalEmployees"
-              >
-                Total Employees
-                {editId && <CiEdit className="text-[#0098F1] text-xl" />}
-              </label>
-              <input
-                type="number"
-                id="totalEmployees"
-                className="w-full p-2 border-[1.5px] border-[#0098f1] rounded-lg"
-                value={totalEmployees}
-                onChange={(e) => setTotalEmployees(e.target.value)}
-              />
-              {errors.totalEmployees && (
-                <p className="text-[#0098F1] text-sm">{errors.totalEmployees}</p>
-              )}
-            </div>
-            <div className="flex justify-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity">
+          <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <FiBriefcase className="text-brand" /> {editId ? "Edit Department" : "Add New Department"}
+              </h2>
               <button
-                className="bg-[#0098f1] text-white h-[40px] w-[100px] rounded hover:bg-[#007acc] m-4"
-                onClick={handleSaveDepartment}
-              >
-                Save
-              </button>
-              <button
-                className="bg-white text-[#0098f1] h-[40px] w-[100px] rounded mr-2 border border-[#0098f1] m-4"
                 onClick={handleCloseModal}
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors"
+              >
+                <FiX size={18} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="departmentName">
+                  Department Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="departmentName"
+                  value={departmentName}
+                  onChange={(e) => setDepartmentName(e.target.value)}
+                  placeholder="e.g. Engineering"
+                  className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.25)] outline-none text-sm transition-all"
+                />
+                {errors.departmentName && (
+                  <p className="text-rose-600 text-xs mt-1 font-medium">{errors.departmentName}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="departmentHead">
+                  Department Head <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="departmentHead"
+                  value={departmentHead}
+                  onChange={(e) => setDepartmentHead(e.target.value)}
+                  placeholder="e.g. Jack Johnson"
+                  className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.25)] outline-none text-sm transition-all"
+                />
+                {errors.departmentHead && (
+                  <p className="text-rose-600 text-xs mt-1 font-medium">{errors.departmentHead}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="totalEmployees">
+                  Total Employees <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  id="totalEmployees"
+                  value={totalEmployees}
+                  onChange={(e) => setTotalEmployees(e.target.value)}
+                  placeholder="e.g. 10"
+                  className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.25)] outline-none text-sm transition-all"
+                />
+                {errors.totalEmployees && (
+                  <p className="text-rose-600 text-xs mt-1 font-medium">{errors.totalEmployees}</p>
+                )}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/50">
+              <button
+                onClick={handleCloseModal}
+                className="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-200 transition-colors"
               >
                 Cancel
               </button>
+              <button
+                onClick={handleSaveDepartment}
+                className="px-6 py-2 rounded-lg text-sm font-semibold text-white bg-brand-gradient shadow-md shadow-[var(--primary-rgb)]/30 hover:shadow-lg transition-all"
+              >
+                {editId ? "Save Changes" : "Add Department"}
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Success Message */}
-      {showSuccessMessage && (
-        <div className="fixed top-0 left-0 w-full h-full flex items-center justify-center bg-black bg-opacity-50">
-          <div className="bg-[#0098F1] p-8 rounded-lg text-center text-white">
-            <h2 className="text-3xl mb-4">
-              <IoMdCheckmarkCircleOutline className="inline-block text-6xl" />
-            </h2>
-
-            <p>
-              {editId
-                ? "Department Updated Successfully"
-                : "Department Added Successfully"}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Delete Success Message */}
-      {showDeleteSuccessMessage && (
-        <div className="fixed top-0 left-0 w-full h-full flex items-center justify-center bg-black bg-opacity-50">
-          <div className="bg-[#0098F1] p-8 rounded-lg text-center text-white">
-            <h2 className="text-3xl mb-4">
-              <IoMdCheckmarkCircleOutline className="inline-block text-6xl" />
-            </h2>
-            <p>Department Deleted Successfully</p>
+      {/* ─── Success Overlay ─── */}
+      {successMsg && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-8 text-center animate-in fade-in zoom-in-95 duration-200">
+            <div className="w-16 h-16 rounded-full bg-brand-gradient-soft flex items-center justify-center mx-auto mb-4">
+              <FiCheckCircle className="text-brand" size={32} />
+            </div>
+            <h2 className="text-xl font-bold text-slate-900 mb-2">{successMsg}</h2>
+            <button
+              onClick={() => setSuccessMsg("")}
+              className="w-full mt-4 py-2.5 rounded-lg bg-brand-gradient text-white text-sm font-semibold shadow-md shadow-[var(--primary-rgb)]/30 hover:shadow-lg transition-all"
+            >
+              Close
+            </button>
           </div>
         </div>
       )}

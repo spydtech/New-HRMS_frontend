@@ -1,5 +1,5 @@
 import React from "react";
-import { useEffect, useState } from "react";
+
 const ReportInvoiceList = [
   {
     Invoice_Number: "#LA-0389",
@@ -59,79 +59,89 @@ const ReportInvoiceList = [
   },
 ];
 
+const getStatusBadge = (status) => {
+  switch (status) {
+    case "Approved":
+      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    case "Pending":
+      return "bg-amber-50 text-amber-700 border-amber-200";
+    case "Rejected":
+      return "bg-rose-50 text-rose-700 border-rose-200";
+    default:
+      return "bg-slate-100 text-slate-600 border-slate-200";
+  }
+};
+
 const ReportInvoice = () => {
-  const [ReportInvoiceData, setReportInvoiceData] = useState([]);
-  useEffect(() => {
-    setReportInvoiceData(ReportInvoiceData);
-  }, []);
   return (
-    <div className="mt-4 p-4 min-h-screen">
-      <h2 className="text-[#0098F1] lg:text-lg  text-sm font-bold ">
-        Report / Invoice
-      </h2>
-      <div className=" mt-5 overflow-x-scroll scrollbar-thin   scrollbar-track-white scrollbar-thumb-[#0098f1] pt-6 mx-4">
-        <table className="min-w-full  w-screen overflow-x-scroll text-nowrap">
-          <thead>
-            <tr className="text-white bg-[#0098f1] border border-[#0098F1]">
-              <th className="py-3  border-r border-white text-sm font-medium text-nowrap">
-                Invoice Number
-              </th>
-              <th className="py-3  border-r border-white text-sm font-medium text-nowrap">
-                Client
-              </th>
-              <th className="py-3  border-r border-white text-sm font-medium text-nowrap">
-                Date
-              </th>
-              <th className="py-3  border-r border-white text-sm font-medium text-nowrap">
-                Type
-              </th>
-              <th className="py-3  border-r border-white text-sm font-medium text-nowrap">
-                Status
-              </th>
-              <th className="py-3  border-r border-white text-sm font-medium text-nowrap">
-                Amount
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {ReportInvoiceList.map((item, index) => (
-              <tr key={index} className="bg-white text-center border border-[#0098F1]">
-                <td className="py-2  border-r border-[#0098f1]">
-                  {item.Invoice_Number}
-                </td>
-                <td className="py-2  border-r border-[#0098f1]">
-                  {item.Client}
-                </td>
-                <td className="py-2  border-r border-[#0098f1]">
-                  {item.Date}
-                </td>
-                <td className="py-2  border-r border-[#0098f1] flex justify-center">
-                  <img src={item.Type} alt="Type" className="" />
-                </td>
-                <td className="py-2  border-r border-[#0098f1]">
-                  {item.Status === "Approved" ? (
-                    <button
-                      className="text-white py-1 w-28 rounded-xl bg-[#2A8F4C]"
-                      
-                    >
-                      Approved
-                    </button>
-                  ) : (
-                    <button
-                      className="text-white py-1 w-28 rounded-xl bg-[#F78822] "
-                     
-                    >
-                      Pending
-                    </button>
-                  )}
-                </td>
-                <td className="py-2 ">
-                  {item.Amount}
-                </td>
+    <div className="p-4 mt-4 min-h-screen max-w-[1500px] mx-auto">
+      {/* ─── Page Header ─── */}
+      <div className="mb-6">
+        <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+          Reports · Invoices
+        </p>
+        <h1 className="text-2xl font-bold text-slate-900 mt-1">Invoice Report</h1>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Review all generated invoices and their status.
+        </p>
+      </div>
+
+      {/* ─── Data Table ─── */}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left whitespace-nowrap">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                {[
+                  "Invoice Number",
+                  "Client",
+                  "Date",
+                  "Type",
+                  "Status",
+                  "Amount",
+                ].map((h) => (
+                  <th
+                    key={h}
+                    className="py-4 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider"
+                  >
+                    {h}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {ReportInvoiceList.map((item, index) => (
+                <tr
+                  key={`${item.Invoice_Number}-${index}`}
+                  className="hover:bg-slate-50/70 transition-colors"
+                >
+                  <td className="py-3 px-5 font-mono font-bold text-slate-800">
+                    {item.Invoice_Number}
+                  </td>
+                  <td className="py-3 px-5 font-semibold text-slate-700">{item.Client}</td>
+                  <td className="py-3 px-5 text-slate-500 font-medium">{item.Date}</td>
+                  <td className="py-3 px-5">
+                    <img
+                      src={item.Type}
+                      alt="payment method"
+                      className="h-6 w-auto object-contain"
+                    />
+                  </td>
+                  <td className="py-3 px-5">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border ${getStatusBadge(
+                        item.Status
+                      )}`}
+                    >
+                      {item.Status}
+                    </span>
+                  </td>
+                  <td className="py-3 px-5 font-bold text-slate-800">{item.Amount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

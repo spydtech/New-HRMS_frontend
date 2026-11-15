@@ -500,8 +500,6 @@
 // export default HrLogin;
 
 
-
-
 import React, { useState } from "react";
 import { IoMdContact, IoMdEye, IoMdEyeOff } from "react-icons/io";
 import { Link, useNavigate } from "react-router-dom";
@@ -545,9 +543,6 @@ function HrLogin() {
       password: (formData.get("password") || "").toString(),
     };
 
-    // ← THIS LINE TELLS YOU EXACTLY WHAT'S BEING SENT
-    console.log("🔐 LOGIN PAYLOAD:", JSON.stringify(payload));
-
     if (!payload.email || !payload.password) {
       setError("Please enter both email and password");
       setIsLoading(false);
@@ -572,86 +567,81 @@ function HrLogin() {
   };
 
   return (
-    <div className="bg-[#0098F1] w-screen h-screen flex items-center justify-center px-4">
-      <div
-        className="relative w-full max-w-md rounded-[25px] flex flex-col items-center justify-center shadow-xl p-8"
-        style={{
-          background:
-            "linear-gradient(to bottom, rgba(0, 88, 139, 0.2) 19.36%, rgba(0, 88, 139, 0.2) 19.36%)",
-        }}
-      >
-        <div className="w-full text-center">
-          <h2 className="text-2xl pb-4 font-medium text-white">
-            Login to your account
+    <div className="bg-brand-gradient w-screen h-screen flex items-center justify-center px-4">
+      <div className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl p-8">
+        {/* Header */}
+        <div className="w-full text-center mb-6">
+          <h2 className="text-2xl font-bold text-slate-900">
+            Welcome back
           </h2>
+          <p className="text-sm text-slate-500 mt-1">
+            Login to your account to continue
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col w-full space-y-4">
+          {/* Email */}
           <div className="relative">
-            <IoMdContact className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-[#00588B]" />
+            <IoMdContact className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-primary" />
             <input
               id="email"
               name="email"
               type="email"
               placeholder="Email"
               required
-              className="w-full h-[50px] px-12 py-2 border bg-white border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#00588B]"
+              className="w-full h-12 pl-11 pr-4 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring transition-all"
               disabled={isLoading}
               autoComplete="email"
             />
           </div>
 
+          {/* Password */}
           <div className="relative">
-            <div className="absolute left-3 top-1/2 transform -translate-y-1/2 z-10">
-              {showPassword ? (
-                <IoMdEyeOff
-                  className="w-6 h-6 text-[#00588B] cursor-pointer"
-                  onClick={() => setShowPassword(false)}
-                />
-              ) : (
-                <IoMdEye
-                  className="w-6 h-6 text-[#00588B] cursor-pointer"
-                  onClick={() => setShowPassword(true)}
-                />
-              )}
-            </div>
+            <button
+              type="button"
+              className="absolute left-3 top-1/2 -translate-y-1/2 z-10 text-primary hover:opacity-70 transition-opacity"
+              onClick={() => setShowPassword((v) => !v)}
+              tabIndex={-1}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <IoMdEyeOff className="w-5 h-5" /> : <IoMdEye className="w-5 h-5" />}
+            </button>
             <input
               type={showPassword ? "text" : "password"}
               id="password"
               name="password"
               placeholder="Password"
               required
-              className="w-full h-[50px] pl-12 pr-4 border bg-white border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#00588B]"
+              className="w-full h-12 pl-11 pr-4 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring transition-all"
               disabled={isLoading}
               autoComplete="current-password"
             />
           </div>
 
+          {/* Error */}
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-2 rounded-md text-sm">
-              {error}
+            <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-lg text-sm flex items-start gap-2">
+              <span className="font-bold">!</span>
+              <span>{error}</span>
             </div>
           )}
 
+          {/* Submit */}
           <button
             type="submit"
             disabled={isLoading}
-            className={`w-full py-3 bg-white text-[#0098F1] font-medium rounded-md transition duration-300 ${
-              isLoading ? "opacity-50 cursor-not-allowed" : "hover:bg-[#e0f7ff]"
-            }`}
+            className="w-full h-12 bg-primary hover:bg-primary-hover text-primary-foreground font-bold rounded-lg transition-colors shadow-md shadow-primary-sm disabled:opacity-60 flex items-center justify-center gap-2"
           >
-            {isLoading ? "Logging in..." : "Log In"}
+            {isLoading ? (
+              <>
+                <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                Logging in...
+              </>
+            ) : "Log In"}
           </button>
         </form>
 
-        {/* <p className="text-center text-white mt-4">
-          Don't have an account?{" "}
-          <Link to="/register" className="text-[#e0f7ff] hover:underline font-medium">
-            Register
-          </Link>
-        </p> */}
-
-        <div className="mt-6 text-xs text-white/80 text-center">
+        <div className="mt-6 text-xs text-slate-400 text-center">
           <p>© {new Date().getFullYear()} HRMS System. All rights reserved.</p>
         </div>
       </div>

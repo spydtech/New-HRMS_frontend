@@ -1,27 +1,153 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ─── Base page background ─── */
+html, body {
+  background-color: #f8fafc;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SCROLLBAR
+   ═══════════════════════════════════════════════════════════════ */
 .scrollbar-thin {
-  /* scrollbar-width: thin; */
-  /* scrollbar-color: #ef5f2b #ef5f2b; */
-  /* thumb and track color */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--primary-rgb), 0.30) transparent;
 }
-
 .scrollbar-thin::-webkit-scrollbar {
-  /* width: 8px; */
   height: 8px;
-  /* Set the height of the scrollbar */
+  width: 8px;
 }
-
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background-color: transparent; /* thumb color */
-  /* Make the thumb circular */
-  width: 8px; /* Ensure the width matches the height for a circle */
-  height: 8px;
-  min-height: 8px; /* Ensure the thumb doesn't stretch */
+  background-color: rgba(var(--primary-rgb), 0.30);
+  border-radius: 4px;
 }
-
 .scrollbar-thin::-webkit-scrollbar-track {
   background-color: transparent;
-  /* track color */
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BRAND GRADIENT UTILITIES
+   ═══════════════════════════════════════════════════════════════ */
+.bg-brand-gradient {
+  background: var(--gradient);
+}
+.bg-brand-gradient:hover {
+  background: var(--gradient-hover);
+}
+
+.bg-brand-gradient-soft {
+  background: var(--gradient-soft);
+}
+.bg-brand-gradient-soft:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(var(--primary-rgb), 0.18) 0%,
+    rgba(var(--primary-rgb), 0.06) 100%
+  );
+}
+
+.bg-brand-gradient-radial {
+  background: var(--gradient-radial);
+}
+
+.text-brand { color: var(--primary); }
+.text-brand-hover:hover { color: var(--primary-hover); }
+
+.border-brand { border-color: var(--primary); }
+.border-brand-hover:hover { border-color: var(--primary); }
+
+.ring-brand:focus { box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.25); }
+
+/* ═══════════════════════════════════════════════════════════════
+   PAGE BACKGROUND — theme-tinted corners
+   ═══════════════════════════════════════════════════════════════ */
+.app-bg-tint {
+  background:
+    radial-gradient(1200px 500px at 0% 0%, rgba(var(--primary-rgb), 0.12), transparent 55%),
+    radial-gradient(1000px 500px at 100% 0%, rgba(var(--primary-hover-rgb, var(--primary-rgb)), 0.08), transparent 55%),
+    #f8fafc;
+}
+
+/* Alternative: pure soft gradient page background */
+.app-bg-gradient {
+  background:
+    linear-gradient(
+      135deg,
+      rgba(var(--primary-rgb), 0.08) 0%,
+      rgba(var(--primary-hover-rgb, var(--primary-rgb)), 0.04) 50%,
+      transparent 100%
+    ),
+    #f8fafc;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   GLOBAL THEME POLISH
+   ═══════════════════════════════════════════════════════════════ */
+
+::selection {
+  background-color: rgba(var(--primary-rgb), 0.25);
+  color: inherit;
+}
+::-moz-selection {
+  background-color: rgba(var(--primary-rgb), 0.25);
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: none;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--primary-rgb), 0.35) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(var(--primary-rgb), 0.30);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--primary-rgb), 0.55);
+  background-clip: content-box;
+}
+
+/* react-select theme integration */
+.rs__option--is-focused {
+  background-color: rgba(var(--primary-rgb), 0.10) !important;
+}
+.rs__option--is-selected {
+  background-color: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+}
+.rs__control--is-focused {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.20) !important;
+}
+.rs__multi-value {
+  background-color: rgba(var(--primary-rgb), 0.10) !important;
+}
+.rs__multi-value__label {
+  color: var(--primary) !important;
+}
+.rs__multi-value__remove:hover {
+  background-color: var(--primary) !important;
+  color: var(--primary-foreground) !important;
 }

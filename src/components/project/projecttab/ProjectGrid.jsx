@@ -95,16 +95,12 @@
 
 
 
-
-
-
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import { FiSearch, FiUsers, FiArrowRight } from "react-icons/fi";
 import { projectsAPI } from "../../../services/api";
-
-const AVATAR =
-  "https://ui-avatars.com/api/?background=0098F1&color=fff&name=";
+import { useTheme } from "../../../context/ThemeContext";
 
 const computeProgress = (start, end) => {
   if (!start || !end) return 0;
@@ -116,10 +112,34 @@ const computeProgress = (start, end) => {
   return Math.max(0, Math.min(100, Math.round(pct)));
 };
 
+const StatusBadge = ({ status }) => {
+  const styles = {
+    Active:   "bg-emerald-50 text-emerald-700 border-emerald-200",
+    InActive: "bg-slate-100 text-slate-600 border-slate-200",
+    Pending:  "bg-amber-50 text-amber-700 border-amber-200",
+    Closed:   "bg-rose-50 text-rose-700 border-rose-200",
+  };
+  return (
+    <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border backdrop-blur-sm ${styles[status] || styles.InActive}`}>
+      {status || "—"}
+    </span>
+  );
+};
+
 const ProjectGrid = () => {
+  const { themes, theme } = useTheme();
+  const primaryHex = themes[theme]?.primary || "#0098F1";
+
+  const avatarFor = (name, image) => {
+    if (image) return image;
+    const hex = (primaryHex || "#0098F1").replace("#", "");
+    return `https://ui-avatars.com/api/?background=f1f5f9&color=${hex}&name=${encodeURIComponent(name || "?")}`;
+  };
+
   const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -137,119 +157,153 @@ const ProjectGrid = () => {
         if (!cancelled) setLoading(false);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
+  const filteredProjects = useMemo(() => {
+    return projects.filter(
+      (p) =>
+        (p.projectName || p.project_name || "").toLowerCase().includes(search.toLowerCase()) ||
+        (p.client?.name || "").toLowerCase().includes(search.toLowerCase())
+    );
+  }, [projects, search]);
+
   return (
-    <div className="p-4 mt-4 min-h-screen">
-      <h2 className="text-[#0098f1] font-bold text-sm lg:text-lg mb-2">
-        Projects / Project Grid
-      </h2>
+    <div className="p-4 mt-4 min-h-screen max-w-[1600px] mx-auto">
 
+      {/* ─── Page Header ─── */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-6">
+        <div>
+          <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+            Projects · Overview
+          </p>
+          <h1 className="text-2xl font-bold text-slate-900 mt-1">Project Grid</h1>
+        </div>
+
+        <div className="relative w-full md:w-72">
+          <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+          <input
+            type="text"
+            placeholder="Search projects or clients..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full h-10 pl-9 pr-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none shadow-sm transition-all"
+          />
+        </div>
+      </div>
+
+      {/* ─── Loading State ─── */}
       {loading && (
-        <div className="text-center text-gray-500 py-10">Loading...</div>
-      )}
-
-      {!loading && projects.length === 0 && (
-        <div className="text-center text-gray-500 py-10">
-          No projects yet.
+        <div className="py-20 flex flex-col items-center justify-center text-slate-400 bg-white rounded-2xl border border-slate-200 shadow-sm">
+          <div className="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin mb-4"></div>
+          <p className="text-sm font-medium text-slate-600">Loading projects...</p>
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-4">
-        {projects.map((project) => {
-          const progress = computeProgress(
-            project.startDate,
-            project.endDate
-          );
-          const leadName = project.teamLead?.name || "Unassigned";
-          const leadImg =
-            project.teamLead?.profileImage ||
-            `${AVATAR}${encodeURIComponent(leadName)}`;
+      {/* ─── Empty State ─── */}
+      {!loading && filteredProjects.length === 0 && (
+        <div className="py-20 flex flex-col items-center justify-center text-slate-400 bg-white rounded-2xl border border-slate-200 shadow-sm">
+          <div className="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center mb-4">
+            <FiUsers size={28} className="text-slate-300" />
+          </div>
+          <h3 className="text-base font-semibold text-slate-800 mb-1">No projects found</h3>
+          <p className="text-sm text-slate-500">Try adjusting your search or create a new project.</p>
+        </div>
+      )}
 
-          // Show up to 4 members from the assigned team. Since the backend
-          // returns the team object (not individual members) here, we render
-          // the lead avatar 4 times as a placeholder. If your `/projects`
-          // endpoint later returns team members, swap this out.
-          const memberAvatars = Array.from({ length: 4 }).map(
-            (_, i) => leadImg
-          );
+      {/* ─── Grid View ─── */}
+      {!loading && filteredProjects.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {filteredProjects.map((project) => {
+            const progress = computeProgress(project.startDate, project.endDate);
+            const leadName = project.teamLead?.name || "Unassigned";
+            const leadImg = avatarFor(leadName, project.teamLead?.profileImage);
 
-          return (
-            <div
-              key={project.id}
-              onClick={() => navigate(`/project-detail/${project.id}`)}
-              className="bg-white p-4 rounded-lg shadow-md cursor-pointer hover:shadow-lg transition-shadow"
-            >
-              <div className="flex justify-center mb-3">
-                {project.projectImage ? (
-                  <img
-                    src={project.projectImage}
-                    alt={project.projectName}
-                    className="w-full h-40 object-cover rounded-md"
-                  />
-                ) : (
-                  <div className="w-full h-40 flex items-center justify-center bg-[#0098F1] bg-opacity-10 rounded-md">
-                    <span className="text-[#0098F1] font-semibold text-lg">
-                      {project.projectName}
-                    </span>
+            const memberAvatars = Array.from({ length: 4 }).map(() => leadImg);
+
+            return (
+              <div
+                key={project.id}
+                onClick={() => navigate(`/hr/project-detail/${project.id}`)}
+                className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 cursor-pointer transition-all duration-300 flex flex-col overflow-hidden group"
+              >
+
+                {/* Image / Fallback Header */}
+                <div className="h-44 w-full relative overflow-hidden bg-slate-100">
+                  {project.projectImage ? (
+                    <img
+                      src={project.projectImage}
+                      alt={project.projectName}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-primary-soft to-primary-soft/30">
+                      <span className="text-primary font-bold text-2xl tracking-widest uppercase opacity-60">
+                        {project.projectName?.slice(0, 2) || "PR"}
+                      </span>
+                    </div>
+                  )}
+                  {/* Status Badge overlay */}
+                  <div className="absolute top-3 right-3">
+                    <StatusBadge status={project.status} />
                   </div>
-                )}
-              </div>
-
-              <h3 className="text-[#0098F1] text-xl font-semibold mb-2">
-                {project.projectName || project.project_name}
-              </h3>
-
-              <p className="text-gray-500 mb-4 line-clamp-2">
-                {project.description || "No description"}
-              </p>
-
-              <div className="relative mb-4">
-                <div className="h-2 w-full rounded-xl bg-[#0098f1] opacity-35"></div>
-                <div
-                  className="absolute top-0 left-0 h-2 rounded-xl bg-[#0098f1]"
-                  style={{ width: `${progress}%` }}
-                ></div>
-                <div className="text-xs text-gray-500 mt-1">
-                  {progress}% complete
                 </div>
-              </div>
 
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <span className="text-gray-700 mr-2 text-sm">Team :</span>
-                  <div className="flex">
-                    {memberAvatars.map((src, idx) => (
-                      <img
-                        key={idx}
-                        src={src}
-                        alt={`Member ${idx + 1}`}
-                        className="w-8 h-8 rounded-full border-2 border-white -ml-2 object-cover"
+                {/* Card Body */}
+                <div className="p-5 flex-1 flex flex-col">
+                  <h3 className="text-lg font-bold text-slate-800 leading-tight mb-1 truncate group-hover:text-primary transition-colors">
+                    {project.projectName || project.project_name}
+                  </h3>
+                  <p className="text-xs font-semibold text-slate-400 mb-3">
+                    {project.client?.name || "Internal Project"}
+                  </p>
+
+                  <p className="text-sm text-slate-500 line-clamp-2 mb-4 flex-1">
+                    {project.description || "No description provided."}
+                  </p>
+
+                  {/* Progress Bar */}
+                  <div className="mb-5">
+                    <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider mb-1.5">
+                      <span className="text-slate-400">Progress</span>
+                      <span className="text-primary">{progress}%</span>
+                    </div>
+                    <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-primary rounded-full transition-all duration-500"
+                        style={{ width: `${progress}%` }}
                       />
-                    ))}
+                    </div>
+                  </div>
+
+                  {/* Footer: Team & Action */}
+                  <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                    <div className="flex flex-col">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Team</span>
+                      <div className="flex -space-x-2">
+                        {memberAvatars.map((src, idx) => (
+                          <img
+                            key={idx}
+                            src={src}
+                            alt="Member"
+                            className="w-7 h-7 rounded-full border-2 border-white shadow-sm object-cover"
+                            style={{ zIndex: 10 - idx }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center text-primary text-xs font-bold gap-1 group-hover:translate-x-1 transition-transform">
+                      View <FiArrowRight />
+                    </div>
                   </div>
                 </div>
-                <span
-                  className={`text-xs font-semibold px-2 py-1 rounded ${
-                    project.status === "Active"
-                      ? "bg-green-100 text-green-700"
-                      : project.status === "Closed"
-                      ? "bg-red-100 text-red-700"
-                      : project.status === "Pending"
-                      ? "bg-orange-100 text-orange-700"
-                      : "bg-blue-100 text-blue-700"
-                  }`}
-                >
-                  {project.status || "—"}
-                </span>
+
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

@@ -711,9 +711,31 @@ class AuthService {
     }
   }
 
-  static async logout() {
+  // static async logout() {
+  //   try {
+  //     if (localStorage.getItem("token")) await authAPI.logout();
+  //   } catch (error) {
+  //     console.error("Logout error:", error);
+  //   } finally {
+  //     this.clearAuthData();
+  //   }
+  // }
+
+  // static clearAuthData() {
+  //   localStorage.removeItem("token");
+  //   localStorage.removeItem("user");
+  //   localStorage.removeItem("lastLogin");
+  // }
+
+   static async logout() {
     try {
-      if (localStorage.getItem("token")) await authAPI.logout();
+      // Use any of the tokens the app may have stored
+      const hasToken =
+        localStorage.getItem("token") ||
+        localStorage.getItem("employeeJwt") ||
+        localStorage.getItem("hrJwt") ||
+        localStorage.getItem("hrjwt");
+      if (hasToken) await authAPI.logout();
     } catch (error) {
       console.error("Logout error:", error);
     } finally {
@@ -721,9 +743,18 @@ class AuthService {
     }
   }
 
+  // ← RESTORED: this is the method logout() calls in its finally block
   static clearAuthData() {
+    // Tokens used across the app
     localStorage.removeItem("token");
+    localStorage.removeItem("employeeJwt");
+    localStorage.removeItem("hrJwt");
+    localStorage.removeItem("hrjwt");
+    localStorage.removeItem("jwt");
+    // Cached user / profile data
     localStorage.removeItem("user");
+    localStorage.removeItem("profile");
+    localStorage.removeItem("employee");
     localStorage.removeItem("lastLogin");
   }
 

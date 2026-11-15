@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTheme } from "../../../../context/ThemeContext";
 
 // Sample data
 const Tabledata = [
@@ -44,10 +45,23 @@ const Tabledata = [
   },
 ];
 
+// Semantic badge colors — NOT theme-dependent
+const getStatusBadge = (action) => {
+  switch (action) {
+    case "Approved": return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    case "Rejected": return "bg-rose-50 text-rose-700 border-rose-200";
+    case "Pending":  return "bg-amber-50 text-amber-700 border-amber-200";
+    default:         return "bg-slate-100 text-slate-600 border-slate-200";
+  }
+};
+
 const EmployeePasswordReq = () => {
+  const { themes, theme } = useTheme();
+  const primaryHex = themes[theme]?.primary || "#0098F1";
+
   const [selectedOptions, setSelectedOptions] = useState(
     Tabledata.map((row) => row.Action)
-  ); // Initialize with action from data);
+  );
 
   const handleSelectChange = (index, value) => {
     const newSelections = [...selectedOptions];
@@ -55,105 +69,75 @@ const EmployeePasswordReq = () => {
     setSelectedOptions(newSelections);
   };
 
-  const getSelectStyles = (action) => {
-    switch (action) {
-      case "Approved":
-        return "bg-green-500 text-white";
-      case "Rejected":
-        return "bg-red-500 text-white";
-      case "Pending":
-        return "bg-orange-500 text-white";
-      default:
-        return "bg-gray-300 text-black";
-    }
+  const avatarUrl = (name) => {
+    const hex = (primaryHex || "#0098F1").replace("#", "");
+    return `https://ui-avatars.com/api/?background=f1f5f9&color=${hex}&name=${encodeURIComponent(name || "User")}`;
   };
 
   return (
-    <div className="p-4 mt-4 min-h-screen">
-      <h1 className="text-lg font-bold mb-10 text-[#0098F1]">
-        Hr Management / Password Employee
-      </h1>
-      <div className="  overflow-x-scroll scrollbar-thin   scrollbar-track-white scrollbar-thumb-[#0098f1] pt-4 mx-2">
-        <table className="min-w-full w-screen overflow-x-scroll  text-nowrap">
-          <thead className="bg-[#0098F1] text-white ">
-            <tr className="border border-[#0098F1]">
-              <th className="py-3 px-4 border-r border-white text-center text-sm font-medium">
-                S.no
-              </th>
-              <th className="py-3 px-4 border-r border-white text-center text-sm font-medium">
-                Employee Name
-              </th>
-              <th className="py-3 px-4 border-r border-white text-center text-sm font-medium">
-                Employee ID
-              </th>
-              <th className="py-3 px-4 border-r border-white text-center text-sm font-medium">
-                Employee E-mail
-              </th>
-              <th className="py-3 px-4 text-center text-sm font-medium">
-                Action
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {Tabledata.map((row, index) => (
-              <tr
-                key={row.id}
-                className="border text-center bg-white border-[#0098f1]"
-              >
-                <td className="py-2 px-4 border-r border-[#0098F1] text-sm text-center bg-white">
-                  {row["S.no"]}
-                </td>
-                <td className="py-2 px-4 border-r border-[#0098F1] text-sm text-center bg-white">
-                  {row["Employee Name"]}
-                </td>
-                <td className="py-2 px-4 border-r border-[#0098F1] text-sm text-center bg-white">
-                  {row["Employee ID"]}
-                </td>
-                <td className="py-2 px-4 border-r border-[#0098F1] text-sm text-center bg-white">
-                  {row["Employee E-mail"]}
-                </td>
-                {/* <td className="py-2 px-4 text-sm flex justify-center">
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={() => handleApproveClick(row["Employee ID"])}
-                      className={`h-[30px] w-[100px] rounded ${getButtonStyles(
-                        row["Action"]
-                      )}`}
-                    >
-                      {row["Action"]}
-                    </button>
-                  </div>
-                </td> */}
-                <td className="text-center max-lg:p-1 bg-white">
-                  <select
-                    className={`p-1 px-2 outline-none rounded ${getSelectStyles(
-                      selectedOptions[index]
-                    )}`}
-                    value={selectedOptions[index]}
-                    onChange={(e) => handleSelectChange(index, e.target.value)}
-                  >
-                    <option
-                      value="Approved"
-                      className="bg-green-500 text-white"
-                    >
-                      Approved
-                    </option>
-                    <option value="Rejected" className="bg-red-500 text-white">
-                      Rejected
-                    </option>
-                    <option
-                      value="Pending"
-                      className="bg-orange-500 text-white"
-                    >
-                      Pending
-                    </option>
-                  </select>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="p-4 mt-4 min-h-screen max-w-[1500px] mx-auto">
+
+      {/* ─── Page Header ─── */}
+      <div className="mb-6">
+        <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+          HR · Management
+        </p>
+        <h1 className="text-2xl font-bold text-slate-900 mt-1">Employee Password Requests</h1>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Review and manage password reset requests from employees.
+        </p>
       </div>
+
+      {/* ─── Data Table ─── */}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left whitespace-nowrap">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th className="py-4 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">S.no</th>
+                <th className="py-4 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Employee Name</th>
+                <th className="py-4 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Employee ID</th>
+                <th className="py-4 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Employee E-mail</th>
+                <th className="py-4 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {Tabledata.map((row, index) => (
+                <tr key={row.id} className="hover:bg-slate-50/70 transition-colors">
+                  <td className="py-3 px-5 text-slate-500 font-medium">{row["S.no"]}</td>
+
+                  <td className="py-3 px-5">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={avatarUrl(row["Employee Name"])}
+                        alt=""
+                        className="w-9 h-9 rounded-full border border-slate-200"
+                      />
+                      <span className="font-semibold text-slate-800">{row["Employee Name"]}</span>
+                    </div>
+                  </td>
+
+                  <td className="py-3 px-5 text-slate-600 font-mono">{row["Employee ID"]}</td>
+                  <td className="py-3 px-5 text-slate-600">{row["Employee E-mail"]}</td>
+
+                  <td className="py-3 px-5 text-right">
+                    <select
+                      value={selectedOptions[index]}
+                      onChange={(e) => handleSelectChange(index, e.target.value)}
+                      className={`inline-flex items-center px-3 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider border outline-none cursor-pointer focus:ring-2 focus:ring-primary-ring transition-all ${getStatusBadge(selectedOptions[index])}`}
+                    >
+                      <option value="Approved">Approved</option>
+                      <option value="Rejected">Rejected</option>
+                      <option value="Pending">Pending</option>
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
     </div>
   );
 };

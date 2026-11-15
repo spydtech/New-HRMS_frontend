@@ -7,14 +7,21 @@ import TwitterPosts from "./TwitterPosts";
 
 const HrSocial = () => {
   return (
-    <div className="p-4 mt-4">
-      <h1 className="text-[#0098F1] text-sm lg:text-lg font-bold mb-4">
-        <span>Hr / Hr social</span>
-      </h1>
+    <div className="p-4 mt-4 app-bg-tint rounded-2xl min-h-screen">
+      <div className="mb-4">
+        <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+          HR · Social
+        </p>
+        <h1 className="text-2xl font-bold text-slate-900 mt-1">Social Media Hub</h1>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Track follower growth, engagement, and recent posts across all platforms.
+        </p>
+      </div>
+
       <SocialApps />
       <SocialStatistics />
       <SocialMedia />
-      <div className="flex flex-col gap-y-3 md:flex-row md:justify-between md:gap-x-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
         <FacebookPosts />
         <TwitterPosts />
       </div>

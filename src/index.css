@@ -8,6 +8,27 @@ html, body {
 }
 
 /* ═══════════════════════════════════════════════════════════════
+   GLASS VARIABLES (Managed by ThemeContext)
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --glass-bg: rgba(255, 255, 255, 0.65);
+  --glass-border: rgba(255, 255, 255, 0.8);
+  --glass-text: #0F172A;
+  --glass-text-muted: #64748B;
+  --glass-hover: rgba(0, 0, 0, 0.04);
+  --glass-active: rgba(var(--primary-rgb), 0.12);
+}
+
+.dark-theme {
+  --glass-bg: rgba(15, 23, 42, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-text: #F8FAFC;
+  --glass-text-muted: #94A3B8;
+  --glass-hover: rgba(255, 255, 255, 0.08);
+  --glass-active: rgba(99, 102, 241, 0.25);
+}
+
+/* ═══════════════════════════════════════════════════════════════
    SCROLLBAR
    ═══════════════════════════════════════════════════════════════ */
 .scrollbar-thin {
@@ -27,58 +48,12 @@ html, body {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   BRAND GRADIENT UTILITIES
-   ═══════════════════════════════════════════════════════════════ */
-.bg-brand-gradient {
-  background: var(--gradient);
-}
-.bg-brand-gradient:hover {
-  background: var(--gradient-hover);
-}
-
-.bg-brand-gradient-soft {
-  background: var(--gradient-soft);
-}
-.bg-brand-gradient-soft:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(var(--primary-rgb), 0.18) 0%,
-    rgba(var(--primary-rgb), 0.06) 100%
-  );
-}
-
-.bg-brand-gradient-radial {
-  background: var(--gradient-radial);
-}
-
-.text-brand { color: var(--primary); }
-.text-brand-hover:hover { color: var(--primary-hover); }
-
-.border-brand { border-color: var(--primary); }
-.border-brand-hover:hover { border-color: var(--primary); }
-
-.ring-brand:focus { box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.25); }
-
-/* ═══════════════════════════════════════════════════════════════
-   PAGE BACKGROUND — theme-tinted corners
+   PAGE BACKGROUND — Dynamic Weather Glass Canvas
    ═══════════════════════════════════════════════════════════════ */
 .app-bg-tint {
-  background:
-    radial-gradient(1200px 500px at 0% 0%, rgba(var(--primary-rgb), 0.12), transparent 55%),
-    radial-gradient(1000px 500px at 100% 0%, rgba(var(--primary-hover-rgb, var(--primary-rgb)), 0.08), transparent 55%),
-    #f8fafc;
-}
-
-/* Alternative: pure soft gradient page background */
-.app-bg-gradient {
-  background:
-    linear-gradient(
-      135deg,
-      rgba(var(--primary-rgb), 0.08) 0%,
-      rgba(var(--primary-hover-rgb, var(--primary-rgb)), 0.04) 50%,
-      transparent 100%
-    ),
-    #f8fafc;
+  background: var(--weather-bg, #f0f4f8);
+  background-attachment: fixed;
+  transition: background 0.5s ease;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -127,27 +102,4 @@ a:focus-visible {
 *::-webkit-scrollbar-thumb:hover {
   background: rgba(var(--primary-rgb), 0.55);
   background-clip: content-box;
-}
-
-/* react-select theme integration */
-.rs__option--is-focused {
-  background-color: rgba(var(--primary-rgb), 0.10) !important;
-}
-.rs__option--is-selected {
-  background-color: var(--primary) !important;
-  color: var(--primary-foreground) !important;
-}
-.rs__control--is-focused {
-  border-color: var(--primary) !important;
-  box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.20) !important;
-}
-.rs__multi-value {
-  background-color: rgba(var(--primary-rgb), 0.10) !important;
-}
-.rs__multi-value__label {
-  color: var(--primary) !important;
-}
-.rs__multi-value__remove:hover {
-  background-color: var(--primary) !important;
-  color: var(--primary-foreground) !important;
 }

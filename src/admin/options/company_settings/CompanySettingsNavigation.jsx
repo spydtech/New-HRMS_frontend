@@ -409,9 +409,6 @@
 // export default CompanySettingsNavigation;
 
 
-
-
-
 // src/admin/options/company_settings/CompanySettingsNavigation.jsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Select from "react-select";
@@ -424,7 +421,9 @@ import {
   AiOutlineBell,
   AiOutlineFieldTime,
 } from "react-icons/ai";
-import LeaveAndHolidaysPolicies from "./Leaves&HolidaysPolicy";
+
+// ✅ Using the correct import matching your file name
+import Leaves_HolidaysPolicy from "./Leaves&HolidaysPolicy"; 
 import Employee from "./employee/EmployeeNavigation";
 import Shifts from "./Shifts";
 import WorkSchedule from "./WorkShedule";
@@ -454,7 +453,8 @@ const TABS = [
     label: "Leave & Holidays Policies",
     shortLabel: "Leave & Holidays",
     Icon: AiOutlineCalendar,
-    Component: LeaveAndHolidaysPolicies,
+    // ✅ FIXED: Changed to match the exact variable name imported above
+    Component: Leaves_HolidaysPolicy, 
   },
   {
     value: "Employee",

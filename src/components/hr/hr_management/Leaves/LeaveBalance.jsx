@@ -254,6 +254,8 @@
 
 // export default LeaveBalance;
 
+
+
 import React, { useState, useEffect } from "react";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
@@ -318,51 +320,53 @@ const LeaveBalance = () => {
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+        <div className="p-5 rounded-2xl border shadow-sm flex items-center justify-between backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Allocated</p>
-            <p className="text-2xl font-black text-slate-800">{totals.allocated}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider mb-1 opacity-60" style={{ color: "var(--glass-text)" }}>Total Allocated</p>
+            <p className="text-2xl font-black" style={{ color: "var(--glass-text)" }}>{totals.allocated}</p>
           </div>
-          <div className="w-12 h-12 rounded-full bg-primary-soft text-primary flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "rgba(var(--primary-rgb), 0.1)", color: "var(--primary)" }}>
             <FiPieChart size={24} />
           </div>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+        <div className="p-5 rounded-2xl border shadow-sm flex items-center justify-between backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Used</p>
-            <p className="text-2xl font-black text-slate-800">{totals.used}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider mb-1 opacity-60" style={{ color: "var(--glass-text)" }}>Total Used</p>
+            <p className="text-2xl font-black" style={{ color: "var(--glass-text)" }}>{totals.used}</p>
           </div>
-          <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full flex items-center justify-center bg-rose-500/10 text-rose-500">
             <FiCheckCircle size={24} />
           </div>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+        <div className="p-5 rounded-2xl border shadow-sm flex items-center justify-between backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Pending</p>
-            <p className="text-2xl font-black text-slate-800">{totals.pending}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider mb-1 opacity-60" style={{ color: "var(--glass-text)" }}>Total Pending</p>
+            <p className="text-2xl font-black" style={{ color: "var(--glass-text)" }}>{totals.pending}</p>
           </div>
-          <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full flex items-center justify-center bg-amber-500/10 text-amber-500">
             <FiClock size={24} />
           </div>
         </div>
       </div>
 
       {/* Main Table Card */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-3">
+      <div className="rounded-2xl border shadow-sm overflow-hidden backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
+        <div className="p-4 border-b flex flex-col sm:flex-row justify-between items-center gap-3" style={{ borderColor: "var(--glass-border)" }}>
           <div className="relative w-full sm:max-w-xs">
-            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 opacity-50" size={16} style={{ color: "var(--glass-text)" }} />
             <input
               type="text"
               placeholder="Search employee..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-10 pl-9 pr-4 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring transition-all"
+              className="w-full h-10 pl-9 pr-4 rounded-lg text-sm outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]"
+              style={{ background: "rgba(0,0,0,0.03)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}
             />
           </div>
           <button
             onClick={exportToExcel}
-            className="flex items-center justify-center gap-2 w-full sm:w-auto bg-white border border-slate-200 hover:border-primary text-slate-700 hover:text-primary px-4 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm"
+            className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm hover:bg-black/5"
+            style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}
           >
             <FiDownload size={16} /> Export Excel
           </button>
@@ -371,58 +375,58 @@ const LeaveBalance = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-center whitespace-nowrap">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200">
-                <th rowSpan={2} className="py-3 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 text-left min-w-[220px]">Employee</th>
-                <th colSpan={4} className="py-2 text-[11px] font-bold text-slate-600 uppercase tracking-wider border-r border-slate-200 border-b border-slate-200 bg-primary-soft/50">Casual Leave</th>
-                <th colSpan={4} className="py-2 text-[11px] font-bold text-slate-600 uppercase tracking-wider border-r border-slate-200 border-b border-slate-200 bg-amber-50/50">Sick Leave</th>
-                <th colSpan={4} className="py-2 text-[11px] font-bold text-slate-600 uppercase tracking-wider border-r border-slate-200 border-b border-slate-200 bg-emerald-50/50">Earned Leave</th>
-                <th rowSpan={2} className="py-3 px-5 text-[11px] font-bold text-slate-600 uppercase tracking-wider text-center bg-slate-100/50">Total Pending</th>
+              <tr className="border-b" style={{ background: "rgba(0,0,0,0.03)", borderColor: "var(--glass-border)" }}>
+                <th rowSpan={2} className="py-3 px-5 text-[11px] font-bold uppercase tracking-wider border-r text-left min-w-[220px]" style={{ color: "var(--glass-text-muted)", borderColor: "var(--glass-border)" }}>Employee</th>
+                <th colSpan={4} className="py-2 text-[11px] font-bold uppercase tracking-wider border-r border-b" style={{ color: "var(--primary)", borderColor: "var(--glass-border)", background: "rgba(var(--primary-rgb), 0.05)" }}>Casual Leave</th>
+                <th colSpan={4} className="py-2 text-[11px] font-bold uppercase tracking-wider border-r border-b bg-amber-500/5" style={{ color: "#d97706", borderColor: "var(--glass-border)" }}>Sick Leave</th>
+                <th colSpan={4} className="py-2 text-[11px] font-bold uppercase tracking-wider border-r border-b bg-emerald-500/5" style={{ color: "#059669", borderColor: "var(--glass-border)" }}>Earned Leave</th>
+                <th rowSpan={2} className="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-center" style={{ color: "var(--glass-text)", background: "rgba(0,0,0,0.02)" }}>Total Pending</th>
               </tr>
-              <tr className="bg-slate-50 border-b border-slate-200">
-                {["Alloc", "Used", "Pend", "Avail"].map(h => <th key={`c-${h}`} className="py-2 px-2 text-[10px] font-bold text-slate-500 uppercase border-r border-slate-200">{h}</th>)}
-                {["Alloc", "Used", "Pend", "Avail"].map(h => <th key={`s-${h}`} className="py-2 px-2 text-[10px] font-bold text-slate-500 uppercase border-r border-slate-200">{h}</th>)}
-                {["Alloc", "Used", "Pend", "Avail"].map(h => <th key={`e-${h}`} className="py-2 px-2 text-[10px] font-bold text-slate-500 uppercase border-r border-slate-200">{h}</th>)}
+              <tr className="border-b" style={{ background: "rgba(0,0,0,0.01)", borderColor: "var(--glass-border)" }}>
+                {["Alloc", "Used", "Pend", "Avail"].map(h => <th key={`c-${h}`} className="py-2 px-2 text-[10px] font-bold uppercase border-r opacity-70" style={{ color: "var(--glass-text)", borderColor: "var(--glass-border)" }}>{h}</th>)}
+                {["Alloc", "Used", "Pend", "Avail"].map(h => <th key={`s-${h}`} className="py-2 px-2 text-[10px] font-bold uppercase border-r opacity-70" style={{ color: "var(--glass-text)", borderColor: "var(--glass-border)" }}>{h}</th>)}
+                {["Alloc", "Used", "Pend", "Avail"].map(h => <th key={`e-${h}`} className="py-2 px-2 text-[10px] font-bold uppercase border-r opacity-70" style={{ color: "var(--glass-text)", borderColor: "var(--glass-border)" }}>{h}</th>)}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y" style={{ borderColor: "var(--glass-border)" }}>
               {loading ? (
                 <tr><td colSpan={15} className="py-16 text-center">
-                  <div className="flex flex-col items-center justify-center text-slate-400">
-                    <div className="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin mb-3"></div>
-                    <p className="text-sm font-medium">Loading balances...</p>
+                  <div className="flex flex-col items-center justify-center">
+                    <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin mb-3"></div>
+                    <p className="text-sm font-medium" style={{ color: "var(--glass-text-muted)" }}>Loading balances...</p>
                   </div>
                 </td></tr>
               ) : filteredEmployees.length === 0 ? (
-                <tr><td colSpan={15} className="py-16 text-center text-slate-500">No records found.</td></tr>
+                <tr><td colSpan={15} className="py-16 text-center" style={{ color: "var(--glass-text-muted)" }}>No records found.</td></tr>
               ) : (
                 filteredEmployees.map((emp, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3 px-5 border-r border-slate-100 text-left">
+                  <tr key={idx} className="hover:bg-black/5 transition-colors">
+                    <td className="py-3 px-5 border-r text-left" style={{ borderColor: "var(--glass-border)" }}>
                       <div className="flex items-center gap-3">
-                        <img src={avatarUrl(emp.employeeName)} alt="" className="w-8 h-8 rounded-full border border-slate-200" />
+                        <img src={avatarUrl(emp.employeeName)} alt="" className="w-8 h-8 rounded-full border border-white/50" />
                         <div>
-                          <p className="font-semibold text-slate-800">{emp.employeeName}</p>
-                          <p className="text-[10px] text-slate-400 font-medium">ID: {emp.employeeId || "—"}</p>
+                          <p className="font-semibold" style={{ color: "var(--glass-text)" }}>{emp.employeeName}</p>
+                          <p className="text-[10px] font-medium opacity-60" style={{ color: "var(--glass-text)" }}>ID: {emp.employeeId || "—"}</p>
                         </div>
                       </div>
                     </td>
                     
-                    <td className="py-3 px-2 text-slate-600 border-r border-slate-100">{emp.casualAllocated}</td>
-                    <td className="py-3 px-2 text-slate-600 border-r border-slate-100">{emp.casualUsed}</td>
-                    <td className="py-3 px-2 text-amber-600 border-r border-slate-100 font-medium">{emp.casualPending}</td>
-                    <td className="py-3 px-2 font-bold text-emerald-600 bg-emerald-50/20 border-r border-slate-100">{emp.casual}</td>
+                    <td className="py-3 px-2 border-r" style={{ color: "var(--glass-text)", borderColor: "var(--glass-border)" }}>{emp.casualAllocated}</td>
+                    <td className="py-3 px-2 border-r" style={{ color: "var(--glass-text)", borderColor: "var(--glass-border)" }}>{emp.casualUsed}</td>
+                    <td className="py-3 px-2 border-r font-medium text-amber-500" style={{ borderColor: "var(--glass-border)" }}>{emp.casualPending}</td>
+                    <td className="py-3 px-2 font-bold text-emerald-500 border-r bg-emerald-500/5" style={{ borderColor: "var(--glass-border)" }}>{emp.casual}</td>
 
-                    <td className="py-3 px-2 text-slate-600 border-r border-slate-100">{emp.sickAllocated}</td>
-                    <td className="py-3 px-2 text-slate-600 border-r border-slate-100">{emp.sickUsed}</td>
-                    <td className="py-3 px-2 text-amber-600 border-r border-slate-100 font-medium">{emp.sickPending}</td>
-                    <td className="py-3 px-2 font-bold text-emerald-600 bg-emerald-50/20 border-r border-slate-100">{emp.sick}</td>
+                    <td className="py-3 px-2 border-r" style={{ color: "var(--glass-text)", borderColor: "var(--glass-border)" }}>{emp.sickAllocated}</td>
+                    <td className="py-3 px-2 border-r" style={{ color: "var(--glass-text)", borderColor: "var(--glass-border)" }}>{emp.sickUsed}</td>
+                    <td className="py-3 px-2 border-r font-medium text-amber-500" style={{ borderColor: "var(--glass-border)" }}>{emp.sickPending}</td>
+                    <td className="py-3 px-2 font-bold text-emerald-500 border-r bg-emerald-500/5" style={{ borderColor: "var(--glass-border)" }}>{emp.sick}</td>
 
-                    <td className="py-3 px-2 text-slate-600 border-r border-slate-100">{emp.earnedAllocated}</td>
-                    <td className="py-3 px-2 text-slate-600 border-r border-slate-100">{emp.earnedUsed}</td>
-                    <td className="py-3 px-2 text-amber-600 border-r border-slate-100 font-medium">{emp.earnedPending}</td>
-                    <td className="py-3 px-2 font-bold text-emerald-600 bg-emerald-50/20 border-r border-slate-100">{emp.earned}</td>
+                    <td className="py-3 px-2 border-r" style={{ color: "var(--glass-text)", borderColor: "var(--glass-border)" }}>{emp.earnedAllocated}</td>
+                    <td className="py-3 px-2 border-r" style={{ color: "var(--glass-text)", borderColor: "var(--glass-border)" }}>{emp.earnedUsed}</td>
+                    <td className="py-3 px-2 border-r font-medium text-amber-500" style={{ borderColor: "var(--glass-border)" }}>{emp.earnedPending}</td>
+                    <td className="py-3 px-2 font-bold text-emerald-500 border-r bg-emerald-500/5" style={{ borderColor: "var(--glass-border)" }}>{emp.earned}</td>
 
-                    <td className="py-3 px-5 font-black text-rose-600 text-center bg-slate-50/30">{emp.totalPending}</td>
+                    <td className="py-3 px-5 font-black text-rose-500 text-center bg-rose-500/5">{emp.totalPending}</td>
                   </tr>
                 ))
               )}

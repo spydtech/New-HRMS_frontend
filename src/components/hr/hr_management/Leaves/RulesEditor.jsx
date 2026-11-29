@@ -962,6 +962,7 @@
 
 // export default RulesEditor;
 
+
 /* eslint-disable no-unused-vars */
 /* eslint-disable react/prop-types */
 import { useEffect, useState } from "react";
@@ -980,7 +981,7 @@ const ToggleSwitch = ({ value, onChange, disabled }) => (
     type="button"
     onClick={() => !disabled && onChange(!value)}
     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-      value ? "bg-primary" : "bg-slate-300"
+      value ? "bg-[var(--primary)]" : "bg-slate-300 dark:bg-slate-700"
     } ${disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`}
   >
     <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${value ? "translate-x-6" : "translate-x-1"}`} />
@@ -989,15 +990,15 @@ const ToggleSwitch = ({ value, onChange, disabled }) => (
 
 const Field = ({ label, children }) => (
   <div className="flex flex-col w-full sm:w-1/2 mb-5 pr-4">
-    <label className="text-[13px] font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">{label}</label>
-    <div className="text-sm text-slate-900">{children}</div>
+    <label className="text-[13px] font-semibold mb-1.5 uppercase tracking-wide opacity-70" style={{ color: "var(--glass-text)" }}>{label}</label>
+    <div className="text-sm font-medium" style={{ color: "var(--glass-text)" }}>{children}</div>
   </div>
 );
 
 const Section = ({ title, children }) => (
-  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-6">
-    <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-5 pb-3 border-b border-slate-100 flex items-center gap-2">
-      <div className="w-1.5 h-1.5 rounded-full bg-primary"></div> {title}
+  <div className="rounded-2xl border shadow-sm p-6 mb-6 backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
+    <h2 className="text-sm font-bold uppercase tracking-wider mb-5 pb-3 border-b flex items-center gap-2" style={{ color: "var(--glass-text)", borderColor: "var(--glass-border)" }}>
+      <div className="w-1.5 h-1.5 rounded-full bg-[var(--primary)]"></div> {title}
     </h2>
     <div className="flex flex-wrap">{children}</div>
   </div>
@@ -1049,19 +1050,19 @@ const RulesEditor = ({ leaveTypeName }) => {
   };
 
   if (!record || !form) {
-    return <div className="p-10 text-center text-slate-500 animate-pulse font-medium">Loading leave rules...</div>;
+    return <div className="p-10 text-center font-medium animate-pulse" style={{ color: "var(--glass-text-muted)" }}>Loading leave rules...</div>;
   }
 
   const num = (value, onChange, step = "1") => (
-    <input type="number" step={step} value={value ?? ""} onChange={(e) => onChange(e.target.value)} disabled={!editing} className={`w-full max-w-[200px] h-10 px-3 border rounded-xl transition-all text-sm outline-none ${editing ? "bg-white border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary-ring" : "bg-slate-50 border-transparent text-slate-600 cursor-not-allowed font-medium"}`} />
+    <input type="number" step={step} value={value ?? ""} onChange={(e) => onChange(e.target.value)} disabled={!editing} className={`w-full max-w-[200px] h-10 px-3 border rounded-xl transition-all text-sm outline-none ${editing ? "focus:ring-2 focus:ring-[var(--primary)]" : "cursor-not-allowed opacity-80"}`} style={{ background: editing ? "rgba(0,0,0,0.03)" : "rgba(0,0,0,0.01)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }} />
   );
 
   return (
     <div className="w-full">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-        <div className="flex bg-slate-100 p-1.5 rounded-xl">
+        <div className="flex p-1.5 rounded-xl backdrop-blur-md border" style={{ background: "rgba(0,0,0,0.03)", borderColor: "var(--glass-border)" }}>
           {["general", "advanced"].map((tab) => (
-            <button key={tab} onClick={() => setActiveSetting(tab)} className={`px-6 py-2 rounded-lg text-sm font-bold capitalize transition-all ${activeSetting === tab ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
+            <button key={tab} onClick={() => setActiveSetting(tab)} className={`px-6 py-2 rounded-lg text-sm font-bold capitalize transition-all ${activeSetting === tab ? "shadow-sm" : "opacity-60 hover:opacity-100"}`} style={{ background: activeSetting === tab ? "var(--glass-bg)" : "transparent", color: activeSetting === tab ? "var(--primary)" : "var(--glass-text)" }}>
               {tab} Settings
             </button>
           ))}
@@ -1069,15 +1070,15 @@ const RulesEditor = ({ leaveTypeName }) => {
 
         <div className="flex gap-2">
           {!editing ? (
-            <button onClick={handleEdit} className="flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground px-5 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-primary-sm transition-all">
+            <button onClick={handleEdit} className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold shadow-md transition-all hover:-translate-y-0.5 bg-gradient-to-r from-[var(--primary)] to-[var(--primary-hover)] text-white">
               <FiEdit2 size={14} /> Edit Rules
             </button>
           ) : (
             <>
-              <button onClick={handleCancel} className="flex items-center gap-2 bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 px-5 py-2.5 rounded-xl text-sm font-bold transition-all">
+              <button onClick={handleCancel} className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all hover:bg-black/5" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}>
                 <FiX size={14} /> Cancel
               </button>
-              <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-emerald-500/20 transition-all disabled:opacity-60">
+              <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md transition-all disabled:opacity-60">
                 <FiSave size={14} /> {saving ? "Saving..." : "Save Changes"}
               </button>
             </>
@@ -1087,16 +1088,16 @@ const RulesEditor = ({ leaveTypeName }) => {
 
       {activeSetting === "general" && (
         <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-6">
-            <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-5 pb-3 border-b border-slate-100 flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-primary"></div> Basic Details
+          <div className="rounded-2xl border shadow-sm p-6 mb-6 backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
+            <h2 className="text-sm font-bold uppercase tracking-wider mb-5 pb-3 border-b flex items-center gap-2" style={{ color: "var(--glass-text)", borderColor: "var(--glass-border)" }}>
+              <div className="w-1.5 h-1.5 rounded-full bg-[var(--primary)]"></div> Basic Details
             </h2>
             <div className="flex flex-wrap">
               <Field label="Display Name">
-                {editing ? (<input type="text" value={form.display_name || ""} onChange={(e) => update("display_name", e.target.value)} className="w-full max-w-md h-10 px-3 bg-white border border-slate-200 rounded-xl focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none text-sm" />) : (<span className="font-bold text-lg">{form.display_name}</span>)}
+                {editing ? (<input type="text" value={form.display_name || ""} onChange={(e) => update("display_name", e.target.value)} className="w-full max-w-md h-10 px-3 border rounded-xl outline-none text-sm focus:ring-2 focus:ring-[var(--primary)]" style={{ background: "rgba(0,0,0,0.03)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }} />) : (<span className="font-bold text-lg" style={{ color: "var(--glass-text)" }}>{form.display_name}</span>)}
               </Field>
               <Field label="Description">
-                {editing ? (<textarea value={form.description || ""} onChange={(e) => update("description", e.target.value)} rows={2} className="w-full max-w-md p-3 bg-white border border-slate-200 rounded-xl focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none text-sm resize-none" />) : (<span className="text-slate-600">{form.description || "—"}</span>)}
+                {editing ? (<textarea value={form.description || ""} onChange={(e) => update("description", e.target.value)} rows={2} className="w-full max-w-md p-3 border rounded-xl outline-none text-sm resize-none focus:ring-2 focus:ring-[var(--primary)]" style={{ background: "rgba(0,0,0,0.03)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }} />) : (<span className="opacity-80" style={{ color: "var(--glass-text)" }}>{form.description || "—"}</span>)}
               </Field>
             </div>
           </div>
@@ -1111,13 +1112,13 @@ const RulesEditor = ({ leaveTypeName }) => {
             <Field label="Creditable On Accrual Basis"><ToggleSwitch value={form.accrual_enabled} onChange={(v) => update("accrual_enabled", v)} disabled={!editing} /></Field>
             <Field label="Accrual Frequency">
               {editing ? (
-                <select value={form.accrual_frequency || "monthly"} onChange={(e) => update("accrual_frequency", e.target.value)} className="w-full max-w-[200px] h-10 px-3 bg-white border border-slate-200 rounded-xl focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none text-sm capitalize font-medium">
+                <select value={form.accrual_frequency || "monthly"} onChange={(e) => update("accrual_frequency", e.target.value)} className="w-full max-w-[200px] h-10 px-3 border rounded-xl outline-none text-sm capitalize font-medium focus:ring-2 focus:ring-[var(--primary)]" style={{ background: "rgba(0,0,0,0.03)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}>
                   <option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="half-yearly">Half-Yearly</option><option value="yearly">Yearly</option>
                 </select>
-              ) : (<span className="capitalize font-medium">{form.accrual_frequency || "—"}</span>)}
+              ) : (<span className="capitalize font-medium" style={{ color: "var(--glass-text)" }}>{form.accrual_frequency || "—"}</span>)}
             </Field>
             <Field label="Accrual Period">
-              {editing ? (<input type="text" value={form.accrual_period || ""} onChange={(e) => update("accrual_period", e.target.value)} className="w-full max-w-[200px] h-10 px-3 bg-white border border-slate-200 rounded-xl focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none text-sm" />) : (<span className="font-medium">{form.accrual_period || "—"}</span>)}
+              {editing ? (<input type="text" value={form.accrual_period || ""} onChange={(e) => update("accrual_period", e.target.value)} className="w-full max-w-[200px] h-10 px-3 border rounded-xl outline-none text-sm focus:ring-2 focus:ring-[var(--primary)]" style={{ background: "rgba(0,0,0,0.03)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }} />) : (<span className="font-medium" style={{ color: "var(--glass-text)" }}>{form.accrual_period || "—"}</span>)}
             </Field>
           </Section>
 
@@ -1156,10 +1157,10 @@ const RulesEditor = ({ leaveTypeName }) => {
             <Field label="Backdated Leaves Allowed up to (days)">{num(form.backdated_up_to_days, (v) => update("backdated_up_to_days", v))}</Field>
             <Field label="Apply Leaves for Next Year Till">
               {editing ? (
-                <select value={form.next_year_till_month || "January"} onChange={(e) => update("next_year_till_month", e.target.value)} className="w-full max-w-[200px] h-10 px-3 bg-white border border-slate-200 rounded-xl focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none text-sm font-medium">
+                <select value={form.next_year_till_month || "January"} onChange={(e) => update("next_year_till_month", e.target.value)} className="w-full max-w-[200px] h-10 px-3 border rounded-xl outline-none text-sm font-medium focus:ring-2 focus:ring-[var(--primary)]" style={{ background: "rgba(0,0,0,0.03)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}>
                   {["January","February","March","April","May","June","July","August","September","October","November","December"].map((m) => (<option key={m} value={m}>{m}</option>))}
                 </select>
-              ) : (<span className="font-medium">{form.next_year_till_month || "—"}</span>)}
+              ) : (<span className="font-medium" style={{ color: "var(--glass-text)" }}>{form.next_year_till_month || "—"}</span>)}
             </Field>
           </Section>
         </div>

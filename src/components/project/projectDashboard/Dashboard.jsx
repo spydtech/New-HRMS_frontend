@@ -1,332 +1,861 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { Line, Doughnut } from "react-chartjs-2";
 import "chart.js/auto";
-import {
-  AiOutlineInbox, AiOutlineArrowUp,
-} from "react-icons/ai";
-import { BsEye } from "react-icons/bs";
-import { FaBookmark } from "react-icons/fa";
-import { MdCall, MdMessage, MdNotifications } from "react-icons/md";
-import { RiProjectorFill } from "react-icons/ri";
-import { FiCheck } from "react-icons/fi";
+import { AiOutlineArrowUp } from "react-icons/ai";
+import { FiCheck, FiPlus, FiTrash2, FiUsers, FiActivity } from "react-icons/fi";
+import { toast } from "react-toastify";
+import dayjs from "dayjs";
 import { useTheme } from "../../../context/ThemeContext";
+import { projectsAPI, teamsAPI, todosAPI } from "../../../services/api";
 
-import profilepic from "../../../assets/project/projectDashboard/profilepic.png";
-import TeamList from "./TeamList";
+/* ──────────────────────────────────────────────────────────── */
+/*  helpers                                                    */
+/* ──────────────────────────────────────────────────────────── */
 
 const hexToRgb = (hex) => {
   const h = (hex || "#0098F1").replace("#", "");
-  const r = parseInt(h.slice(0, 2), 16) || 0;
-  const g = parseInt(h.slice(2, 4), 16) || 0;
-  const b = parseInt(h.slice(4, 6), 16) || 0;
-  return `${r}, ${g}, ${b}`;
+  return [
+    parseInt(h.slice(0, 2), 16) || 0,
+    parseInt(h.slice(2, 4), 16) || 0,
+    parseInt(h.slice(4, 6), 16) || 0,
+  ].join(", ");
 };
+
+const avatarFor = (name, image, primary) => {
+  if (image) return image;
+  const hex = (primary || "#0098F1").replace("#", "");
+  return `https://ui-avatars.com/api/?background=f1f5f9&color=${hex}&name=${encodeURIComponent(
+    name || "?"
+  )}`;
+};
+
+const computeProgress = (start, end) => {
+  if (!start || !end) return 0;
+  const s = new Date(start).getTime();
+  const e = new Date(end).getTime();
+  if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) return 0;
+  const pct = ((Date.now() - s) / (e - s)) * 100;
+  return Math.max(0, Math.min(100, Math.round(pct)));
+};
+
+/* ──────────────────────────────────────────────────────────── */
+/*  Dashboard                                                  */
+/* ──────────────────────────────────────────────────────────── */
 
 const Dashboard = () => {
   const { themes, theme } = useTheme();
-  const primaryHex = themes[theme]?.primary || "#0098F1";
-  const primaryRgb = hexToRgb(primaryHex);
+  const palette = {
+    primary:      themes?.[theme]?.primary      || "#0098F1",
+    primaryHover: themes?.[theme]?.primaryHover || "#0077c2",
+    primarySoft:  themes?.[theme]?.primarySoft  || "rgba(0,152,241,.08)",
+    primaryBorder:themes?.[theme]?.primaryBorder|| "rgba(0,152,241,.28)",
+    primaryRing:  themes?.[theme]?.primaryRing  || "rgba(0,152,241,.18)",
+  };
+  const primaryRgb = hexToRgb(palette.primary);
 
-  const [items, setItems] = useState([
-    { text: "New Logo Design", checked: false },
-    { text: "Update Dashboard UI", checked: true },
-    { text: "Fix Chart.js rendering", checked: false },
-    { text: "Client Meeting Prep", checked: false },
-    { text: "Review PRs", checked: false },
-    { text: "Deploy to Staging", checked: false },
-  ]);
+  /* ---------- data ---------- */
+  const [projects, setProjects] = useState([]);
+  const [teams, setTeams] = useState([]);
+  const [todos, setTodos] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [todosLoading, setTodosLoading] = useState(true);
+  const [year, setYear] = useState(new Date().getFullYear());
 
-  const handleChange = (index) => {
-    const newItems = [...items];
-    newItems[index].checked = !newItems[index].checked;
-    setItems(newItems);
+  /* ---------- to-do input ---------- */
+  const [newTodo, setNewTodo] = useState("");
+
+  /* ---------- load projects & teams ---------- */
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [pRes, tRes] = await Promise.all([
+        projectsAPI.getAll(),
+        teamsAPI.getAll(),
+      ]);
+      setProjects(Array.isArray(pRes.data) ? pRes.data : []);
+      setTeams(Array.isArray(tRes.data) ? tRes.data : []);
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Failed to load dashboard");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadDashboard(); }, [loadDashboard]);
+
+  /* ---------- load to-dos ---------- */
+  const loadTodos = useCallback(async () => {
+    setTodosLoading(true);
+    try {
+      const res = await todosAPI.list();
+      // backend: { items: [...], total, pending, done }
+      setTodos(res.data.items || []);
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Failed to load tasks");
+    } finally {
+      setTodosLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadTodos(); }, [loadTodos]);
+
+  /* ---------- to-do actions ---------- */
+  const addTodo = async () => {
+    const text = newTodo.trim();
+    if (!text) return;
+    const tempId = Date.now();
+    // optimistic
+    setTodos((p) => [
+      ...p,
+      { id: tempId, text, done: false, sort_order: p.length, created_at: new Date().toISOString() },
+    ]);
+    setNewTodo("");
+    try {
+      const res = await todosAPI.create({ text, done: false });
+      setTodos((p) => p.map((t) => (t.id === tempId ? res.data : t)));
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Failed to add task");
+      setTodos((p) => p.filter((t) => t.id !== tempId));
+    }
   };
 
-  const cardsData = [
-    { color: "from-blue-500 to-blue-400", count: 19, label: "Today's Work" },
-    { color: "from-indigo-500 to-indigo-400", count: 15, label: "Today's Tasks" },
-    { color: "from-teal-500 to-teal-400", count: 125, label: "Statistics" },
-    { color: "from-violet-500 to-violet-400", count: 318, label: "Analytics" },
-  ];
+  const toggleTodo = async (id) => {
+    const prev = todos;
+    setTodos((p) => p.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+    try { await todosAPI.toggle(id); }
+    catch (e) {
+      toast.error(e?.response?.data?.detail || "Failed to update task");
+      setTodos(prev);
+    }
+  };
 
-  // ─── Line chart data (theme-reactive) ───
-  const lineData = useMemo(() => ({
-    labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-    datasets: [
-      {
-        label: "Work Report",
-        data: [500, 1000, 750, 1500, 1200, 1800, 2200, 1700, 2000, 2300, 2100, 2500],
-        fill: true,
-        backgroundColor: `rgba(${primaryRgb}, 0.10)`,
-        borderColor: primaryHex,
-        borderWidth: 2,
-        pointRadius: 3,
-        pointBackgroundColor: primaryHex,
-        tension: 0.4,
+  const removeTodo = async (id) => {
+    const prev = todos;
+    setTodos((p) => p.filter((t) => t.id !== id));
+    try { await todosAPI.remove(id); }
+    catch (e) {
+      toast.error(e?.response?.data?.detail || "Failed to delete task");
+      setTodos(prev);
+    }
+  };
+
+  const pendingCount = useMemo(
+    () => todos.filter((t) => !t.done).length,
+    [todos]
+  );
+
+  /* ---------- derived: KPI cards ---------- */
+  const kpi = useMemo(() => {
+    const totalProjects = projects.length;
+    const active = projects.filter(
+      (p) => (p.status || "").toLowerCase() === "active"
+    ).length;
+    const pending = projects.filter(
+      (p) => (p.status || "").toLowerCase() === "pending"
+    ).length;
+    const revenue = projects.reduce((sum, p) => sum + (Number(p.rate) || 0), 0);
+    return { totalProjects, active, pending, revenue };
+  }, [projects]);
+
+  /* ---------- derived: line chart ---------- */
+  const lineData = useMemo(() => {
+    const monthCounts = Array(12).fill(0);
+    const monthRevenue = Array(12).fill(0);
+
+    projects.forEach((p) => {
+      const dateStr = p.startDate || p.createdAt;
+      if (!dateStr) return;
+      const d = dayjs(dateStr);
+      if (d.year() !== year) return;
+      const m = d.month();
+      monthCounts[m] += 1;
+      monthRevenue[m] += Number(p.rate) || 0;
+    });
+
+    return {
+      labels: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+      datasets: [
+        {
+          label: "Projects",
+          data: monthCounts,
+          fill: true,
+          backgroundColor: `rgba(${primaryRgb}, .10)`,
+          borderColor: palette.primary,
+          borderWidth: 2,
+          pointRadius: 4,
+          pointBackgroundColor: palette.primary,
+          pointBorderColor: "#fff",
+          pointBorderWidth: 2,
+          tension: 0.4,
+          yAxisID: "y",
+        },
+        {
+          label: "Revenue (₹)",
+          data: monthRevenue,
+          fill: false,
+          borderColor: palette.primaryHover,
+          borderWidth: 2,
+          borderDash: [5, 4],
+          pointRadius: 3,
+          pointBackgroundColor: palette.primaryHover,
+          pointBorderColor: "#fff",
+          pointBorderWidth: 2,
+          tension: 0.4,
+          yAxisID: "y1",
+        },
+      ],
+    };
+  }, [projects, year, palette.primary, palette.primaryHover, primaryRgb]);
+
+  const lineOptions = useMemo(
+    () => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          position: "top",
+          align: "end",
+          labels: {
+            usePointStyle: true,
+            boxWidth: 8,
+            font: { size: 11, weight: "600" },
+            color: "#64748b",
+          },
+        },
+        tooltip: {
+          padding: 10,
+          cornerRadius: 8,
+          backgroundColor: "rgba(15,23,42,.92)",
+        },
       },
-    ],
-  }), [primaryHex, primaryRgb]);
-
-  const lineOptions = useMemo(() => ({
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
-    scales: {
-      x: {
-        grid: { display: false },
-        ticks: { color: "#64748b", font: { size: 11 } },
-        border: { display: false },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: "#94a3b8", font: { size: 11 } },
+          border: { display: false },
+        },
+        y: {
+          beginAtZero: true,
+          position: "left",
+          grid: { color: "rgba(148,163,184,.15)" },
+          ticks: { color: "#94a3b8", font: { size: 11 }, precision: 0 },
+          border: { display: false },
+        },
+        y1: {
+          beginAtZero: true,
+          position: "right",
+          grid: { display: false },
+          ticks: {
+            color: "#94a3b8",
+            font: { size: 11 },
+            callback: (v) => `₹${v >= 1000 ? `${v / 1000}k` : v}`,
+          },
+          border: { display: false },
+        },
       },
-      y: {
-        beginAtZero: true,
-        grid: { color: "#f1f5f9" },
-        ticks: { color: "#64748b", font: { size: 11 }, stepSize: 500 },
-        border: { display: false },
+    }),
+    []
+  );
+
+  /* ---------- derived: income doughnut ---------- */
+  const income = useMemo(() => {
+    const buckets = { High: 0, Medium: 0, Low: 0, Urgent: 0 };
+    projects.forEach((p) => {
+      const pr = (p.projectPriority || "Medium").toLowerCase();
+      const key =
+        pr === "urgent" ? "Urgent" :
+        pr === "high" ? "High" :
+        pr === "low" ? "Low" : "Medium";
+      buckets[key] += Number(p.rate) || 0;
+    });
+    const total = Object.values(buckets).reduce((a, b) => a + b, 0);
+    return { buckets, total };
+  }, [projects]);
+
+  const incomeData = useMemo(
+    () => ({
+      labels: ["High", "Medium", "Low", "Urgent"],
+      datasets: [
+        {
+          data: [
+            income.buckets.High,
+            income.buckets.Medium,
+            income.buckets.Low,
+            income.buckets.Urgent,
+          ],
+          backgroundColor: [
+            palette.primary,
+            `rgba(${primaryRgb}, .75)`,
+            `rgba(${primaryRgb}, .50)`,
+            `rgba(${primaryRgb}, .25)`,
+          ],
+          hoverBackgroundColor: [
+            palette.primary,
+            `rgba(${primaryRgb}, .85)`,
+            `rgba(${primaryRgb}, .65)`,
+            `rgba(${primaryRgb}, .40)`,
+          ],
+          borderWidth: 0,
+        },
+      ],
+    }),
+    [income, palette.primary, primaryRgb]
+  );
+
+  const incomeOptions = useMemo(
+    () => ({
+      cutout: "75%",
+      plugins: {
+        tooltip: {
+          enabled: true,
+          padding: 8,
+          cornerRadius: 6,
+          callbacks: {
+            label: (ctx) => ` ₹${Number(ctx.raw).toLocaleString()}`,
+          },
+        },
+        legend: { display: false },
       },
-    },
-  }), []);
+    }),
+    []
+  );
 
-  // ─── Doughnut (theme-reactive, 4 shades of primary) ───
-  const incomeData = useMemo(() => ({
-    labels: ["Income"],
-    datasets: [
-      {
-        data: [25, 25, 25, 25],
-        backgroundColor: [
-          primaryHex,
-          `rgba(${primaryRgb}, 0.75)`,
-          `rgba(${primaryRgb}, 0.50)`,
-          `rgba(${primaryRgb}, 0.25)`,
-        ],
-        hoverBackgroundColor: [
-          primaryHex,
-          `rgba(${primaryRgb}, 0.75)`,
-          `rgba(${primaryRgb}, 0.50)`,
-          `rgba(${primaryRgb}, 0.25)`,
-        ],
-        borderWidth: 0,
-      },
-    ],
-  }), [primaryHex, primaryRgb]);
+  /* ---------- derived: project table ---------- */
+  const tableRows = useMemo(() => {
+    return [...projects]
+      .sort((a, b) => (Number(b.rate) || 0) - (Number(a.rate) || 0))
+      .slice(0, 6)
+      .map((p) => {
+        const members = Array.isArray(p.members) && p.members.length
+          ? p.members
+          : p.teamLead
+          ? [p.teamLead]
+          : [];
+        return {
+          id: p.id,
+          name: p.projectName || p.project_name || "Untitled",
+          client: p.client?.name || "—",
+          progress: Number(p.progress ?? computeProgress(p.startDate, p.endDate)) || 0,
+          rate: Number(p.rate) || 0,
+          avatars: members.slice(0, 5).map((m) =>
+            avatarFor(m.name, m.profileImage, palette.primary)
+          ),
+        };
+      });
+  }, [projects, palette.primary]);
 
-  const incomeOptions = useMemo(() => ({
-    cutout: "75%",
-    plugins: { tooltip: { enabled: false }, legend: { display: false } },
-  }), []);
+  /* ---------- shared style ---------- */
+  const glassCard = "rounded-2xl border backdrop-blur-2xl shadow-lg";
+  const cardStyle = {
+    background: "var(--glass-bg)",
+    borderColor: "var(--glass-border)",
+  };
 
-  // ─── Project Table (static demo) ───
-  const ProjectListTable = Array(6).fill({
-    team: [profilepic, profilepic, profilepic, profilepic, profilepic],
-    change: "up",
-    sales: 11200,
-    price: 12400,
-    total: 12400,
-  });
-
-  const itemsData = [
-    { icon: <AiOutlineInbox />, label: "Inbox", color: "bg-emerald-100 text-emerald-600", count: 654 },
-    { icon: <BsEye />, label: "Profile Visits", color: "bg-rose-100 text-rose-600", count: 342 },
-    { icon: <FaBookmark />, label: "Bookmarks", color: "bg-amber-100 text-amber-600", count: 128 },
-    { icon: <MdCall />, label: "Calls", color: "bg-primary-soft text-primary", count: 890 },
-    { icon: <MdMessage />, label: "Messages", color: "bg-purple-100 text-purple-600", count: 230 },
-    { icon: <MdNotifications />, label: "Notifications", color: "bg-orange-100 text-orange-600", count: 45 },
-    { icon: <RiProjectorFill />, label: "New Projects", color: "bg-orange-100 text-orange-600", count: 12 },
-  ];
+  /* ──────────────────────────────────────────────────────────── */
+  /*  render                                                     */
+  /* ──────────────────────────────────────────────────────────── */
 
   return (
     <div className="p-4 mt-4 min-h-screen max-w-[1600px] mx-auto pb-20">
-
-      {/* Page Header */}
-      <div className="mb-6">
-        <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">Project · Dashboard</p>
-        <h1 className="text-2xl font-bold text-slate-900 mt-1">Overview</h1>
+      {/* Header */}
+      <div className="flex flex-wrap justify-between items-start md:items-end gap-4 mb-6">
+        <div>
+          <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+            Project · Dashboard
+          </p>
+          <h1 className="text-2xl font-bold mt-1" style={{ color: "var(--glass-text)" }}>
+            Overview
+          </h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-slate-500">Year</span>
+          <select
+            value={year}
+            onChange={(e) => setYear(Number(e.target.value))}
+            className="text-sm font-bold rounded-lg px-3 py-1.5 outline-none cursor-pointer"
+            style={{
+              background: "var(--glass-bg)",
+              border: "1px solid var(--glass-border)",
+              color: "var(--glass-text)",
+            }}
+          >
+            {[year - 2, year - 1, year, year + 1].map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      {/* KPI Cards */}
+      {/* KPI cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {cardsData.map((card, index) => (
-          <div key={index} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 relative overflow-hidden group">
-            <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${card.color}`} />
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{card.label}</p>
+        {[
+          { label: "Total Projects", value: kpi.totalProjects, trend: 12 },
+          { label: "Active", value: kpi.active, trend: 8 },
+          { label: "Pending", value: kpi.pending, trend: -3 },
+          { label: "Revenue", value: `₹${kpi.revenue.toLocaleString()}`, trend: 22 },
+        ].map((c, i) => (
+          <div key={i} className={`${glassCard} p-6 relative overflow-hidden`} style={cardStyle}>
+            <div
+              className="absolute top-0 left-0 w-full h-1"
+              style={{
+                background: `linear-gradient(90deg, ${palette.primary}, ${palette.primaryHover})`,
+              }}
+            />
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              {c.label}
+            </p>
             <div className="flex items-end gap-3 mt-2">
-              <span className="text-3xl font-black text-slate-800">{card.count}</span>
-              <span className="flex items-center text-xs font-bold text-emerald-500 mb-1">
-                <AiOutlineArrowUp className="mr-0.5" /> 12%
+              <span className="text-3xl font-black" style={{ color: "var(--glass-text)" }}>
+                {c.value}
+              </span>
+              <span
+                className={`flex items-center text-xs font-bold mb-1 ${
+                  c.trend >= 0 ? "text-emerald-500" : "text-rose-500"
+                }`}
+              >
+                <AiOutlineArrowUp
+                  className="mr-0.5"
+                  style={{ transform: c.trend < 0 ? "rotate(180deg)" : "none" }}
+                />
+                {Math.abs(c.trend)}%
               </span>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Work Report */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-6">
+      {/* Work report */}
+      <div className={`${glassCard} p-6 mb-6`} style={cardStyle}>
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-base font-bold text-slate-800">Work Report</h2>
-          <select className="text-sm border border-slate-200 rounded-lg px-2 py-1 outline-none text-slate-600 bg-slate-50 focus:border-primary focus:ring-2 focus:ring-primary-ring transition-all">
-            <option>This Year</option>
-            <option>Last Year</option>
-          </select>
+          <h2 className="text-base font-bold" style={{ color: "var(--glass-text)" }}>
+            Work Report · {year}
+          </h2>
+          <p className="text-xs text-slate-500">
+            Projects created & revenue earned per month
+          </p>
         </div>
-        <div className="h-[350px] w-full">
-          <Line data={lineData} options={lineOptions} />
-        </div>
+        {loading ? (
+          <ChartLoader palette={palette} />
+        ) : projects.length === 0 ? (
+          <EmptyChart palette={palette} label="No project data for this year." />
+        ) : (
+          <div className="h-[360px] w-full">
+            <Line data={lineData} options={lineOptions} />
+          </div>
+        )}
       </div>
 
-      {/* Row: Quick Stats / Income / To-Do */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+      {/* Row: Income + To-do */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        {/* Income analysis */}
+        <div
+          className={`${glassCard} p-6 flex flex-col items-center justify-center relative`}
+          style={cardStyle}
+        >
+          <h2 className="text-base font-bold mb-1" style={{ color: "var(--glass-text)" }}>
+            Income Analysis
+          </h2>
+          <p className="text-xs text-slate-500 mb-4">Revenue split by priority</p>
 
-        {/* Quick Stats */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-          <h2 className="text-base font-bold text-slate-800 mb-4">Quick Stats</h2>
-          <div className="space-y-4">
-            {itemsData.map((item, index) => (
-              <div key={index} className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg ${item.color}`}>
-                    {item.icon}
-                  </div>
-                  <span className="text-sm font-semibold text-slate-700">{item.label}</span>
+          {income.total === 0 ? (
+            <EmptyChart palette={palette} label="No revenue data yet." />
+          ) : (
+            <>
+              <div className="relative w-52 h-52 flex items-center justify-center">
+                <Doughnut data={incomeData} options={incomeOptions} />
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-2xl font-black" style={{ color: "var(--glass-text)" }}>
+                    ₹{(income.total / 1000).toFixed(1)}k
+                  </span>
+                  <span className="text-[10px] font-bold text-slate-500 uppercase">
+                    Total
+                  </span>
                 </div>
-                <span className="text-sm font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">
-                  {item.count}
-                </span>
               </div>
-            ))}
-          </div>
+
+              <div className="grid grid-cols-2 gap-3 w-full mt-6">
+                {["High", "Medium", "Low", "Urgent"].map((k, idx) => {
+                  const colors = [
+                    palette.primary,
+                    `rgba(${primaryRgb}, .75)`,
+                    `rgba(${primaryRgb}, .50)`,
+                    `rgba(${primaryRgb}, .25)`,
+                  ];
+                  return (
+                    <div key={k} className="flex items-center gap-2">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full"
+                        style={{ background: colors[idx] }}
+                      />
+                      <span className="text-xs font-semibold text-slate-500">{k}</span>
+                      <span
+                        className="ml-auto text-xs font-bold"
+                        style={{ color: "var(--glass-text)" }}
+                      >
+                        ₹{income.buckets[k].toLocaleString()}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
 
-        {/* Income Analysis */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col items-center justify-center relative">
-          <h2 className="text-base font-bold text-slate-800 mb-1">Income Analysis</h2>
-          <p className="text-xs text-emerald-600 font-semibold mb-6 bg-emerald-50 px-2 py-1 rounded-md">
-            8% Higher than last month
-          </p>
-
-          <div className="relative w-48 h-48 flex items-center justify-center">
-            <Doughnut data={incomeData} options={incomeOptions} />
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-2xl font-black text-slate-800">₹85k</span>
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Total</span>
-            </div>
-          </div>
-        </div>
-
-        {/* To-Do List */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        {/* To-do list */}
+        <div className={`${glassCard} p-6 flex flex-col`} style={cardStyle}>
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-base font-bold text-slate-800">To-Do List</h2>
-            <span className="text-xs font-bold text-primary bg-primary-soft px-2 py-1 rounded-md">
-              {items.filter(i => !i.checked).length} Pending
+            <h2 className="text-base font-bold" style={{ color: "var(--glass-text)" }}>
+              To-Do List
+            </h2>
+            <span
+              className="text-xs font-bold px-2 py-1 rounded-md"
+              style={{ background: palette.primarySoft, color: palette.primary }}
+            >
+              {pendingCount} pending
             </span>
           </div>
-          <ul className="space-y-3">
-            {items.map((item, index) => (
-              <li
-                key={index}
-                className="flex items-start gap-3 p-2 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer"
-                onClick={() => handleChange(index)}
-              >
-                <div className={`mt-0.5 w-5 h-5 rounded flex items-center justify-center border transition-colors ${
-                  item.checked ? "bg-primary border-primary" : "border-slate-300 bg-white"
-                }`}>
-                  {item.checked && <FiCheck size={12} className="text-primary-foreground" />}
-                </div>
-                <span className={`text-sm ${item.checked ? "line-through text-slate-400" : "text-slate-700 font-medium"}`}>
-                  {item.text}
-                </span>
-              </li>
-            ))}
-          </ul>
+
+          {/* Add */}
+          <div className="flex gap-2 mb-4">
+            <input
+              type="text"
+              value={newTodo}
+              onChange={(e) => setNewTodo(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && addTodo()}
+              placeholder="Add a new task..."
+              className="flex-1 h-10 px-3 rounded-lg text-sm outline-none"
+              style={{
+                background: "var(--glass-hover)",
+                border: "1px solid var(--glass-border)",
+                color: "var(--glass-text)",
+              }}
+            />
+            <button
+              onClick={addTodo}
+              disabled={!newTodo.trim()}
+              className="px-4 h-10 rounded-lg text-sm font-bold inline-flex items-center gap-1 disabled:opacity-50 transition-all"
+              style={{
+                background: `linear-gradient(135deg, ${palette.primary}, ${palette.primaryHover})`,
+                color: "#fff",
+              }}
+            >
+              <FiPlus size={14} /> Add
+            </button>
+          </div>
+
+          {/* Items */}
+          {todosLoading ? (
+            <TableLoader palette={palette} />
+          ) : todos.length === 0 ? (
+            <div
+              className="flex-1 flex flex-col items-center justify-center text-center py-10 rounded-xl border border-dashed"
+              style={{ borderColor: "var(--glass-border)" }}
+            >
+              <FiActivity size={28} className="text-slate-400 mb-2" />
+              <p className="text-sm text-slate-500">No tasks yet. Add your first one above.</p>
+            </div>
+          ) : (
+            <ul className="space-y-1.5 max-h-[340px] overflow-y-auto pr-1">
+              {todos.map((t) => (
+                <li
+                  key={t.id}
+                  className="group flex items-start gap-3 p-2.5 rounded-lg transition-colors hover:bg-white/5"
+                >
+                  <button
+                    onClick={() => toggleTodo(t.id)}
+                    className="mt-0.5 w-5 h-5 rounded flex items-center justify-center border transition-colors shrink-0"
+                    style={{
+                      background: t.done ? palette.primary : "transparent",
+                      borderColor: t.done ? palette.primary : "var(--glass-border)",
+                    }}
+                  >
+                    {t.done && <FiCheck size={12} className="text-white" />}
+                  </button>
+                  <span
+                    className="flex-1 text-sm break-words"
+                    style={{
+                      color: t.done ? "var(--glass-text-muted)" : "var(--glass-text)",
+                      textDecoration: t.done ? "line-through" : "none",
+                      fontWeight: t.done ? 400 : 500,
+                    }}
+                  >
+                    {t.text}
+                  </span>
+                  <button
+                    onClick={() => removeTodo(t.id)}
+                    className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-rose-500/10"
+                    title="Delete"
+                  >
+                    <FiTrash2 size={14} className="text-rose-500" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 
-      {/* Row: Project Table + Sales Income */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Project list table */}
+      <div className={`${glassCard} overflow-hidden flex flex-col mb-6`} style={cardStyle}>
+        <div
+          className="p-5 border-b flex justify-between items-center"
+          style={{ borderColor: "var(--glass-border)" }}
+        >
+          <h2 className="text-base font-bold" style={{ color: "var(--glass-text)" }}>
+            Project List
+          </h2>
+          <span className="text-xs text-slate-500">
+            Top {Math.min(6, projects.length)} by rate
+          </span>
+        </div>
 
-        {/* Project List Table */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-          <div className="p-5 border-b border-slate-100 flex justify-between items-center">
-            <h2 className="text-base font-bold text-slate-800">Project List</h2>
-            <button className="text-xs font-bold text-primary hover:underline">View All</button>
-          </div>
-          <div className="overflow-x-auto flex-1">
+        {loading ? (
+          <TableLoader palette={palette} />
+        ) : tableRows.length === 0 ? (
+          <div className="py-12 text-center text-slate-500 text-sm">No projects yet.</div>
+        ) : (
+          <div className="overflow-x-auto">
             <table className="w-full text-sm text-left whitespace-nowrap">
-              <thead className="bg-slate-50 border-b border-slate-200">
+              <thead
+                style={{
+                  background: "var(--glass-hover)",
+                  borderBottom: "1px solid var(--glass-border)",
+                }}
+              >
                 <tr>
-                  {["Team", "Trend", "Sales", "Price", "Total"].map((h) => (
-                    <th key={h} className="py-3 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  {["Project", "Client", "Team", "Progress", "Rate"].map((h) => (
+                    <th
+                      key={h}
+                      className="py-3 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider"
+                    >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {ProjectListTable.map((item, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/70 transition-colors">
+              <tbody>
+                {tableRows.map((r) => (
+                  <tr key={r.id} style={{ borderTop: "1px solid var(--glass-border)" }}>
+                    <td className="py-3 px-5 font-bold" style={{ color: "var(--glass-text)" }}>
+                      {r.name}
+                    </td>
+                    <td className="py-3 px-5" style={{ color: "var(--glass-text-muted)" }}>
+                      {r.client}
+                    </td>
                     <td className="py-3 px-5">
-                      <div className="flex -space-x-3">
-                        {item.team.map((img, imgIdx) => (
-                          <img
-                            key={imgIdx}
-                            src={img}
-                            alt="Avatar"
-                            className="w-8 h-8 rounded-full border-2 border-white shadow-sm object-cover"
-                            style={{ zIndex: 10 - imgIdx }}
-                          />
-                        ))}
+                      <div className="flex -space-x-2">
+                        {r.avatars.length === 0 ? (
+                          <span className="text-xs text-slate-500">—</span>
+                        ) : (
+                          r.avatars.map((src, i) => (
+                            <img
+                              key={i}
+                              src={src}
+                              alt="Member"
+                              className="w-7 h-7 rounded-full border-2 border-white/70 shadow-sm object-cover"
+                              style={{ zIndex: 10 - i }}
+                            />
+                          ))
+                        )}
                       </div>
                     </td>
-                    <td className="py-3 px-5">
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">
-                        <AiOutlineArrowUp /> Up
-                      </span>
+                    <td className="py-3 px-5 w-48">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="h-2 flex-1 rounded-full overflow-hidden"
+                          style={{ background: palette.primarySoft }}
+                        >
+                          <div
+                            className="h-full rounded-full transition-all"
+                            style={{
+                              width: `${r.progress}%`,
+                              background: `linear-gradient(90deg, ${palette.primary}, ${palette.primaryHover})`,
+                            }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-bold w-8" style={{ color: "var(--glass-text)" }}>
+                          {r.progress}%
+                        </span>
+                      </div>
                     </td>
-                    <td className="py-3 px-5 text-slate-600 font-medium">{item.sales.toLocaleString()}</td>
-                    <td className="py-3 px-5 text-slate-600 font-medium">{item.price.toLocaleString()}</td>
-                    <td className="py-3 px-5 font-bold text-primary">{item.total.toLocaleString()}</td>
+                    <td className="py-3 px-5 font-bold" style={{ color: palette.primary }}>
+                      {r.rate ? `₹${r.rate.toLocaleString()}` : "—"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
-
-        {/* Sales Income */}
-        <div className="bg-primary rounded-2xl shadow-lg p-6 flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-bl-full pointer-events-none"></div>
-
-          <div>
-            <h2 className="text-lg font-bold text-primary-foreground">Sales Income</h2>
-            <p className="text-sm text-primary-foreground/80 mt-1">Overall performance</p>
-            <p className="text-3xl font-black text-primary-foreground mt-2">₹7,000</p>
-          </div>
-
-          <div className="mt-8 flex items-end justify-between h-40 gap-2">
-            {["Mon", "Tue", "Wed", "Thu", "Fri"].map((day, i) => {
-              const heights = ["30%", "50%", "70%", "90%", "60%"];
-              const opacities = ["bg-white/20", "bg-white/40", "bg-white/60", "bg-white", "bg-white/50"];
-              return (
-                <div
-                  key={day}
-                  className={`w-full ${opacities[i]} rounded-t-md relative group transition-colors ${
-                    i === 3 ? "shadow-[0_0_15px_rgba(255,255,255,0.3)]" : ""
-                  }`}
-                  style={{ height: heights[i] }}
-                >
-                  <div className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 text-xs text-primary-foreground font-bold transition-opacity">
-                    {day}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
+        )}
       </div>
 
-      {/* Team List */}
-      <div className="mt-6">
-        <TeamList />
+      {/* Project teams */}
+      <div className={`${glassCard} p-6`} style={cardStyle}>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-base font-bold" style={{ color: "var(--glass-text)" }}>
+            Project Teams
+          </h2>
+          <span className="text-xs text-slate-500">{teams.length} teams</span>
+        </div>
+
+        {loading ? (
+          <TableLoader palette={palette} />
+        ) : teams.length === 0 ? (
+          <div className="py-12 text-center text-slate-500 text-sm">No teams yet.</div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {teams.map((t) => (
+              <TeamCard key={t.id} team={t} palette={palette} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* ──────────────────────────────────────────────────────────── */
+/*  sub-components                                             */
+/* ──────────────────────────────────────────────────────────── */
+
+const ChartLoader = ({ palette }) => (
+  <div className="h-[360px] flex flex-col items-center justify-center">
+    <div
+      className="w-9 h-9 border-4 border-t-transparent rounded-full animate-spin mb-3"
+      style={{ borderColor: palette.primarySoft, borderTopColor: palette.primary }}
+    />
+    <p className="text-sm text-slate-500">Loading chart...</p>
+  </div>
+);
+
+const EmptyChart = ({ palette, label }) => (
+  <div className="h-[220px] flex flex-col items-center justify-center text-center">
+    <div
+      className="w-14 h-14 rounded-full flex items-center justify-center mb-3"
+      style={{ background: palette.primarySoft }}
+    >
+      <FiActivity size={22} style={{ color: palette.primary }} />
+    </div>
+    <p className="text-sm text-slate-500">{label}</p>
+  </div>
+);
+
+const TableLoader = ({ palette }) => (
+  <div className="py-10 flex flex-col items-center justify-center">
+    <div
+      className="w-8 h-8 border-4 border-t-transparent rounded-full animate-spin mb-3"
+      style={{ borderColor: palette.primarySoft, borderTopColor: palette.primary }}
+    />
+    <p className="text-sm text-slate-500">Loading...</p>
+  </div>
+);
+
+const TeamCard = ({ team, palette }) => {
+  const lead = team.teamLead || (Array.isArray(team.members) ? team.members[0] : null);
+  const members = Array.isArray(team.members) ? team.members : [];
+  const leadName = lead?.name || "Unassigned";
+  const leadImg = avatarFor(leadName, lead?.profileImage, palette.primary);
+
+  const tags = [];
+  if (team.department?.name) tags.push({ label: team.department.name });
+  if (team.teamType) tags.push({ label: team.teamType });
+  if (Array.isArray(team.skills)) {
+    team.skills
+      .slice(0, 3)
+      .forEach((s) => tags.push({ label: typeof s === "string" ? s : s.name }));
+  }
+
+  return (
+    <div
+      className="rounded-2xl border backdrop-blur-2xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden group"
+      style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}
+    >
+      <div
+        className="h-16 relative"
+        style={{ background: `linear-gradient(90deg, ${palette.primarySoft}, transparent)` }}
+      >
+        <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+      </div>
+
+      <div className="px-5 flex flex-col items-center -mt-8 relative z-10">
+        <img
+          src={leadImg}
+          alt={leadName}
+          className="w-16 h-16 rounded-full ring-4 ring-white/70 shadow-sm object-cover bg-white mb-2"
+        />
+        <h3
+          className="text-sm font-bold leading-tight text-center"
+          style={{ color: "var(--glass-text)" }}
+        >
+          {team.teamName || team.team_name || "Team"}
+        </h3>
+        <p className="text-xs font-semibold mt-0.5" style={{ color: "var(--glass-text-muted)" }}>
+          {leadName}
+        </p>
+        <span
+          className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full mt-1.5 border"
+          style={{
+            color: palette.primary,
+            background: palette.primarySoft,
+            borderColor: palette.primaryBorder,
+          }}
+        >
+          Team Lead
+        </span>
+      </div>
+
+      {tags.length > 0 && (
+        <div className="px-4 py-3 flex flex-wrap justify-center gap-1.5">
+          {tags.map((tag, idx) => (
+            <span
+              key={idx}
+              className="px-2 py-0.5 text-[10px] font-semibold rounded-md border"
+              style={{
+                background: "var(--glass-hover)",
+                borderColor: "var(--glass-border)",
+                color: "var(--glass-text)",
+              }}
+            >
+              {tag.label}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div
+        className="mt-auto px-4 py-3 border-t flex items-center justify-between"
+        style={{ background: "var(--glass-hover)", borderColor: "var(--glass-border)" }}
+      >
+        <div className="flex flex-col">
+          <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+            <FiUsers size={9} /> Members
+          </span>
+          <span className="text-xs font-bold mt-0.5" style={{ color: "var(--glass-text)" }}>
+            {members.length || team.employeeCount || 0}
+          </span>
+        </div>
+
+        <div className="flex -space-x-2">
+          {members.slice(0, 4).map((m, idx) => (
+            <img
+              key={m.id ?? idx}
+              src={avatarFor(m.name, m.profileImage, palette.primary)}
+              alt={m.name}
+              className="w-7 h-7 rounded-full border-2 border-white/70 shadow-sm object-cover"
+              style={{ zIndex: 10 - idx }}
+            />
+          ))}
+          {members.length > 4 && (
+            <div
+              className="w-7 h-7 rounded-full border-2 border-white/70 flex items-center justify-center text-[9px] font-bold shadow-sm z-0"
+              style={{ background: palette.primarySoft, color: palette.primary }}
+            >
+              +{members.length - 4}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

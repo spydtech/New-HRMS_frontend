@@ -424,322 +424,418 @@
 
 
 
-import React, { useState } from "react";
+// import React, { useState } from "react";
+// import {
+//   FiCheck, FiClock, FiLogIn, FiLogOut, FiCoffee,
+//   FiZap, FiCamera, FiAward, FiShield, FiCalendar,
+// } from "react-icons/fi";
+
+// // ─── Reusable theme-aware toggle ──────────────────────────────
+// const Toggle = ({ isOn, onChange }) => (
+//   <button
+//     type="button"
+//     onClick={() => onChange(!isOn)}
+//     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0
+//                 ${isOn ? "bg-primary" : "bg-slate-300"}`}
+//     aria-pressed={isOn}
+//   >
+//     <span
+//       className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform
+//                   ${isOn ? "translate-x-6" : "translate-x-1"}`}
+//     />
+//   </button>
+// );
+
+// // ─── Info tile ────────────────────────────────────────────────
+// const InfoTile = ({ label, value, icon: Icon, tint, bg, border }) => (
+//   <div className="rounded-xl border border-slate-200 bg-white p-3">
+//     <div className="flex items-center gap-2 mb-1.5">
+//       <div
+//         className={`w-7 h-7 rounded-lg ${bg} ${border} border flex items-center justify-center flex-shrink-0`}
+//       >
+//         <Icon size={12} className={tint} />
+//       </div>
+//       <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+//         {label}
+//       </p>
+//     </div>
+//     <p className="text-[15px] font-black text-slate-900 tabular-nums">
+//       {value}
+//     </p>
+//   </div>
+// );
+
+// // ─── Checkbox row ─────────────────────────────────────────────
+// const CheckRow = ({ checked, onChange, label }) => (
+//   <button
+//     type="button"
+//     onClick={() => onChange(!checked)}
+//     className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg border transition-colors text-left ${
+//       checked
+//         ? "bg-primary-soft border-primary-border"
+//         : "bg-slate-50 border-slate-200 hover:border-slate-300"
+//     }`}
+//   >
+//     <span
+//       className={`w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 transition-colors ${
+//         checked
+//           ? "bg-primary text-primary-foreground"
+//           : "bg-white border border-slate-300"
+//       }`}
+//     >
+//       {checked && <FiCheck size={12} strokeWidth={3} />}
+//     </span>
+//     <span
+//       className={`text-[12.5px] font-semibold ${
+//         checked ? "text-primary" : "text-slate-700"
+//       }`}
+//     >
+//       {label}
+//     </span>
+//   </button>
+// );
+
+// // ─── Feature toggle row ───────────────────────────────────────
+// const FeatureRow = ({ isOn, onToggle, icon: Icon, label }) => (
+//   <div className="flex items-center justify-between gap-3 py-2.5">
+//     <div className="flex items-center gap-2.5 min-w-0">
+//       <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
+//         <Icon size={13} className="text-slate-500" />
+//       </div>
+//       <p className="text-[13px] font-semibold text-slate-800 truncate">
+//         {label}
+//       </p>
+//     </div>
+//     <Toggle isOn={isOn} onChange={onToggle} />
+//   </div>
+// );
+
+// // ─── Leave deduction chip ─────────────────────────────────────
+// const LeaveChip = ({ count, label, type }) => {
+//   const styles = {
+//     loss:    { bg: "bg-rose-50",    text: "text-rose-700",    border: "border-rose-200",    badge: "bg-rose-500" },
+//     casual:  { bg: "bg-amber-50",   text: "text-amber-700",   border: "border-amber-200",   badge: "bg-amber-500" },
+//     earned:  { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", badge: "bg-emerald-500" },
+//   };
+//   const s = styles[type] || styles.loss;
+//   return (
+//     <span
+//       className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 ${s.bg} ${s.border}`}
+//     >
+//       <span
+//         className={`text-[9px] font-black text-white rounded-full min-w-[16px] h-[16px] flex items-center justify-center px-1 ${s.badge}`}
+//       >
+//         {count}
+//       </span>
+//       <span className={`text-[11px] font-semibold ${s.text}`}>{label}</span>
+//     </span>
+//   );
+// };
+
+// // ─── Section with fields ──────────────────────────────────────
+// const ConfigSection = ({ title, icon: Icon, fields, chips }) => (
+//   <div className="bg-slate-50/60 rounded-xl border border-slate-200 p-4">
+//     <div className="flex items-center gap-2 mb-3">
+//       <div className="w-6 h-6 rounded-md bg-primary-soft border border-primary-border flex items-center justify-center">
+//         <Icon size={11} className="text-primary" />
+//       </div>
+//       <h3 className="text-[12px] font-bold uppercase tracking-wider text-slate-700">
+//         {title}
+//       </h3>
+//     </div>
+
+//     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+//       {fields.map((f) => (
+//         <div key={f.label}>
+//           <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+//             {f.label}
+//           </label>
+//           <input
+//             type="text"
+//             defaultValue={f.value || ""}
+//             className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-[12px] text-slate-800
+//                        placeholder:text-slate-400 focus:outline-none focus:border-primary
+//                        focus:ring-2 focus:ring-primary-ring transition-all"
+//           />
+//         </div>
+//       ))}
+//     </div>
+
+//     <div>
+//       <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+//         Leave Deduction
+//       </p>
+//       <div className="flex flex-wrap gap-1.5">{chips}</div>
+//     </div>
+//   </div>
+// );
+
+// // ═════════════════════════════════════════════════════════════
+// // Main component
+// // ═════════════════════════════════════════════════════════════
+// const AnomalySettings = () => {
+//   const [totalDuration, setTotalDuration] = useState(false);
+//   const [noOfBreaks, setNoOfBreaks] = useState(false);
+//   const [clockOut, setClockOut] = useState(false);
+
+//   // Original state variables — true means "disabled", so we invert when rendering
+//   const [overTime, setOverTime] = useState(false);
+//   const [isSelfieOn, setIsSelfieOn] = useState(false);
+//   const [isCompOn, setIsCompOn] = useState(false);
+//   const [penaltyRulesOn, setPenaltyRulesOn] = useState(false);
+
+//   return (
+//     <div>
+//       {/* Section header */}
+//       <div className="px-5 pt-5 pb-2 border-b border-slate-100">
+//         <div className="flex items-center gap-2">
+//           <div className="w-7 h-7 rounded-lg bg-primary-soft border border-primary-border flex items-center justify-center">
+//             <FiShield size={13} className="text-primary" />
+//           </div>
+//           <h2 className="text-[13px] font-bold uppercase tracking-wider text-slate-700">
+//             Anomaly Settings
+//           </h2>
+//         </div>
+//       </div>
+
+//       <div className="p-5 space-y-5">
+//         {/* ─── Time tiles ─── */}
+//         <div>
+//           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+//             Time Configuration
+//           </p>
+//           <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+//             <InfoTile
+//               label="In Grace"
+//               value="00:15"
+//               icon={FiLogIn}
+//               tint="text-teal-600"
+//               bg="bg-teal-50"
+//               border="border-teal-100"
+//             />
+//             <InfoTile
+//               label="Out Grace"
+//               value="00:15"
+//               icon={FiLogOut}
+//               tint="text-pink-600"
+//               bg="bg-pink-50"
+//               border="border-pink-100"
+//             />
+//             <InfoTile
+//               label="Full Day"
+//               value="08:00"
+//               icon={FiClock}
+//               tint="text-emerald-600"
+//               bg="bg-emerald-50"
+//               border="border-emerald-100"
+//             />
+//             <InfoTile
+//               label="Half Day"
+//               value="04:00"
+//               icon={FiCoffee}
+//               tint="text-purple-600"
+//               bg="bg-purple-50"
+//               border="border-purple-100"
+//             />
+//           </div>
+//         </div>
+
+//         {/* ─── Additional rules (checkboxes) ─── */}
+//         <div>
+//           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+//             Additional Rules
+//           </p>
+//           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+//             <CheckRow
+//               checked={totalDuration}
+//               onChange={setTotalDuration}
+//               label="Maximum Total Duration"
+//             />
+//             <CheckRow
+//               checked={noOfBreaks}
+//               onChange={setNoOfBreaks}
+//               label="Maximum No. of Breaks"
+//             />
+//             <CheckRow
+//               checked={clockOut}
+//               onChange={setClockOut}
+//               label="Auto Clock-Out"
+//             />
+//           </div>
+//         </div>
+
+//         {/* ─── Feature toggles ─── */}
+//         <div>
+//           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+//             Features
+//           </p>
+//           <div className="bg-slate-50/60 rounded-xl border border-slate-200 px-4 divide-y divide-slate-100">
+//             <FeatureRow
+//               isOn={!overTime}
+//               onToggle={(v) => setOverTime(!v)}
+//               icon={FiZap}
+//               label="Enable OverTime"
+//             />
+//             <FeatureRow
+//               isOn={!isSelfieOn}
+//               onToggle={(v) => setIsSelfieOn(!v)}
+//               icon={FiCamera}
+//               label="Enable Attendance With Selfie"
+//             />
+//             <FeatureRow
+//               isOn={!isCompOn}
+//               onToggle={(v) => setIsCompOn(!v)}
+//               icon={FiAward}
+//               label="Enable Comp Off"
+//             />
+//             <FeatureRow
+//               isOn={!penaltyRulesOn}
+//               onToggle={(v) => setPenaltyRulesOn(!v)}
+//               icon={FiShield}
+//               label="Enable Penalty Rules"
+//             />
+//           </div>
+//         </div>
+
+//         {/* ─── In Time penalties ─── */}
+//         <ConfigSection
+//           title="In Time"
+//           icon={FiLogIn}
+//           fields={[
+//             { label: "Late Coming Allowed", value: "" },
+//             { label: "Penalty Interval", value: "" },
+//             { label: "Penalty", value: "" },
+//           ]}
+//           chips={[<LeaveChip key="1" count={1} label="Pay of Loss" type="loss" />]}
+//         />
+
+//         {/* ─── Out Time penalties ─── */}
+//         <ConfigSection
+//           title="Out Time"
+//           icon={FiLogOut}
+//           fields={[
+//             { label: "Early Leaving Allowed", value: "" },
+//             { label: "Penalty Interval", value: "" },
+//             { label: "Penalty", value: "" },
+//           ]}
+//           chips={[
+//             <LeaveChip key="1" count={1} label="Pay of Loss" type="loss" />,
+//             <LeaveChip key="2" count={1} label="Casual Leave" type="casual" />,
+//             <LeaveChip key="3" count={1} label="Earned Leave" type="earned" />,
+//           ]}
+//         />
+
+//         {/* ─── Work Duration penalties ─── */}
+//         <ConfigSection
+//           title="Work Duration"
+//           icon={FiClock}
+//           fields={[
+//             { label: "Shortfall in WD Allowed", value: "" },
+//             { label: "Penalty Interval", value: "" },
+//             { label: "Penalty", value: "" },
+//           ]}
+//           chips={[
+//             <LeaveChip key="1" count={1} label="Casual Leave" type="casual" />,
+//             <LeaveChip key="2" count={1} label="Earned Leave" type="earned" />,
+//             <LeaveChip key="3" count={1} label="Pay of Loss" type="loss" />,
+//           ]}
+//         />
+//       </div>
+//     </div>
+//   );
+// };
+
+// export default AnomalySettings;
+
+
+
+// src/employee/options/rules/AnomalySettings.jsx
+import React from "react";
 import {
   FiCheck, FiClock, FiLogIn, FiLogOut, FiCoffee,
-  FiZap, FiCamera, FiAward, FiShield, FiCalendar,
+  FiZap, FiCamera, FiAward, FiShield,
 } from "react-icons/fi";
 
-// ─── Reusable theme-aware toggle ──────────────────────────────
-const Toggle = ({ isOn, onChange }) => (
-  <button
-    type="button"
-    onClick={() => onChange(!isOn)}
-    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0
-                ${isOn ? "bg-primary" : "bg-slate-300"}`}
-    aria-pressed={isOn}
-  >
-    <span
-      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform
-                  ${isOn ? "translate-x-6" : "translate-x-1"}`}
-    />
-  </button>
-);
-
-// ─── Info tile ────────────────────────────────────────────────
 const InfoTile = ({ label, value, icon: Icon, tint, bg, border }) => (
-  <div className="rounded-xl border border-slate-200 bg-white p-3">
+  <div className="rounded-xl border border-white/40 bg-white/50 p-3 shadow-sm backdrop-blur-sm">
     <div className="flex items-center gap-2 mb-1.5">
-      <div
-        className={`w-7 h-7 rounded-lg ${bg} ${border} border flex items-center justify-center flex-shrink-0`}
-      >
+      <div className={`w-7 h-7 rounded-lg ${bg} ${border} border flex items-center justify-center flex-shrink-0`}>
         <Icon size={12} className={tint} />
       </div>
-      <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
-        {label}
-      </p>
+      <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">{label}</p>
     </div>
-    <p className="text-[15px] font-black text-slate-900 tabular-nums">
-      {value}
-    </p>
+    <p className="text-[15px] font-black text-slate-900 tabular-nums">{value}</p>
   </div>
 );
 
-// ─── Checkbox row ─────────────────────────────────────────────
-const CheckRow = ({ checked, onChange, label }) => (
-  <button
-    type="button"
-    onClick={() => onChange(!checked)}
-    className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg border transition-colors text-left ${
-      checked
-        ? "bg-primary-soft border-primary-border"
-        : "bg-slate-50 border-slate-200 hover:border-slate-300"
-    }`}
-  >
-    <span
-      className={`w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 transition-colors ${
-        checked
-          ? "bg-primary text-primary-foreground"
-          : "bg-white border border-slate-300"
-      }`}
-    >
+const CheckRow = ({ checked, label }) => (
+  <div className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border transition-all ${checked ? "bg-[var(--primary)]/5 border-[var(--primary)]/20" : "bg-white/40 border-white/40 opacity-60"}`}>
+    <span className={`w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 ${checked ? "bg-[var(--primary)] text-white shadow-sm" : "bg-white border border-slate-300"}`}>
       {checked && <FiCheck size={12} strokeWidth={3} />}
     </span>
-    <span
-      className={`text-[12.5px] font-semibold ${
-        checked ? "text-primary" : "text-slate-700"
-      }`}
-    >
-      {label}
-    </span>
-  </button>
+    <span className={`text-[12.5px] font-bold ${checked ? "text-[var(--primary)]" : "text-slate-600"}`}>{label}</span>
+  </div>
 );
 
-// ─── Feature toggle row ───────────────────────────────────────
-const FeatureRow = ({ isOn, onToggle, icon: Icon, label }) => (
-  <div className="flex items-center justify-between gap-3 py-2.5">
+const FeatureRow = ({ isOn, icon: Icon, label }) => (
+  <div className="flex items-center justify-between gap-3 py-3">
     <div className="flex items-center gap-2.5 min-w-0">
-      <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
-        <Icon size={13} className="text-slate-500" />
+      <div className="w-8 h-8 rounded-lg bg-white/60 border border-slate-200/60 flex items-center justify-center flex-shrink-0 shadow-sm">
+        <Icon size={13} className={isOn ? "text-[var(--primary)]" : "text-slate-400"} />
       </div>
-      <p className="text-[13px] font-semibold text-slate-800 truncate">
-        {label}
-      </p>
+      <p className="text-[13px] font-bold text-slate-800 truncate">{label}</p>
     </div>
-    <Toggle isOn={isOn} onChange={onToggle} />
-  </div>
-);
-
-// ─── Leave deduction chip ─────────────────────────────────────
-const LeaveChip = ({ count, label, type }) => {
-  const styles = {
-    loss:    { bg: "bg-rose-50",    text: "text-rose-700",    border: "border-rose-200",    badge: "bg-rose-500" },
-    casual:  { bg: "bg-amber-50",   text: "text-amber-700",   border: "border-amber-200",   badge: "bg-amber-500" },
-    earned:  { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", badge: "bg-emerald-500" },
-  };
-  const s = styles[type] || styles.loss;
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 ${s.bg} ${s.border}`}
-    >
-      <span
-        className={`text-[9px] font-black text-white rounded-full min-w-[16px] h-[16px] flex items-center justify-center px-1 ${s.badge}`}
-      >
-        {count}
-      </span>
-      <span className={`text-[11px] font-semibold ${s.text}`}>{label}</span>
+    <span className={`inline-block h-6 w-11 rounded-full relative transition-colors ${isOn ? "bg-[var(--primary)]" : "bg-slate-300 opacity-60"}`}>
+      <span className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-all shadow-sm ${isOn ? "left-6" : "left-1"}`} />
     </span>
-  );
-};
-
-// ─── Section with fields ──────────────────────────────────────
-const ConfigSection = ({ title, icon: Icon, fields, chips }) => (
-  <div className="bg-slate-50/60 rounded-xl border border-slate-200 p-4">
-    <div className="flex items-center gap-2 mb-3">
-      <div className="w-6 h-6 rounded-md bg-primary-soft border border-primary-border flex items-center justify-center">
-        <Icon size={11} className="text-primary" />
-      </div>
-      <h3 className="text-[12px] font-bold uppercase tracking-wider text-slate-700">
-        {title}
-      </h3>
-    </div>
-
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-      {fields.map((f) => (
-        <div key={f.label}>
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-            {f.label}
-          </label>
-          <input
-            type="text"
-            defaultValue={f.value || ""}
-            className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-[12px] text-slate-800
-                       placeholder:text-slate-400 focus:outline-none focus:border-primary
-                       focus:ring-2 focus:ring-primary-ring transition-all"
-          />
-        </div>
-      ))}
-    </div>
-
-    <div>
-      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-        Leave Deduction
-      </p>
-      <div className="flex flex-wrap gap-1.5">{chips}</div>
-    </div>
   </div>
 );
 
-// ═════════════════════════════════════════════════════════════
-// Main component
-// ═════════════════════════════════════════════════════════════
-const AnomalySettings = () => {
-  const [totalDuration, setTotalDuration] = useState(false);
-  const [noOfBreaks, setNoOfBreaks] = useState(false);
-  const [clockOut, setClockOut] = useState(false);
+const AnomalySettings = ({ shift }) => {
+  if (!shift) return null;
 
-  // Original state variables — true means "disabled", so we invert when rendering
-  const [overTime, setOverTime] = useState(false);
-  const [isSelfieOn, setIsSelfieOn] = useState(false);
-  const [isCompOn, setIsCompOn] = useState(false);
-  const [penaltyRulesOn, setPenaltyRulesOn] = useState(false);
+  const custom = shift.custom_settings || {};
 
   return (
     <div>
-      {/* Section header */}
-      <div className="px-5 pt-5 pb-2 border-b border-slate-100">
+      <div className="px-5 pt-5 pb-2 border-b border-slate-200/50">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-primary-soft border border-primary-border flex items-center justify-center">
-            <FiShield size={13} className="text-primary" />
+          <div className="w-8 h-8 rounded-lg bg-[var(--primary)]/10 border border-[var(--primary)]/20 flex items-center justify-center">
+            <FiShield size={14} className="text-[var(--primary)]" />
           </div>
-          <h2 className="text-[13px] font-bold uppercase tracking-wider text-slate-700">
-            Anomaly Settings
-          </h2>
+          <h2 className="text-[13px] font-bold uppercase tracking-wider text-slate-700">Anomaly Settings</h2>
         </div>
       </div>
 
-      <div className="p-5 space-y-5">
-        {/* ─── Time tiles ─── */}
+      <div className="p-5 space-y-6">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-            Time Configuration
-          </p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Time Configuration</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-            <InfoTile
-              label="In Grace"
-              value="00:15"
-              icon={FiLogIn}
-              tint="text-teal-600"
-              bg="bg-teal-50"
-              border="border-teal-100"
-            />
-            <InfoTile
-              label="Out Grace"
-              value="00:15"
-              icon={FiLogOut}
-              tint="text-pink-600"
-              bg="bg-pink-50"
-              border="border-pink-100"
-            />
-            <InfoTile
-              label="Full Day"
-              value="08:00"
-              icon={FiClock}
-              tint="text-emerald-600"
-              bg="bg-emerald-50"
-              border="border-emerald-100"
-            />
-            <InfoTile
-              label="Half Day"
-              value="04:00"
-              icon={FiCoffee}
-              tint="text-purple-600"
-              bg="bg-purple-50"
-              border="border-purple-100"
-            />
+            <InfoTile label="In Time" value={shift.full_day_in} icon={FiLogIn} tint="text-teal-600" bg="bg-teal-50" border="border-teal-100" />
+            <InfoTile label="Out Time" value={shift.full_day_out} icon={FiLogOut} tint="text-pink-600" bg="bg-pink-50" border="border-pink-100" />
+            <InfoTile label="Full Day" value={`${shift.full_day_duration}h`} icon={FiClock} tint="text-emerald-600" bg="bg-emerald-50" border="border-emerald-100" />
+            <InfoTile label="Half Day" value={`${shift.half_day_duration}h`} icon={FiCoffee} tint="text-purple-600" bg="bg-purple-50" border="border-purple-100" />
           </div>
         </div>
 
-        {/* ─── Additional rules (checkboxes) ─── */}
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-            Additional Rules
-          </p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Additional Rules</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <CheckRow
-              checked={totalDuration}
-              onChange={setTotalDuration}
-              label="Maximum Total Duration"
-            />
-            <CheckRow
-              checked={noOfBreaks}
-              onChange={setNoOfBreaks}
-              label="Maximum No. of Breaks"
-            />
-            <CheckRow
-              checked={clockOut}
-              onChange={setClockOut}
-              label="Auto Clock-Out"
-            />
+            <CheckRow checked={custom.inTimeSettings} label="Max Total Duration" />
+            <CheckRow checked={custom.outTimeSettings} label="Max No. of Breaks" />
+            <CheckRow checked={custom.graceTimeSettings} label="Auto Clock-Out" />
           </div>
         </div>
 
-        {/* ─── Feature toggles ─── */}
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-            Features
-          </p>
-          <div className="bg-slate-50/60 rounded-xl border border-slate-200 px-4 divide-y divide-slate-100">
-            <FeatureRow
-              isOn={!overTime}
-              onToggle={(v) => setOverTime(!v)}
-              icon={FiZap}
-              label="Enable OverTime"
-            />
-            <FeatureRow
-              isOn={!isSelfieOn}
-              onToggle={(v) => setIsSelfieOn(!v)}
-              icon={FiCamera}
-              label="Enable Attendance With Selfie"
-            />
-            <FeatureRow
-              isOn={!isCompOn}
-              onToggle={(v) => setIsCompOn(!v)}
-              icon={FiAward}
-              label="Enable Comp Off"
-            />
-            <FeatureRow
-              isOn={!penaltyRulesOn}
-              onToggle={(v) => setPenaltyRulesOn(!v)}
-              icon={FiShield}
-              label="Enable Penalty Rules"
-            />
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Features</p>
+          <div className="bg-white/40 backdrop-blur-sm rounded-xl border border-white/50 px-4 divide-y divide-slate-200/50 shadow-sm">
+            <FeatureRow isOn={custom.overtimeEnable} icon={FiZap} label="Enable OverTime" />
+            <FeatureRow isOn={true} icon={FiCamera} label="Enable Attendance With Selfie" />
+            <FeatureRow isOn={false} icon={FiAward} label="Enable Comp Off" />
+            <FeatureRow isOn={false} icon={FiShield} label="Enable Penalty Rules" />
           </div>
         </div>
-
-        {/* ─── In Time penalties ─── */}
-        <ConfigSection
-          title="In Time"
-          icon={FiLogIn}
-          fields={[
-            { label: "Late Coming Allowed", value: "" },
-            { label: "Penalty Interval", value: "" },
-            { label: "Penalty", value: "" },
-          ]}
-          chips={[<LeaveChip key="1" count={1} label="Pay of Loss" type="loss" />]}
-        />
-
-        {/* ─── Out Time penalties ─── */}
-        <ConfigSection
-          title="Out Time"
-          icon={FiLogOut}
-          fields={[
-            { label: "Early Leaving Allowed", value: "" },
-            { label: "Penalty Interval", value: "" },
-            { label: "Penalty", value: "" },
-          ]}
-          chips={[
-            <LeaveChip key="1" count={1} label="Pay of Loss" type="loss" />,
-            <LeaveChip key="2" count={1} label="Casual Leave" type="casual" />,
-            <LeaveChip key="3" count={1} label="Earned Leave" type="earned" />,
-          ]}
-        />
-
-        {/* ─── Work Duration penalties ─── */}
-        <ConfigSection
-          title="Work Duration"
-          icon={FiClock}
-          fields={[
-            { label: "Shortfall in WD Allowed", value: "" },
-            { label: "Penalty Interval", value: "" },
-            { label: "Penalty", value: "" },
-          ]}
-          chips={[
-            <LeaveChip key="1" count={1} label="Casual Leave" type="casual" />,
-            <LeaveChip key="2" count={1} label="Earned Leave" type="earned" />,
-            <LeaveChip key="3" count={1} label="Pay of Loss" type="loss" />,
-          ]}
-        />
       </div>
     </div>
   );

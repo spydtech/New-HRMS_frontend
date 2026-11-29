@@ -1282,8 +1282,6 @@
 // export default HRDashboard;
 
 
-
-
 /* eslint-disable no-unused-vars */
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
@@ -1346,20 +1344,20 @@ const mapNotificationLink = (link, isHr) => {
 
 // ────────────────────── Sub-components ──────────────────────
 
-// KPI card — top bar now uses `bg-brand-gradient` (was per-card fixed gradient)
 const KpiCard = ({ label, value, icon: Icon, trend, trendPositive }) => (
-  <div className="relative bg-white rounded-2xl border border-slate-200 p-5 hover:shadow-lg hover:border-slate-300 transition-all group overflow-hidden">
-    <div className="absolute inset-x-0 top-0 h-1 bg-brand-gradient" />
+  <div className="relative rounded-2xl border p-5 shadow-sm backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:shadow-md group overflow-hidden"
+       style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}>
+    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[var(--primary)] to-[var(--primary-hover)] opacity-80" />
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">
+        <p className="text-[11px] font-semibold uppercase tracking-wider opacity-70">
           {label}
         </p>
-        <p className="text-2xl font-bold text-slate-900 mt-2 truncate">{value}</p>
+        <p className="text-2xl font-bold mt-2 truncate">{value}</p>
         {trend && (
           <div
             className={`inline-flex items-center gap-1 mt-3 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-              trendPositive ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
+              trendPositive ? "bg-emerald-500/10 text-emerald-600" : "bg-rose-500/10 text-rose-600"
             }`}
           >
             {trendPositive ? <FaArrowUp size={9} /> : <FaArrowDown size={9} />}
@@ -1367,7 +1365,8 @@ const KpiCard = ({ label, value, icon: Icon, trend, trendPositive }) => (
           </div>
         )}
       </div>
-      <div className="bg-brand-gradient text-white w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md shadow-[var(--primary-rgb)]/30">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl flex-shrink-0 shadow-sm"
+           style={{ background: "var(--primary)", color: "white" }}>
         <Icon size={22} />
       </div>
     </div>
@@ -1378,13 +1377,14 @@ const SectionHeader = ({ icon: Icon, title, subtitle, action }) => (
   <div className="flex items-start justify-between mb-4">
     <div className="flex items-start gap-3 min-w-0">
       {Icon && (
-        <div className="bg-brand-gradient-soft text-brand w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg flex-shrink-0"
+             style={{ background: "rgba(var(--primary-rgb), 0.1)", color: "var(--primary)" }}>
           <Icon size={16} />
         </div>
       )}
       <div className="min-w-0">
-        <h2 className="text-[15px] font-bold text-slate-900 truncate">{title}</h2>
-        {subtitle && <p className="text-[11px] text-slate-500 truncate mt-0.5">{subtitle}</p>}
+        <h2 className="text-[15px] font-bold truncate" style={{ color: "var(--glass-text)" }}>{title}</h2>
+        {subtitle && <p className="text-[11px] truncate mt-0.5" style={{ color: "var(--glass-text-muted)" }}>{subtitle}</p>}
       </div>
     </div>
     {action}
@@ -1393,11 +1393,11 @@ const SectionHeader = ({ icon: Icon, title, subtitle, action }) => (
 
 const NotifSkeleton = () => (
   <div className="flex items-start gap-3 p-3 animate-pulse">
-    <div className="w-9 h-9 rounded-full bg-slate-200 flex-shrink-0" />
+    <div className="w-9 h-9 rounded-full bg-slate-200/50 flex-shrink-0" />
     <div className="flex-1 space-y-2">
-      <div className="h-3 bg-slate-200 rounded w-3/4" />
-      <div className="h-2.5 bg-slate-100 rounded w-1/2" />
-      <div className="h-2 bg-slate-100 rounded w-1/4" />
+      <div className="h-3 bg-slate-200/50 rounded w-3/4" />
+      <div className="h-2.5 bg-slate-100/50 rounded w-1/2" />
+      <div className="h-2 bg-slate-100/50 rounded w-1/4" />
     </div>
   </div>
 );
@@ -1405,12 +1405,12 @@ const NotifSkeleton = () => (
 const DashboardSkeleton = () => (
   <div className="p-6 space-y-6">
     <div className="space-y-2 animate-pulse">
-      <div className="h-3 w-32 bg-slate-200 rounded" />
-      <div className="h-7 w-56 bg-slate-200 rounded" />
+      <div className="h-3 w-32 bg-slate-200/50 rounded" />
+      <div className="h-7 w-56 bg-slate-200/50 rounded" />
     </div>
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
       {[1, 2, 3, 4].map((i) => (
-        <div key={i} className="h-28 bg-white border border-slate-200 rounded-2xl animate-pulse" />
+        <div key={i} className="h-28 rounded-2xl animate-pulse" style={{ background: "var(--glass-bg)" }} />
       ))}
     </div>
   </div>
@@ -1560,25 +1560,25 @@ const HRDashboard = () => {
     switch (perf) {
       case "Good":
         return (
-          <span className={`${base} bg-emerald-50 text-emerald-700 border-emerald-200`}>
+          <span className={`${base} bg-emerald-500/10 text-emerald-600 border-emerald-500/20`}>
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Good
           </span>
         );
       case "Average":
         return (
-          <span className={`${base} bg-amber-50 text-amber-700 border-amber-200`}>
+          <span className={`${base} bg-amber-500/10 text-amber-600 border-amber-500/20`}>
             <span className="w-1.5 h-1.5 rounded-full bg-amber-500" /> Average
           </span>
         );
       case "Bad":
         return (
-          <span className={`${base} bg-rose-50 text-rose-700 border-rose-200`}>
+          <span className={`${base} bg-rose-500/10 text-rose-600 border-rose-500/20`}>
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Bad
           </span>
         );
       default:
         return (
-          <span className={`${base} bg-slate-100 text-slate-500 border-slate-200`}>N/A</span>
+          <span className={`${base} bg-slate-500/10 text-slate-600 border-slate-500/20`}>N/A</span>
         );
     }
   };
@@ -1597,11 +1597,11 @@ const HRDashboard = () => {
       {/* Header */}
       <div className="flex flex-wrap justify-between items-end gap-3 mb-6">
         <div>
-          <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+          <p className="text-[11px] uppercase tracking-widest font-semibold opacity-60" style={{ color: "var(--glass-text)" }}>
             HR · Dashboard
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">Overview</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h1 className="text-2xl font-bold mt-1" style={{ color: "var(--glass-text)" }}>Overview</h1>
+          <p className="text-sm mt-0.5 opacity-80" style={{ color: "var(--glass-text)" }}>
             Team performance, payroll, and activity at a glance
           </p>
         </div>
@@ -1615,7 +1615,8 @@ const HRDashboard = () => {
               calculateStats(empData);
             }).catch(() => toast.error("Failed to refresh")).finally(() => setLoading(false));
           }}
-          className="flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[var(--primary)] border border-slate-200 hover:border-[var(--primary)] px-3 py-2 rounded-lg transition-colors bg-white shadow-sm"
+          className="flex items-center gap-2 text-sm font-semibold border px-3 py-2 rounded-lg transition-colors shadow-sm backdrop-blur-md"
+          style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}
         >
           <FaSyncAlt size={12} /> Refresh
         </button>
@@ -1628,8 +1629,8 @@ const HRDashboard = () => {
         </div>
 
         {/* Run Ads banner — full gradient background */}
-        <div className="relative overflow-hidden rounded-2xl bg-brand-gradient shadow-lg shadow-[var(--primary-rgb)]/20">
-          <div className="absolute inset-0 bg-white/5 backdrop-blur-sm" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary-hover)] shadow-lg shadow-[var(--primary-rgb)]/20">
+          <div className="absolute inset-0 bg-white/10 backdrop-blur-sm" />
           <div className="relative p-6 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-5 flex-1">
               <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center shadow-lg flex-shrink-0">
@@ -1656,7 +1657,7 @@ const HRDashboard = () => {
 
         {/* Charts row */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div className="rounded-2xl border shadow-sm p-5 backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
             <SectionHeader icon={FaChartLine} title="Income Analysis" subtitle="8% higher than last month" />
             <div className="h-[260px]">
               <Doughnut
@@ -1676,7 +1677,7 @@ const HRDashboard = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div className="lg:col-span-2 rounded-2xl border shadow-sm p-5 backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
             <SectionHeader icon={FaRupeeSign} title="Salary Statistics" subtitle="Monthly salary distribution by team" />
             <div className="h-[260px]">
               <Bar
@@ -1701,7 +1702,7 @@ const HRDashboard = () => {
 
         {/* Notifications + Line chart */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 h-[440px] flex flex-col">
+          <div className="rounded-2xl border shadow-sm p-5 h-[440px] flex flex-col backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
             <SectionHeader
               icon={FaBell}
               title="Notifications"
@@ -1719,31 +1720,31 @@ const HRDashboard = () => {
               {notifLoading && [1, 2, 3, 4].map((i) => <NotifSkeleton key={i} />)}
               {!notifLoading && notifications.length === 0 && (
                 <div className="h-full flex flex-col items-center justify-center py-12">
-                  <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mb-3">
+                  <div className="w-14 h-14 rounded-full bg-slate-100/50 flex items-center justify-center mb-3">
                     <FaInbox className="text-slate-400" size={22} />
                   </div>
-                  <p className="text-sm font-semibold text-slate-700">All caught up</p>
-                  <p className="text-xs text-slate-500 mt-0.5">No new notifications</p>
+                  <p className="text-sm font-semibold" style={{ color: "var(--glass-text)" }}>All caught up</p>
+                  <p className="text-xs mt-0.5 opacity-70" style={{ color: "var(--glass-text)" }}>No new notifications</p>
                 </div>
               )}
               {!notifLoading && notifications.map((n) => (
                 <button
                   key={n.id}
                   onClick={() => handleNotifClick(n)}
-                  className={`w-full flex items-start p-3 rounded-xl text-left transition-colors hover:bg-slate-50 ${
-                    !n.is_read ? "bg-brand-gradient-soft" : ""
+                  className={`w-full flex items-start p-3 rounded-xl text-left transition-colors hover:bg-black/5 ${
+                    !n.is_read ? "bg-[rgba(var(--primary-rgb),0.06)]" : ""
                   }`}
                 >
                   <img
                     src={avatarFor(n.actor)}
                     alt={n.actor?.name || "system"}
-                    className="w-9 h-9 rounded-full mr-3 flex-shrink-0 object-cover ring-2 ring-white shadow-sm"
+                    className="w-9 h-9 rounded-full mr-3 flex-shrink-0 object-cover ring-2 ring-white/50 shadow-sm"
                     onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = FALLBACK_AVATAR; }}
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="text-[13px] font-semibold text-slate-800 truncate">{n.title}</p>
-                    {n.body && <p className="text-xs text-slate-500 truncate mt-0.5">{n.body}</p>}
-                    <p className="text-[10px] text-slate-400 mt-1">
+                    <p className="text-[13px] font-semibold truncate" style={{ color: "var(--glass-text)" }}>{n.title}</p>
+                    {n.body && <p className="text-xs truncate mt-0.5 opacity-70" style={{ color: "var(--glass-text)" }}>{n.body}</p>}
+                    <p className="text-[10px] mt-1 opacity-50" style={{ color: "var(--glass-text)" }}>
                       {fmtWhen(n.created_at)}
                       {n.actor?.name && ` · ${n.actor.name}`}
                     </p>
@@ -1754,7 +1755,7 @@ const HRDashboard = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 h-[440px] flex flex-col">
+          <div className="rounded-2xl border shadow-sm p-5 h-[440px] flex flex-col backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
             <SectionHeader icon={FaChartLine} title="Total Salary By Unit" subtitle="Distribution across business units" />
             <div className="flex-1 min-h-0">
               <Line
@@ -1774,47 +1775,47 @@ const HRDashboard = () => {
 
         {/* Performance + Structure */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div className="lg:col-span-2 rounded-2xl border shadow-sm p-5 backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
             <SectionHeader icon={FaUsers} title="Employee Performance" subtitle={`${employees.length} team members`} />
-            <div className="overflow-x-auto max-h-[400px] rounded-xl border border-slate-100">
+            <div className="overflow-x-auto max-h-[400px] rounded-xl border" style={{ borderColor: "var(--glass-border)" }}>
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 sticky top-0 z-10">
+                <thead className="bg-black/5 sticky top-0 z-10 backdrop-blur-md">
                   <tr>
-                    <th className="py-3 px-4 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Employee</th>
-                    <th className="py-3 px-4 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Designation</th>
-                    <th className="py-3 px-4 text-right text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Performance</th>
+                    <th className="py-3 px-4 text-left text-[11px] font-semibold uppercase tracking-wider opacity-70" style={{ color: "var(--glass-text)" }}>Employee</th>
+                    <th className="py-3 px-4 text-left text-[11px] font-semibold uppercase tracking-wider opacity-70" style={{ color: "var(--glass-text)" }}>Designation</th>
+                    <th className="py-3 px-4 text-right text-[11px] font-semibold uppercase tracking-wider opacity-70" style={{ color: "var(--glass-text)" }}>Performance</th>
                   </tr>
                 </thead>
                 <tbody>
                   {employees.map((emp, index) => (
-                    <tr key={emp.id || index} className="border-t border-slate-100 hover:bg-slate-50/70 transition-colors">
+                    <tr key={emp.id || index} className="border-t hover:bg-black/5 transition-colors" style={{ borderColor: "var(--glass-border)" }}>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
                           <img
-                            className="h-9 w-9 rounded-full ring-2 ring-white shadow-sm flex-shrink-0"
+                            className="h-9 w-9 rounded-full ring-2 ring-white/50 shadow-sm flex-shrink-0"
                             src={emp.profile_image || emp.profileImage || `https://ui-avatars.com/api/?background=0098F1&color=fff&name=${encodeURIComponent(emp.name || "?")}`}
                             alt=""
                             onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = FALLBACK_AVATAR; }}
                           />
                           <div className="min-w-0">
-                            <p className="font-semibold text-slate-800 truncate">{emp.name}</p>
-                            <p className="text-[11px] text-slate-400 truncate">{emp.email || emp.employee_id || "—"}</p>
+                            <p className="font-semibold truncate" style={{ color: "var(--glass-text)" }}>{emp.name}</p>
+                            <p className="text-[11px] truncate opacity-60" style={{ color: "var(--glass-text)" }}>{emp.email || emp.employee_id || "—"}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-slate-600">{emp.designation || "N/A"}</td>
+                      <td className="py-3 px-4 opacity-80" style={{ color: "var(--glass-text)" }}>{emp.designation || "N/A"}</td>
                       <td className="py-3 px-4 text-right">{performanceBadge(emp.performance || "Good")}</td>
                     </tr>
                   ))}
                   {employees.length === 0 && (
-                    <tr><td colSpan={3} className="py-12 text-center text-slate-500 text-sm">No employees yet</td></tr>
+                    <tr><td colSpan={3} className="py-12 text-center text-sm opacity-60" style={{ color: "var(--glass-text)" }}>No employees yet</td></tr>
                   )}
                 </tbody>
               </table>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+          <div className="rounded-2xl border shadow-sm p-5 flex flex-col backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
             <SectionHeader icon={FaUsers} title="Employee Structure" subtitle="By department" />
             <div className="flex-1 flex items-center justify-center min-h-[260px]">
               <Doughnut

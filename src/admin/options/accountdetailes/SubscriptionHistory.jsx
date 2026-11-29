@@ -121,25 +121,78 @@
 
 
 
-
 // src/admin/options/accountdetailes/SubscriptionHistory.jsx
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { FiActivity } from "react-icons/fi";
+import { toast } from "react-toastify";
+import { platformAPI } from "../../../services/api";
 
 const COLUMNS = [
   { key: "date", label: "Date" },
-  { key: "modifiedBy", label: "Modified By" },
+  { key: "planName", label: "Plan" },
+  { key: "status", label: "Status" },
   { key: "details", label: "Details" },
 ];
-
-const rows = []; // populate from API
 
 const T = {
   primary: "var(--primary, #E65F2B)",
   primarySoft: "var(--primary-soft, #fff3ec)",
 };
 
+const fmtDate = (d) => {
+  if (!d) return "—";
+  try {
+    return new Date(d).toLocaleString(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "—";
+  }
+};
+
 const SubscriptionHistory = () => {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data } = await platformAPI.getMySubscription();
+        const sub = data?.data;
+        if (!cancelled && sub) {
+          setRows([
+            {
+              date: fmtDate(sub.current_period_start || sub.created_at),
+              planName: sub.plan?.name || "—",
+              status: sub.status || "—",
+              details:
+                sub.status === "trialing"
+                  ? `Trial ends ${fmtDate(sub.trial_ends_at)}`
+                  : `Renews ${fmtDate(sub.current_period_end)}`,
+            },
+          ]);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          toast.error(
+            err?.response?.data?.detail ||
+              "Failed to load subscription history."
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/70">
       <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
@@ -161,7 +214,9 @@ const SubscriptionHistory = () => {
         )}
       </div>
 
-      {rows.length === 0 ? (
+      {loading ? (
+        <div className="p-10 text-center text-sm text-slate-500">Loading…</div>
+      ) : rows.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
           <div
             className="mb-4 flex h-14 w-14 items-center justify-center rounded-full"

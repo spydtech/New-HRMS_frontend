@@ -1,7 +1,7 @@
 import axios from "axios";
 
- const API_URL = "http://localhost:8000/api/v1";
-//const API_URL = "https://www.api.hrms.spydtech.com";
+ // const API_URL = "http://localhost:8000/api/v1";
+const API_URL = "https://api.rubichr.com/api/v1";
 // const API_URL = "https://api.hrms.spydtech.com/api/v1";
 export const WS_CHAT_URL = API_URL.replace(/^http/, "ws") + "/chat";
 

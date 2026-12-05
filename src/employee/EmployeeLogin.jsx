@@ -175,17 +175,14 @@ function EmployeeLogin() {
     };
 
     return (
-        <div className="bg-[#0098F1] w-screen h-screen flex items-center justify-center px-4 sm:px-6 md:px-8 lg:px-12">
+        <div className="login-shell min-h-screen w-full flex items-center justify-center px-4 py-8 sm:px-6 md:px-8 lg:px-12">
             <div
-                className="relative w-full max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl h-auto min-h-[300px] sm:min-h-[350px] rounded-[20px] md:rounded-[25px] flex flex-col items-center justify-center shadow-xl p-6 md:p-8"
-                style={{
-                    background:
-                        "linear-gradient(to bottom, rgba(0, 88, 139, 0.2) 19.36%, rgba(0, 88, 139, 0.2) 19.36%)",
-                }}
+                className="login-card relative w-full max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl min-h-[300px] sm:min-h-[350px] flex flex-col items-center justify-center p-6 md:p-8"
             >
              <div className="w-full text-center">
-                <h2 className="text-lg md:text-2xl pb-4 font-medium text-white">
-                    Login to your account
+                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-violet-600">Employee workspace</p>
+                <h2 className="text-xl md:text-2xl pb-4 font-semibold text-slate-900">
+                    Welcome back
                 </h2>
             </div>
                 <form
@@ -227,7 +224,7 @@ function EmployeeLogin() {
                             className="w-full h-[50px] pl-12 pr-4 border bg-[#FFFFFF] border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#00588B]"
                             disabled={isLoading}
                         />
-                        <div className="text-sm text-white mt-2 text-right">
+                        <div className="text-sm text-slate-600 mt-2 text-right">
                             <Link 
                                to="/forgot-password"
                                className="hover:underline cursor-pointer"
@@ -240,14 +237,14 @@ function EmployeeLogin() {
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="w-full py-3 bg-[#FFFFFF] text-[#0098F1] font-medium rounded-md transition duration-300 hover:bg-[#e0f7ff] focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="login-submit w-full py-3 font-semibold transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {isLoading ? "Logging in..." : "Log In"}
                     </button>
                 </form>
-                <p className="text-center text-white mt-4">
+                <p className="text-center text-slate-600 mt-4">
                     Don't have an account?{" "}
-                    <Link to="/register" className="text-[#e0f7ff] hover:underline">
+                    <Link to="/register" className="font-semibold text-violet-700 hover:underline">
                         Register
                     </Link>
                 </p>

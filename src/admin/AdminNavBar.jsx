@@ -985,13 +985,14 @@
 
 // src/admin/AdminNavBar.jsx
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { FaBars, FaUserCircle, FaPalette } from "react-icons/fa";
+import { FaBars, FaUserCircle } from "react-icons/fa";
 import { FaPeopleGroup } from "react-icons/fa6";
 import { MdManageAccounts } from "react-icons/md";
 import { IoInformationCircle, IoSettings } from "react-icons/io5";
 import { FiLogOut, FiSearch, FiX } from "react-icons/fi";
 import NotificationBell from "./NotificationBell";
 import ThemePickerPanel from "../themesettings/ThemePickerPanel";
+import CloudMoodIcon from "../components/common/CloudMoodIcon";
 
 function AdminNavBar({ onIconClick, options }) {
   const [hoveredIcon, setHoveredIcon] = useState("");
@@ -1120,7 +1121,7 @@ function AdminNavBar({ onIconClick, options }) {
   return (
     <div
       id="main"
-      className="sticky top-0 z-40 w-full bg-white border-b border-slate-200 shadow-sm"
+      className="glass-nav sticky top-0 z-40 w-full bg-white border-b border-slate-200 shadow-sm"
     >
       <div className="flex items-center justify-between gap-3 px-4 md:px-6 h-16">
         <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -1197,9 +1198,10 @@ function AdminNavBar({ onIconClick, options }) {
               <button
                 onClick={() => setThemeMenuOpen(!themeMenuOpen)}
                 className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-600 hover:text-primary hover:bg-primary-soft transition-all"
-                title="Change theme"
+                title="Choose cloud mood"
+                aria-label="Choose cloud mood"
               >
-                <FaPalette size={14} />
+                <CloudMoodIcon size={18} />
               </button>
               {themeMenuOpen && (
                 <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-xl shadow-xl border border-slate-200 p-2 z-50 animate-in fade-in zoom-in-95">
@@ -1254,6 +1256,14 @@ function AdminNavBar({ onIconClick, options }) {
               iconColor="var(--primary)"
               accentColor="var(--primary)"
             />
+            <button
+              onClick={() => setDropdownOpen((open) => !open)}
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-primary hover:bg-primary-soft transition-colors"
+              aria-label="Open cloud moods"
+              title="Open cloud moods"
+            >
+              <CloudMoodIcon size={18} />
+            </button>
             <button
               onClick={toggleDropdown}
               className="w-9 h-9 rounded-lg hover:bg-slate-100 flex items-center justify-center text-primary transition-colors"

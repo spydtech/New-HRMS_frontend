@@ -655,310 +655,670 @@
 
 
 
+// // src/admin/options/accountdetailes/ManageAddons.jsx
+// import React, { useEffect, useState } from "react";
+// import { FiPlusCircle, FiX } from "react-icons/fi";
+// import { BsCheckSquare } from "react-icons/bs";
+// import {
+//   FaClock,
+//   FaCalendarAlt,
+//   FaReceipt,
+//   FaUserTie,
+//   FaProjectDiagram,
+// } from "react-icons/fa";
+
+// const ADDONS = [
+//   {
+//     title: "Project & Time Sheet Management",
+//     Icon: FaProjectDiagram,
+//     features: [
+//       "Track employee working hours for each day.",
+//       "Company timesheets and timesheet approvals.",
+//       "Missing timesheets and month-wise time report of each employee.",
+//     ],
+//   },
+//   {
+//     title: "Time Clock Web & Mobile App",
+//     Icon: FaClock,
+//     features: [
+//       "Track clock-in / clock-out timings for each day.",
+//       "Manual timeclock and correction requests.",
+//       "Day-wise missing timeclock report for each employee.",
+//       "Timeclock approvals based on orgchart.",
+//     ],
+//   },
+//   {
+//     title: "Leave Management",
+//     Icon: FaCalendarAlt,
+//     features: [
+//       "Add and track employee leave requests.",
+//       "Manual leave request approvals based on orgchart.",
+//       "Configure leave policy for the employees.",
+//       "Month-wise leave reports and employee leave balance tracking.",
+//     ],
+//   },
+//   {
+//     title: "Expense Management",
+//     Icon: FaReceipt,
+//     features: [
+//       "Track and manage employee expenses.",
+//       "Set expense policy for the employees.",
+//       "Approvals and scheduled payments through payroll or manually.",
+//     ],
+//   },
+//   {
+//     title: "Consultant Management",
+//     Icon: FaUserTie,
+//     features: [
+//       "Consultant can be an individual or a company.",
+//       "Track and manage consultant hours and expenses.",
+//       "Consultant reports on hours worked and expenses.",
+//       "Payments can be done through payroll.",
+//     ],
+//   },
+// ];
+
+// const MODAL_CHECKLIST = [
+//   "Project & Time Sheet Management (₹5/emp/mo)",
+//   "Time Clock Web & Mobile App (₹5/emp/mo)",
+//   "Leave Management (₹5/emp/mo)",
+//   "Consultant Management (₹5/emp/mo)",
+// ];
+
+// const TO_BE_PAID = [
+//   ["Net new employees", "10"],
+//   ["Period from", "10"],
+//   ["Period to", "10"],
+//   ["Prorated for", "10"],
+//   ["Base price (0 × ₹15.00 prorated)", "₹15.00"],
+//   ["Addons (0 × ₹0.00 prorated)", "0 × ₹0.00"],
+//   ["IGST (@18%)", "0 × ₹0.00"],
+//   ["Redeem credits (available: ₹0.00)", "₹0.00"],
+// ];
+
+// const NEXT_BILL = [
+//   ["Next bill date", "10"],
+//   ["Subscription type", "Monthly"],
+//   ["Total employees", "10"],
+//   ["Total base price (10 × ₹15.00/mo)", "₹150.00"],
+//   ["Base price (₹15.00/emp/mo)", "10 × ₹15.00"],
+//   ["Total addons (₹0.00/emp/mo)", "0 × ₹0.00"],
+// ];
+
+// const T = {
+//   primary: "var(--primary, #E65F2B)",
+//   primarySoft: "var(--primary-soft, #fff3ec)",
+//   primaryRing: "var(--primary-ring, rgba(230,95,43,0.5))",
+//   gradient:
+//     "linear-gradient(135deg, var(--primary, #E65F2B), var(--primary-hover, #FFC252))",
+// };
+
+// const AddonCard = ({ title, Icon, features, onAdd }) => (
+//   <div className="group flex flex-col rounded-2xl bg-white p-5 ring-1 ring-slate-200/70 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-20px_rgba(0,0,0,0.18)]">
+//     <div className="flex items-start justify-between gap-3">
+//       <div className="flex items-center gap-3">
+//         <span
+//           className="flex h-10 w-10 items-center justify-center rounded-xl"
+//           style={{ backgroundColor: T.primarySoft, color: T.primary }}
+//         >
+//           <Icon className="text-base" aria-hidden="true" />
+//         </span>
+//         <h3 className="text-[15px] font-bold tracking-tight text-slate-900">
+//           {title}
+//         </h3>
+//       </div>
+//       <button
+//         type="button"
+//         onClick={onAdd}
+//         className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11.5px] font-semibold text-white transition-all hover:brightness-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ring)]"
+//         style={{ background: T.gradient }}
+//       >
+//         <FiPlusCircle className="text-sm" />
+//         Add
+//       </button>
+//     </div>
+//     <ul className="mt-4 space-y-2">
+//       {features.map((f, i) => (
+//         <li
+//           key={i}
+//           className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-slate-600"
+//         >
+//           <BsCheckSquare
+//             className="mt-[3px] shrink-0 text-[13px]"
+//             style={{ color: T.primary }}
+//             aria-hidden="true"
+//           />
+//           <span>{f}</span>
+//         </li>
+//       ))}
+//     </ul>
+//   </div>
+// );
+
+// const Row = ({ label, value, highlight }) => (
+//   <div className="flex items-center justify-between gap-4 border-b border-slate-100 py-2.5 text-[13px] last:border-0">
+//     <span className="text-slate-600">{label}</span>
+//     <span
+//       className={`font-semibold ${
+//         highlight ? "text-[var(--primary)]" : "text-slate-900"
+//       }`}
+//     >
+//       {value}
+//     </span>
+//   </div>
+// );
+
+// const ManageAddons = () => {
+//   const [isModalOpen, setIsModalOpen] = useState(false);
+//   const [billingCycle, setBillingCycle] = useState("Monthly");
+
+//   useEffect(() => {
+//     if (!isModalOpen) return;
+//     const onKey = (e) => e.key === "Escape" && setIsModalOpen(false);
+//     window.addEventListener("keydown", onKey);
+//     return () => window.removeEventListener("keydown", onKey);
+//   }, [isModalOpen]);
+
+//   return (
+//     <div className="space-y-4">
+//       <div>
+//         <h2 className="text-[15px] font-bold text-slate-900">Manage Addons</h2>
+//         <p className="text-xs text-slate-500">
+//           Extend your subscription with optional capabilities.
+//         </p>
+//       </div>
+
+//       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+//         {ADDONS.map((a) => (
+//           <AddonCard key={a.title} {...a} onAdd={() => setIsModalOpen(true)} />
+//         ))}
+//       </div>
+
+//       {isModalOpen && (
+//         <div
+//           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-md"
+//           role="dialog"
+//           aria-modal="true"
+//           aria-labelledby="addons-modal-title"
+//           onMouseDown={(e) =>
+//             e.target === e.currentTarget && setIsModalOpen(false)
+//           }
+//         >
+//           <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+//             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+//               <div>
+//                 <h3
+//                   id="addons-modal-title"
+//                   className="text-base font-bold text-slate-900"
+//                 >
+//                   Manage Addons
+//                 </h3>
+//                 <p className="text-xs text-slate-500">
+//                   Review pricing before you continue.
+//                 </p>
+//               </div>
+//               <button
+//                 type="button"
+//                 onClick={() => setIsModalOpen(false)}
+//                 aria-label="Close"
+//                 className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+//               >
+//                 <FiX size={16} />
+//               </button>
+//             </div>
+
+//             <div className="flex-1 overflow-y-auto px-5 py-4">
+//               <section>
+//                 <h4 className="mb-3 text-[13px] font-bold uppercase tracking-wider text-slate-500">
+//                   Add employees
+//                 </h4>
+//                 <ul className="space-y-2">
+//                   {MODAL_CHECKLIST.map((t) => (
+//                     <li
+//                       key={t}
+//                       className="flex items-center gap-2.5 text-[13px] text-slate-700"
+//                     >
+//                       <BsCheckSquare
+//                         className="shrink-0 text-[13px]"
+//                         style={{ color: T.primary }}
+//                       />
+//                       {t}
+//                     </li>
+//                   ))}
+//                 </ul>
+
+//                 <div className="mt-4">
+//                   <Row label="Total employees" value="10" />
+//                   <div className="flex items-center justify-between border-b border-slate-100 py-2.5 text-[13px]">
+//                     <span className="text-slate-600">Subscription type</span>
+//                     <div className="flex gap-1 rounded-full bg-slate-100 p-0.5">
+//                       {["Monthly", "Yearly"].map((c) => (
+//                         <button
+//                           key={c}
+//                           type="button"
+//                           onClick={() => setBillingCycle(c)}
+//                           className={`rounded-full px-3 py-1 text-[11.5px] font-semibold transition ${
+//                             billingCycle === c
+//                               ? "bg-white text-slate-900 shadow-sm"
+//                               : "text-slate-500 hover:text-slate-700"
+//                           }`}
+//                         >
+//                           {c}
+//                         </button>
+//                       ))}
+//                     </div>
+//                   </div>
+//                   <Row
+//                     label="Total addons (₹15.00/emp/mo)"
+//                     value="10 × ₹15.00"
+//                   />
+//                 </div>
+//               </section>
+
+//               <section className="mt-6">
+//                 <h4 className="mb-2 text-[13px] font-bold uppercase tracking-wider text-slate-500">
+//                   To be paid now
+//                 </h4>
+//                 {TO_BE_PAID.map(([l, v]) => (
+//                   <Row key={l} label={l} value={v} />
+//                 ))}
+//               </section>
+
+//               <section className="mt-6">
+//                 <h4 className="mb-2 text-[13px] font-bold uppercase tracking-wider text-slate-500">
+//                   Next bill
+//                 </h4>
+//                 {NEXT_BILL.map(([l, v]) => (
+//                   <Row
+//                     key={l}
+//                     label={l}
+//                     value={l === "Subscription type" ? billingCycle : v}
+//                     highlight={l === "Total base price (10 × ₹15.00/mo)"}
+//                   />
+//                 ))}
+//               </section>
+//             </div>
+
+//             <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
+//               <button
+//                 type="button"
+//                 onClick={() => setIsModalOpen(false)}
+//                 className="rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200"
+//               >
+//                 Cancel
+//               </button>
+//               <button
+//                 type="button"
+//                 onClick={() => setIsModalOpen(false)}
+//                 className="rounded-lg px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110"
+//                 style={{ background: T.gradient }}
+//               >
+//                 Go to payment
+//               </button>
+//             </div>
+//           </div>
+//         </div>
+//       )}
+//     </div>
+//   );
+// };
+
+// export default ManageAddons;
+
+
+
+
+
+
+
+
+
+// // src/admin/options/accountdetailes/ManageAddons.jsx
+// import React, { useEffect, useState } from "react";
+// import { FiX } from "react-icons/fi";
+// import { BsCheckSquare, BsSquare } from "react-icons/bs";
+// import { toast } from "react-toastify";
+// import { platformAPI, paymentsAPI } from "../../../services/api";
+
+// const AVAILABLE_SERVICES = [
+//   { code: "payroll", title: "Payroll Management", price: 499, description: "Run payroll, payslips, and settlements." },
+//   { code: "hiring", title: "Hiring & Recruitment", price: 299, description: "Job openings, applications, and interviews." },
+//   { code: "projects", title: "Project Management", price: 199, description: "Projects, tasks, and client portals." },
+//   { code: "attendance", title: "Time Clock & Shifts", price: 199, description: "Clock-in/out, shifts, and anomaly tracking." },
+//   { code: "social", title: "Social & Chat", price: 99, description: "Company posts, chat, and events." },
+// ];
+
+// const T = {
+//   primary: "var(--primary, #E65F2B)",
+//   primarySoft: "var(--primary-soft, #fff3ec)",
+//   gradient: "linear-gradient(135deg, var(--primary, #E65F2B), var(--primary-hover, #FFC252))",
+// };
+
+// const ManageAddons = () => {
+//   const [isModalOpen, setIsModalOpen] = useState(false);
+//   const [selectedServices, setSelectedServices] = useState([]);
+//   const [loading, setLoading] = useState(false);
+//   const [basePlanId, setBasePlanId] = useState(null);
+
+//   useEffect(() => {
+//     (async () => {
+//       try {
+//         const { data } = await platformAPI.getMySubscription();
+//         if (data?.data?.plan_id) {
+//           setBasePlanId(data.data.plan_id);
+//           setSelectedServices(data.data.selected_services || []);
+//         }
+//       } catch (err) {
+//         console.error("Failed to load subscription", err);
+//       }
+//     })();
+//   }, []);
+
+//   const toggleService = (code) => {
+//     setSelectedServices(prev => 
+//       prev.includes(code) ? prev.filter(c => c !== code) : [...prev, code]
+//     );
+//   };
+
+//   const handleCheckout = async () => {
+//     if (!basePlanId) return toast.error("No active base plan found. Please contact support.");
+//     setLoading(true);
+
+//     try {
+//       const { data } = await paymentsAPI.createOrder({
+//         plan_id: basePlanId,
+//         selected_services: selectedServices
+//       });
+
+//       const script = document.createElement("script");
+//       script.src = "https://checkout.razorpay.com/v1/checkout.js";
+//       script.onload = () => {
+//         const options = {
+//           key: data.key_id,
+//           amount: data.amount,
+//           currency: data.currency,
+//           name: "HRMS Subscription",
+//           description: "Add-on Services",
+//           order_id: data.order_id,
+//           handler: async (response) => {
+//             try {
+//               await paymentsAPI.verify({
+//                 razorpay_order_id: response.razorpay_order_id,
+//                 razorpay_payment_id: response.razorpay_payment_id,
+//                 razorpay_signature: response.razorpay_signature,
+//               });
+//               toast.success("Payment successful! Services activated.");
+//               setIsModalOpen(false);
+//               window.location.reload();
+//             } catch (err) {
+//               toast.error("Payment verification failed.");
+//             }
+//           },
+//           theme: { color: "#E65F2B" },
+//           modal: { ondismiss: () => setLoading(false) }
+//         };
+//         const rzp = new window.Razorpay(options);
+//         rzp.open();
+//       };
+//       document.body.appendChild(script);
+//     } catch (err) {
+//       toast.error("Failed to initiate payment");
+//       setLoading(false);
+//     }
+//   };
+
+//   const totalPrice = selectedServices.reduce((sum, code) => {
+//     const svc = AVAILABLE_SERVICES.find(s => s.code === code);
+//     return sum + (svc?.price || 0);
+//   }, 0);
+
+//   return (
+//     <div className="space-y-4">
+//       <div>
+//         <h2 className="text-[15px] font-bold text-slate-900">Manage Addons</h2>
+//         <p className="text-xs text-slate-500">Extend your subscription with optional capabilities.</p>
+//       </div>
+
+//       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+//         {AVAILABLE_SERVICES.map((svc) => (
+//           <div key={svc.code} className="rounded-2xl bg-white p-5 ring-1 ring-slate-200/70 hover:shadow-lg transition-all">
+//             <h3 className="text-[15px] font-bold text-slate-900">{svc.title}</h3>
+//             <p className="text-xs text-slate-500 mt-1">{svc.description}</p>
+//             <div className="mt-4 flex items-center justify-between">
+//               <span className="text-lg font-extrabold text-slate-900">₹{svc.price}<span className="text-xs font-medium text-slate-500">/mo</span></span>
+//               <button
+//                 onClick={() => { setSelectedServices([svc.code]); setIsModalOpen(true); }}
+//                 className="rounded-lg px-3 py-1.5 text-xs font-bold text-white"
+//                 style={{ background: T.gradient }}
+//               >
+//                 Add
+//               </button>
+//             </div>
+//           </div>
+//         ))}
+//       </div>
+
+//       {isModalOpen && (
+//         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-md">
+//           <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+//             <div className="flex items-center justify-between border-b p-5 bg-slate-50">
+//               <h3 className="text-lg font-bold text-slate-900">Select Services to Activate</h3>
+//               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700"><FiX size={20} /></button>
+//             </div>
+
+//             <div className="flex-1 overflow-y-auto p-5 space-y-3">
+//               {AVAILABLE_SERVICES.map((svc) => {
+//                 const isSelected = selectedServices.includes(svc.code);
+//                 return (
+//                   <div 
+//                     key={svc.code} 
+//                     onClick={() => toggleService(svc.code)}
+//                     className={`flex items-center justify-between p-4 border rounded-xl cursor-pointer transition-colors ${isSelected ? 'border-primary bg-primary/5' : 'hover:bg-slate-50 border-slate-200'}`}
+//                   >
+//                     <div className="flex items-center gap-3">
+//                       {isSelected ? <BsCheckSquare className="text-primary text-xl" /> : <BsSquare className="text-slate-400 text-xl" />}
+//                       <div>
+//                         <p className="font-semibold text-slate-800">{svc.title}</p>
+//                         <p className="text-xs text-slate-500">{svc.description}</p>
+//                       </div>
+//                     </div>
+//                     <span className="font-bold text-slate-700">₹{svc.price}/mo</span>
+//                   </div>
+//                 );
+//               })}
+//             </div>
+
+//             <div className="border-t p-5 bg-slate-50 flex items-center justify-between">
+//               <div>
+//                 <p className="text-xs font-semibold uppercase text-slate-500">Total Monthly</p>
+//                 <p className="text-2xl font-extrabold text-slate-900">₹{totalPrice}</p>
+//               </div>
+//               <button 
+//                 onClick={handleCheckout} 
+//                 disabled={loading || selectedServices.length === 0}
+//                 className="px-6 py-3 bg-primary text-white font-bold rounded-xl disabled:opacity-50 transition-transform active:scale-95"
+//                 style={{ background: T.gradient }}
+//               >
+//                 {loading ? "Processing..." : "Proceed to Payment"}
+//               </button>
+//             </div>
+//           </div>
+//         </div>
+//       )}
+//     </div>
+//   );
+// };
+
+// export default ManageAddons;
+
+
+
+
+
+
+
+
 // src/admin/options/accountdetailes/ManageAddons.jsx
-import React, { useEffect, useState } from "react";
-import { FiPlusCircle, FiX } from "react-icons/fi";
-import { BsCheckSquare } from "react-icons/bs";
-import {
-  FaClock,
-  FaCalendarAlt,
-  FaReceipt,
-  FaUserTie,
-  FaProjectDiagram,
-} from "react-icons/fa";
+import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+import { platformAPI } from "../../../services/api";
 
-const ADDONS = [
-  {
-    title: "Project & Time Sheet Management",
-    Icon: FaProjectDiagram,
-    features: [
-      "Track employee working hours for each day.",
-      "Company timesheets and timesheet approvals.",
-      "Missing timesheets and month-wise time report of each employee.",
-    ],
-  },
-  {
-    title: "Time Clock Web & Mobile App",
-    Icon: FaClock,
-    features: [
-      "Track clock-in / clock-out timings for each day.",
-      "Manual timeclock and correction requests.",
-      "Day-wise missing timeclock report for each employee.",
-      "Timeclock approvals based on orgchart.",
-    ],
-  },
-  {
-    title: "Leave Management",
-    Icon: FaCalendarAlt,
-    features: [
-      "Add and track employee leave requests.",
-      "Manual leave request approvals based on orgchart.",
-      "Configure leave policy for the employees.",
-      "Month-wise leave reports and employee leave balance tracking.",
-    ],
-  },
-  {
-    title: "Expense Management",
-    Icon: FaReceipt,
-    features: [
-      "Track and manage employee expenses.",
-      "Set expense policy for the employees.",
-      "Approvals and scheduled payments through payroll or manually.",
-    ],
-  },
-  {
-    title: "Consultant Management",
-    Icon: FaUserTie,
-    features: [
-      "Consultant can be an individual or a company.",
-      "Track and manage consultant hours and expenses.",
-      "Consultant reports on hours worked and expenses.",
-      "Payments can be done through payroll.",
-    ],
-  },
+const AVAILABLE_SERVICES = [
+  { code: "payroll",    title: "Payroll Management",   price: 499, description: "Run payroll, payslips, and settlements." },
+  { code: "hiring",     title: "Hiring & Recruitment", price: 299, description: "Job openings, applications, and interviews." },
+  { code: "projects",   title: "Project Management",   price: 199, description: "Projects, tasks, and client portals." },
+  { code: "attendance", title: "Time Clock & Shifts",  price: 199, description: "Clock-in/out, shifts, and anomaly tracking." },
+  { code: "social",     title: "Social & Chat",        price:  99, description: "Company posts, chat, and events." },
 ];
-
-const MODAL_CHECKLIST = [
-  "Project & Time Sheet Management (₹5/emp/mo)",
-  "Time Clock Web & Mobile App (₹5/emp/mo)",
-  "Leave Management (₹5/emp/mo)",
-  "Consultant Management (₹5/emp/mo)",
-];
-
-const TO_BE_PAID = [
-  ["Net new employees", "10"],
-  ["Period from", "10"],
-  ["Period to", "10"],
-  ["Prorated for", "10"],
-  ["Base price (0 × ₹15.00 prorated)", "₹15.00"],
-  ["Addons (0 × ₹0.00 prorated)", "0 × ₹0.00"],
-  ["IGST (@18%)", "0 × ₹0.00"],
-  ["Redeem credits (available: ₹0.00)", "₹0.00"],
-];
-
-const NEXT_BILL = [
-  ["Next bill date", "10"],
-  ["Subscription type", "Monthly"],
-  ["Total employees", "10"],
-  ["Total base price (10 × ₹15.00/mo)", "₹150.00"],
-  ["Base price (₹15.00/emp/mo)", "10 × ₹15.00"],
-  ["Total addons (₹0.00/emp/mo)", "0 × ₹0.00"],
-];
-
-const T = {
-  primary: "var(--primary, #E65F2B)",
-  primarySoft: "var(--primary-soft, #fff3ec)",
-  primaryRing: "var(--primary-ring, rgba(230,95,43,0.5))",
-  gradient:
-    "linear-gradient(135deg, var(--primary, #E65F2B), var(--primary-hover, #FFC252))",
-};
-
-const AddonCard = ({ title, Icon, features, onAdd }) => (
-  <div className="group flex flex-col rounded-2xl bg-white p-5 ring-1 ring-slate-200/70 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-20px_rgba(0,0,0,0.18)]">
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex items-center gap-3">
-        <span
-          className="flex h-10 w-10 items-center justify-center rounded-xl"
-          style={{ backgroundColor: T.primarySoft, color: T.primary }}
-        >
-          <Icon className="text-base" aria-hidden="true" />
-        </span>
-        <h3 className="text-[15px] font-bold tracking-tight text-slate-900">
-          {title}
-        </h3>
-      </div>
-      <button
-        type="button"
-        onClick={onAdd}
-        className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11.5px] font-semibold text-white transition-all hover:brightness-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ring)]"
-        style={{ background: T.gradient }}
-      >
-        <FiPlusCircle className="text-sm" />
-        Add
-      </button>
-    </div>
-    <ul className="mt-4 space-y-2">
-      {features.map((f, i) => (
-        <li
-          key={i}
-          className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-slate-600"
-        >
-          <BsCheckSquare
-            className="mt-[3px] shrink-0 text-[13px]"
-            style={{ color: T.primary }}
-            aria-hidden="true"
-          />
-          <span>{f}</span>
-        </li>
-      ))}
-    </ul>
-  </div>
-);
-
-const Row = ({ label, value, highlight }) => (
-  <div className="flex items-center justify-between gap-4 border-b border-slate-100 py-2.5 text-[13px] last:border-0">
-    <span className="text-slate-600">{label}</span>
-    <span
-      className={`font-semibold ${
-        highlight ? "text-[var(--primary)]" : "text-slate-900"
-      }`}
-    >
-      {value}
-    </span>
-  </div>
-);
 
 const ManageAddons = () => {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [billingCycle, setBillingCycle] = useState("Monthly");
+  const [activeServices, setActiveServices] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [requestingCode, setRequestingCode] = useState("");
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
-    if (!isModalOpen) return;
-    const onKey = (e) => e.key === "Escape" && setIsModalOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isModalOpen]);
+    let cancelled = false;
+    const loadModuleAccess = async () => {
+      const [subscriptionResult, requestsResult] = await Promise.allSettled([
+        platformAPI.getMySubscription(),
+        platformAPI.getMyModuleAccess(),
+      ]);
+
+      if (cancelled) return;
+
+      if (subscriptionResult.status === "fulfilled") {
+        setActiveServices(subscriptionResult.value.data?.data?.selected_services || ["core_hr"]);
+      } else {
+        console.error("Failed to load company modules", subscriptionResult.reason);
+        setLoadError("Could not load your current module access.");
+        toast.error("Could not load your current module access.");
+      }
+
+      if (requestsResult.status === "fulfilled") {
+        setRequests(requestsResult.value.data?.data || []);
+      } else {
+        console.error("Failed to load module requests", requestsResult.reason);
+        setLoadError("Could not load module requests.");
+        toast.error("Could not load module requests.");
+      }
+
+      setLoading(false);
+    };
+
+    loadModuleAccess();
+    return () => { cancelled = true; };
+  }, []);
+
+  const handleRequest = async (serviceCode) => {
+    setRequestingCode(serviceCode);
+    try {
+      const response = await platformAPI.requestModuleAccess({ service_code: serviceCode });
+      const request = response.data?.data;
+      if (!request) throw new Error("The server did not return the module request.");
+      setRequests((current) => [
+        request,
+        ...current.filter((item) => item.service_code !== serviceCode),
+      ]);
+      toast.success("Module request sent to the Super Admin for approval.");
+    } catch (error) {
+      console.error("Module access request failed", error);
+      toast.error(
+        error.response?.data?.detail ||
+        error.message ||
+        "Could not submit the module request."
+      );
+    } finally {
+      setRequestingCode("");
+    }
+  };
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-[15px] font-bold text-slate-900">Manage Addons</h2>
         <p className="text-xs text-slate-500">
-          Extend your subscription with optional capabilities.
+          Request additional HRMS modules. A Super Admin must approve access.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {ADDONS.map((a) => (
-          <AddonCard key={a.title} {...a} onAdd={() => setIsModalOpen(true)} />
-        ))}
+      <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">
+        Approved modules are enabled for your company and included in subscription billing.
       </div>
 
-      {isModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-md"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="addons-modal-title"
-          onMouseDown={(e) =>
-            e.target === e.currentTarget && setIsModalOpen(false)
-          }
-        >
-          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <div>
-                <h3
-                  id="addons-modal-title"
-                  className="text-base font-bold text-slate-900"
-                >
-                  Manage Addons
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Review pricing before you continue.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                aria-label="Close"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-              >
-                <FiX size={16} />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto px-5 py-4">
-              <section>
-                <h4 className="mb-3 text-[13px] font-bold uppercase tracking-wider text-slate-500">
-                  Add employees
-                </h4>
-                <ul className="space-y-2">
-                  {MODAL_CHECKLIST.map((t) => (
-                    <li
-                      key={t}
-                      className="flex items-center gap-2.5 text-[13px] text-slate-700"
-                    >
-                      <BsCheckSquare
-                        className="shrink-0 text-[13px]"
-                        style={{ color: T.primary }}
-                      />
-                      {t}
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="mt-4">
-                  <Row label="Total employees" value="10" />
-                  <div className="flex items-center justify-between border-b border-slate-100 py-2.5 text-[13px]">
-                    <span className="text-slate-600">Subscription type</span>
-                    <div className="flex gap-1 rounded-full bg-slate-100 p-0.5">
-                      {["Monthly", "Yearly"].map((c) => (
-                        <button
-                          key={c}
-                          type="button"
-                          onClick={() => setBillingCycle(c)}
-                          className={`rounded-full px-3 py-1 text-[11.5px] font-semibold transition ${
-                            billingCycle === c
-                              ? "bg-white text-slate-900 shadow-sm"
-                              : "text-slate-500 hover:text-slate-700"
-                          }`}
-                        >
-                          {c}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <Row
-                    label="Total addons (₹15.00/emp/mo)"
-                    value="10 × ₹15.00"
-                  />
-                </div>
-              </section>
-
-              <section className="mt-6">
-                <h4 className="mb-2 text-[13px] font-bold uppercase tracking-wider text-slate-500">
-                  To be paid now
-                </h4>
-                {TO_BE_PAID.map(([l, v]) => (
-                  <Row key={l} label={l} value={v} />
-                ))}
-              </section>
-
-              <section className="mt-6">
-                <h4 className="mb-2 text-[13px] font-bold uppercase tracking-wider text-slate-500">
-                  Next bill
-                </h4>
-                {NEXT_BILL.map(([l, v]) => (
-                  <Row
-                    key={l}
-                    label={l}
-                    value={l === "Subscription type" ? billingCycle : v}
-                    highlight={l === "Total base price (10 × ₹15.00/mo)"}
-                  />
-                ))}
-              </section>
-            </div>
-
-            <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="rounded-lg px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110"
-                style={{ background: T.gradient }}
-              >
-                Go to payment
-              </button>
-            </div>
-          </div>
-        </div>
+      {loadError && (
+        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+          {loadError}
+        </p>
       )}
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {AVAILABLE_SERVICES.map((svc) => {
+          const active = activeServices.includes(svc.code);
+          const access = requests.find((request) => request.service_code === svc.code);
+          const pending = access?.status === "pending";
+          const status = active
+            ? "Active"
+            : pending
+              ? "Awaiting approval"
+              : access?.status === "rejected"
+                ? "Rejected"
+                : access?.status === "suspended"
+                  ? "Suspended"
+                  : access?.status === "approved"
+                    ? "Approved"
+                    : "Not requested";
+
+          return (
+            <article key={svc.code} className="rounded-2xl bg-white p-5 ring-1 ring-slate-200/70">
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="text-[15px] font-bold text-slate-900">{svc.title}</h3>
+                <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                  active ? "bg-emerald-100 text-emerald-800"
+                    : pending ? "bg-amber-100 text-amber-800"
+                      : access?.status === "rejected" || access?.status === "suspended"
+                        ? "bg-slate-100 text-slate-700"
+                        : "bg-blue-50 text-blue-700"
+                }`}>
+                  {status}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-slate-500">{svc.description}</p>
+              <div className="mt-4 flex items-center justify-between gap-3">
+                <span className="text-lg font-extrabold text-slate-900">
+                  ₹{svc.price}<span className="text-xs font-medium text-slate-500">/mo</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleRequest(svc.code)}
+                  disabled={loading || Boolean(requestingCode) || active || pending}
+                  className="rounded-lg px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  style={{ background: "var(--primary, #E65F2B)" }}
+                >
+                  {requestingCode === svc.code
+                    ? "Sending…"
+                    : active
+                      ? "Enabled"
+                      : pending
+                        ? "Pending"
+                        : access?.status === "rejected" || access?.status === "suspended"
+                          ? "Request again"
+                          : "Request access"}
+                </button>
+              </div>
+              {access?.review_note && (
+                <p className="mt-3 border-t pt-2 text-xs text-slate-500">
+                  Admin note: {access.review_note}
+                </p>
+              )}
+            </article>
+          );
+        })}
+        {loading && (
+          <p className="text-sm text-slate-500" role="status">Loading module access…</p>
+        )}
+      </div>
     </div>
   );
 };

@@ -564,6 +564,251 @@
 
 
 
+// import { authAPI } from "./api";
+
+// const extractError = (error, fallback = "Request failed. Please try again.") => {
+//   if (typeof error === "string") return error;
+
+//   const detail = error?.response?.data?.detail;
+
+//   if (Array.isArray(detail)) {
+//     return detail
+//       .map((e) => {
+//         const field = (e.loc || []).filter((x) => x !== "body").join(".");
+//         return field ? `${field}: ${e.msg}` : e.msg;
+//       })
+//       .join(" | ");
+//   }
+
+//   if (typeof detail === "string") return detail;
+
+//   return (
+//     error?.response?.data?.message ||
+//     error?.response?.data?.error ||
+//     error?.message ||
+//     fallback
+//   );
+// };
+
+// class AuthService {
+//   static async login(email, password) {
+//     try {
+//       const response = await authAPI.login({ email, password });
+//       let responseData = response.data;
+//       if (responseData.data) responseData = responseData.data;
+
+//       const user = responseData.user || responseData;
+//       const token =
+//         responseData.token || responseData.access_token || responseData.accessToken;
+
+//       if (!user || !token) throw new Error("Invalid response from server");
+
+//       localStorage.setItem("token", token);
+//       localStorage.setItem("user", JSON.stringify(user));
+//       localStorage.setItem("lastLogin", new Date().toISOString());
+
+//       return { success: true, user, token };
+//     } catch (error) {
+//       this.clearAuthData();
+//       return { success: false, message: extractError(error, "Login failed.") };
+//     }
+//   }
+
+//   static async register(userData) {
+//     try {
+//       const response = await authAPI.register(userData);
+//       return {
+//         success: true,
+//         data: response.data.data,
+//         message: response.data.message,
+//       };
+//     } catch (error) {
+//       return {
+//         success: false,
+//         message: extractError(error, "Registration failed."),
+//       };
+//     }
+//   }
+
+//   static async getProfile() {
+//     try {
+//       const token = localStorage.getItem("token");
+//       if (!token) return { success: false, message: "No authentication token found" };
+
+//       const response = await authAPI.getProfile();
+
+//       let userData = null;
+//       if (response.data?.data?.user) userData = response.data.data.user;
+//       else if (response.data?.user) userData = response.data.user;
+//       else if (response.data?.data) userData = response.data.data;
+//       else userData = response.data;
+
+//       if (userData) {
+//         localStorage.setItem("user", JSON.stringify(userData));
+//         return { success: true, user: userData };
+//       }
+//       return { success: false, message: "No user data found" };
+//     } catch (error) {
+//       if (error.response?.status === 401) this.clearAuthData();
+//       return { success: false, message: extractError(error, "Failed to fetch profile.") };
+//     }
+//   }
+
+//   static async getAllUsers() {
+//     try {
+//       const response = await authAPI.getAllUsers();
+//       let users = [];
+//       if (Array.isArray(response.data?.data)) users = response.data.data;
+//       else if (Array.isArray(response.data?.data?.users)) users = response.data.data.users;
+//       else if (Array.isArray(response.data?.users)) users = response.data.users;
+//       else if (Array.isArray(response.data)) users = response.data;
+//       return { success: true, users };
+//     } catch (error) {
+//       return { success: false, message: extractError(error, "Failed to fetch users.") };
+//     }
+//   }
+
+//   static async updateProfile(userData) {
+//     try {
+//       const response = await authAPI.updateProfile(userData);
+//       const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+//       const updated = { ...currentUser, ...(response.data?.data || {}) };
+//       localStorage.setItem("user", JSON.stringify(updated));
+//       return { success: true, user: updated, message: response.data?.message };
+//     } catch (error) {
+//       return { success: false, message: extractError(error, "Failed to update profile.") };
+//     }
+//   }
+
+//   static async changePassword(currentPassword, newPassword) {
+//     try {
+//       const response = await authAPI.changePassword({
+//         currentPassword,
+//         newPassword,
+//         confirmNewPassword: newPassword,
+//       });
+//       return { success: true, message: response.data?.message };
+//     } catch (error) {
+//       return { success: false, message: extractError(error, "Failed to change password.") };
+//     }
+//   }
+
+//   static async forgotPassword(email) {
+//     try {
+//       const response = await authAPI.forgotPassword(email);
+//       return { success: true, message: response.data?.message };
+//     } catch (error) {
+//       return { success: false, message: extractError(error, "Failed to process request.") };
+//     }
+//   }
+
+//   static async resetPassword(token, newPassword) {
+//     try {
+//       const response = await authAPI.resetPassword({ token, newPassword });
+//       return { success: true, message: response.data?.message };
+//     } catch (error) {
+//       return { success: false, message: extractError(error, "Failed to reset password.") };
+//     }
+//   }
+
+//   // static async logout() {
+//   //   try {
+//   //     if (localStorage.getItem("token")) await authAPI.logout();
+//   //   } catch (error) {
+//   //     console.error("Logout error:", error);
+//   //   } finally {
+//   //     this.clearAuthData();
+//   //   }
+//   // }
+
+//   // static clearAuthData() {
+//   //   localStorage.removeItem("token");
+//   //   localStorage.removeItem("user");
+//   //   localStorage.removeItem("lastLogin");
+//   // }
+
+//    static async logout() {
+//     try {
+//       // Use any of the tokens the app may have stored
+//       const hasToken =
+//         localStorage.getItem("token") ||
+//         localStorage.getItem("employeeJwt") ||
+//         localStorage.getItem("hrJwt") ||
+//         localStorage.getItem("hrjwt");
+//       if (hasToken) await authAPI.logout();
+//     } catch (error) {
+//       console.error("Logout error:", error);
+//     } finally {
+//       this.clearAuthData();
+//     }
+//   }
+
+//   // ← RESTORED: this is the method logout() calls in its finally block
+//   static clearAuthData() {
+//     // Tokens used across the app
+//     localStorage.removeItem("token");
+//     localStorage.removeItem("employeeJwt");
+//     localStorage.removeItem("hrJwt");
+//     localStorage.removeItem("hrjwt");
+//     localStorage.removeItem("jwt");
+//     // Cached user / profile data
+//     localStorage.removeItem("user");
+//     localStorage.removeItem("profile");
+//     localStorage.removeItem("employee");
+//     localStorage.removeItem("lastLogin");
+//   }
+
+//   static isAuthenticated() {
+//     return !!(localStorage.getItem("token") && localStorage.getItem("user"));
+//   }
+
+//   static getCurrentUser() {
+//     const userStr = localStorage.getItem("user");
+//     if (!userStr) return null;
+//     try {
+//       return JSON.parse(userStr);
+//     } catch {
+//       return null;
+//     }
+//   }
+
+//   static getUserRole() {
+//     const user = this.getCurrentUser();
+//     return user?.role || user?.user_role || user?.userRole || null;
+//   }
+
+//   static hasRole(role) {
+//     return this.getUserRole() === role;
+//   }
+
+//   static hasAnyRole(roles) {
+//     return roles.includes(this.getUserRole());
+//   }
+
+//   static getAuthHeaders() {
+//     return {
+//       Authorization: `Bearer ${localStorage.getItem("token")}`,
+//       "Content-Type": "application/json",
+//     };
+//   }
+// }
+
+// export default AuthService;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import { authAPI } from "./api";
 
 const extractError = (error, fallback = "Request failed. Please try again.") => {
@@ -588,6 +833,18 @@ const extractError = (error, fallback = "Request failed. Please try again.") => 
     error?.message ||
     fallback
   );
+};
+
+// Backend UserRole enum validates by VALUE (UPPER_SNAKE).
+// Register.jsx uses member names (lowercase). This map bridges them.
+const ROLE_VALUES = {
+  super_admin: "SUPER_ADMIN",
+  company_admin: "COMPANY_ADMIN",
+  admin: "ADMIN",
+  hr: "HR",
+  hr_admin: "HR_ADMIN",
+  manager: "MANAGER",
+  employee: "EMPLOYEE",
 };
 
 class AuthService {
@@ -616,7 +873,16 @@ class AuthService {
 
   static async register(userData) {
     try {
-      const response = await authAPI.register(userData);
+      // Normalize role: accept member name ("employee") OR enum value ("EMPLOYEE").
+      // Backend expects the value.
+      const payload = {
+        ...userData,
+        name: (userData.name || "").trim(),
+        email: (userData.email || "").trim().toLowerCase(),
+        role: ROLE_VALUES[userData.role] || userData.role,
+      };
+
+      const response = await authAPI.register(payload);
       return {
         success: true,
         data: response.data.data,
@@ -711,25 +977,8 @@ class AuthService {
     }
   }
 
-  // static async logout() {
-  //   try {
-  //     if (localStorage.getItem("token")) await authAPI.logout();
-  //   } catch (error) {
-  //     console.error("Logout error:", error);
-  //   } finally {
-  //     this.clearAuthData();
-  //   }
-  // }
-
-  // static clearAuthData() {
-  //   localStorage.removeItem("token");
-  //   localStorage.removeItem("user");
-  //   localStorage.removeItem("lastLogin");
-  // }
-
-   static async logout() {
+  static async logout() {
     try {
-      // Use any of the tokens the app may have stored
       const hasToken =
         localStorage.getItem("token") ||
         localStorage.getItem("employeeJwt") ||
@@ -743,15 +992,12 @@ class AuthService {
     }
   }
 
-  // ← RESTORED: this is the method logout() calls in its finally block
   static clearAuthData() {
-    // Tokens used across the app
     localStorage.removeItem("token");
     localStorage.removeItem("employeeJwt");
     localStorage.removeItem("hrJwt");
     localStorage.removeItem("hrjwt");
     localStorage.removeItem("jwt");
-    // Cached user / profile data
     localStorage.removeItem("user");
     localStorage.removeItem("profile");
     localStorage.removeItem("employee");

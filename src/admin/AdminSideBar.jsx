@@ -1369,6 +1369,389 @@
 
 
 
+// // src/admin/AdminSideBar.jsx
+// import React, { useState, useEffect } from "react";
+// import { useSelector } from "react-redux";
+// import { IoMdMenu } from "react-icons/io";
+// import profileFallback from "../adminAssets/profile/boy.png";
+// import AdminNavBar from "./AdminNavBar";
+// import { IoInformationCircle, IoSettings } from "react-icons/io5";
+// import { MdManageAccounts } from "react-icons/md";
+// import {
+//   FaInbox,
+//   FaUserCircle,
+//   FaTicketAlt,
+//   FaComments,
+// } from "react-icons/fa";
+// import { FaPeopleGroup } from "react-icons/fa6";
+// import CompanySettingsNavigation from "./options/company_settings/CompanySettingsNavigation";
+// import CompanyInformation from "./options/company_info/CompanyInformation";
+// import User from "./options/users/User";
+// import Roles from "./options/roles/Roles";
+// import AccountDetails from "./options/accountdetailes/AccountDetails";
+// import Support from "./options/support/Support";
+// import TicketManagement from "./options/tickets/Tickets";
+// import Chat from "./options/chat/Chat";
+// import { authAPI } from "../services/api";
+
+// const OPTIONS = [
+//   { title: "Company Information", icon: <IoInformationCircle /> },
+//   { title: "Account Details", icon: <MdManageAccounts /> },
+//   { title: "Company Settings", icon: <IoSettings /> },
+//   { title: "Roles", icon: <FaPeopleGroup /> },
+//   { title: "User", icon: <FaUserCircle /> },
+//   { title: "Ticket Management", icon: <FaTicketAlt /> },
+//   { title: "Chat", icon: <FaComments /> },
+//   { title: "Support", icon: <FaInbox /> },
+// ];
+
+// const VALID_TABS = new Set(OPTIONS.map((o) => o.title));
+
+// const resolveInitialTab = () => {
+//   try {
+//     const saved = localStorage.getItem("ADMIN_ACTIVE_TAB");
+//     if (saved && VALID_TABS.has(saved)) return saved;
+//   } catch {
+//     /* ignore */
+//   }
+//   return "Company Information";
+// };
+
+// const readLocalUser = () => {
+//   try {
+//     return JSON.parse(localStorage.getItem("user") || "{}") || {};
+//   } catch {
+//     return {};
+//   }
+// };
+
+// const displayName = (u) => {
+//   if (!u) return "Admin";
+//   const fromParts = `${u.firstName || ""} ${u.lastName || ""}`.trim();
+//   return fromParts || u.name || u.email || "Admin";
+// };
+
+// const displayCode = (u) => u?.employeeId || u?.employee_id || "—";
+
+// const displayRole = (u) => {
+//   if (!u) return "Admin";
+//   if (u.designation) return u.designation;
+//   const r = u.role;
+//   if (!r) return "Admin";
+//   const s = String(r).replace(/_/g, " ");
+//   return s.charAt(0).toUpperCase() + s.slice(1);
+// };
+
+// const avatarOf = (u) => u?.profileImage || u?.profile_image || profileFallback;
+
+// const AdminSideBar = () => {
+//   const reduxUser = useSelector((state) => state?.auth?.user) || {};
+
+//   const [activeTab, setActiveTab] = useState(resolveInitialTab);
+//   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+//   const [user, setUser] = useState(() =>
+//     reduxUser?.id ? reduxUser : readLocalUser()
+//   );
+//   const [profileImage, setProfileImage] = useState(() => avatarOf(user));
+//   const [openDropdown, setOpenDropdown] = useState(
+//     () => localStorage.getItem("ADMIN_OPEN_DROPDOWN") || ""
+//   );
+//   const [tooltip, setTooltip] = useState({
+//     show: false,
+//     title: "",
+//     position: { x: 0, y: 0 },
+//   });
+
+//   useEffect(() => {
+//     if (reduxUser?.id) {
+//       setUser(reduxUser);
+//       setProfileImage(avatarOf(reduxUser));
+//     }
+//   }, [reduxUser]);
+
+//   useEffect(() => {
+//     let cancelled = false;
+//     (async () => {
+//       try {
+//         const res = await authAPI.getProfile();
+//         const payload = res?.data?.data ?? res?.data ?? null;
+//         if (!cancelled && payload && typeof payload === "object") {
+//           setUser(payload);
+//           setProfileImage(avatarOf(payload));
+//           try {
+//             localStorage.setItem("user", JSON.stringify(payload));
+//           } catch {
+//             /* ignore quota errors */
+//           }
+//         }
+//       } catch (err) {
+//         console.debug(
+//           "[AdminSideBar] profile refresh failed:",
+//           err?.message
+//         );
+//       }
+//     })();
+//     return () => {
+//       cancelled = true;
+//     };
+//   }, []);
+
+//   useEffect(() => {
+//     localStorage.setItem("ADMIN_ACTIVE_TAB", activeTab);
+//   }, [activeTab]);
+
+//   useEffect(() => {
+//     const handleResize = () => {
+//       if (window.innerWidth < 768) setIsSidebarCollapsed(true);
+//     };
+//     handleResize();
+//     window.addEventListener("resize", handleResize);
+//     return () => window.removeEventListener("resize", handleResize);
+//   }, []);
+
+//   const handleIconClick = (iconTitle) => {
+//     if (VALID_TABS.has(iconTitle)) setActiveTab(iconTitle);
+//   };
+
+//   const handleMouseOver = (event, title) => {
+//     if (isSidebarCollapsed) {
+//       const rect = event.currentTarget.getBoundingClientRect();
+//       setTooltip({
+//         show: true,
+//         title,
+//         position: { x: rect.right + 10, y: rect.top },
+//       });
+//     }
+//   };
+
+//   const handleSubOptionMouseOver = (event, subOptionTitle) => {
+//     event.stopPropagation();
+//     handleMouseOver(event, subOptionTitle);
+//   };
+
+//   const handleMouseOut = () => {
+//     setTooltip({ show: false, title: "", position: { x: 0, y: 0 } });
+//   };
+
+//   const handleImageUpload = (event) => {
+//     const file = event.target.files[0];
+//     if (!file) return;
+//     const reader = new FileReader();
+//     reader.onload = (e) => setProfileImage(e.target.result);
+//     reader.readAsDataURL(file);
+//   };
+
+//   const triggerFileInput = () => {
+//     document.getElementById("fileInput")?.click();
+//   };
+
+//   const handleOptionClick = (option) => {
+//     if (option.subOptions) {
+//       const newDropdownState =
+//         openDropdown === option.title ? "" : option.title;
+//       setOpenDropdown(newDropdownState);
+//       localStorage.setItem("ADMIN_OPEN_DROPDOWN", newDropdownState);
+//     } else {
+//       setActiveTab(option.title);
+//       setOpenDropdown("");
+//       localStorage.removeItem("ADMIN_OPEN_DROPDOWN");
+//     }
+//   };
+
+//   const handleSubOptionClick = (event, subOption) => {
+//     event.stopPropagation();
+//     setActiveTab(subOption.name);
+//   };
+
+//   const toggleSidebar = () => {
+//     if (window.innerWidth >= 768) {
+//       setIsSidebarCollapsed(!isSidebarCollapsed);
+//     }
+//   };
+
+//   return (
+//     <div className="relative min-h-screen">
+//       {/* Fixed themed page background */}
+//       <div
+//         className="fixed inset-0 pointer-events-none -z-10"
+//         style={{
+//           background: `
+//             radial-gradient(ellipse 1400px 800px at 8% -20%, rgba(var(--primary-rgb), 0.20), transparent 65%),
+//             radial-gradient(ellipse 1200px 700px at 92% -15%, rgba(var(--primary-hover-rgb, var(--primary-rgb)), 0.14), transparent 65%),
+//             #f8fafc
+//           `,
+//         }}
+//         aria-hidden
+//       />
+
+//       <AdminNavBar onIconClick={handleIconClick} options={OPTIONS} />
+
+//       {/* Sidebar */}
+//       <div
+//         style={{
+//           background:
+//             "var(--gradient-vertical, linear-gradient(to bottom, var(--sidebar-from), var(--sidebar-to)))",
+//         }}
+//         className={`flex flex-col h-screen fixed transition-all duration-300 ${
+//           isSidebarCollapsed ? "w-16" : "w-[240px]"
+//         } pb-6 z-30 top-0 overflow-x-hidden overflow-y-auto scrollbar-thin scrollbar-thumb-transparent scrollbar-track-transparent shadow-2xl shadow-black/20`}
+//       >
+//         <div className="flex flex-col pr-2 text-white">
+//           <div className="flex justify-between items-center pt-8 pb-4 pl-4">
+//             <button
+//               onClick={toggleSidebar}
+//               className="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-white/15 transition-colors"
+//               title="Toggle Sidebar"
+//             >
+//               <IoMdMenu className="text-white" size={22} />
+//             </button>
+//             {!isSidebarCollapsed && (
+//               <span className="text-[11px] font-bold tracking-widest uppercase text-white/60 mr-3">
+//                 Admin
+//               </span>
+//             )}
+//           </div>
+
+//           {!isSidebarCollapsed ? (
+//             <div className="mx-3 mb-4 p-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
+//               <div className="flex items-start gap-2.5">
+//                 <div className="relative flex-shrink-0">
+//                   <img
+//                     src={profileImage}
+//                     className="rounded-full w-11 h-11 cursor-pointer border-2 border-white/40 shadow-sm object-cover"
+//                     alt="Profile"
+//                     onClick={triggerFileInput}
+//                     onError={(e) => {
+//                       e.currentTarget.onerror = null;
+//                       e.currentTarget.src = profileFallback;
+//                     }}
+//                   />
+//                   <input
+//                     id="fileInput"
+//                     type="file"
+//                     accept="image/*"
+//                     className="hidden"
+//                     onChange={handleImageUpload}
+//                   />
+//                   <div className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-400 rounded-full border-2 border-[var(--sidebar-to)]" />
+//                 </div>
+//                 <div className="flex-1 min-w-0">
+//                   <p className="text-[13px] font-bold text-white truncate leading-tight">
+//                     {displayName(user)}
+//                   </p>
+//                   <p className="text-[11px] text-white/75 truncate mt-0.5">
+//                     ID: {displayCode(user)}
+//                   </p>
+//                   <p className="text-[10px] text-white/60 truncate mt-0.5">
+//                     {displayRole(user)}
+//                   </p>
+//                 </div>
+//               </div>
+//             </div>
+//           ) : (
+//             <div className="mx-auto mb-4">
+//               <div className="relative">
+//                 <img
+//                   src={profileImage}
+//                   className="rounded-full w-9 h-9 cursor-pointer border-2 border-white/40 shadow-sm object-cover"
+//                   alt="Profile"
+//                   onClick={triggerFileInput}
+//                   onError={(e) => {
+//                     e.currentTarget.onerror = null;
+//                     e.currentTarget.src = profileFallback;
+//                   }}
+//                 />
+//                 <input
+//                   id="fileInput"
+//                   type="file"
+//                   accept="image/*"
+//                   className="hidden"
+//                   onChange={handleImageUpload}
+//                 />
+//                 <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-[var(--sidebar-to)]" />
+//               </div>
+//             </div>
+//           )}
+
+//           <div className="flex flex-col mt-1">
+//             {OPTIONS.map((option, index) => {
+//               const isActive =
+//                 activeTab === option.title ||
+//                 (option.subOptions && openDropdown === option.title);
+//               return (
+//                 <div
+//                   key={index}
+//                   className={`mx-2 my-0.5 flex flex-col transition-all duration-200 cursor-pointer rounded-lg ${
+//                     isActive
+//                       ? "bg-white text-primary shadow-sm"
+//                       : "text-white/85 hover:bg-white/10 hover:text-white"
+//                   }`}
+//                   onClick={() => handleOptionClick(option)}
+//                   onMouseOver={(event) =>
+//                     handleMouseOver(event, option.title)
+//                   }
+//                   onMouseOut={handleMouseOut}
+//                 >
+//                   <div className="p-2.5 pl-3 text-[13.5px] flex items-center">
+//                     <span
+//                       className={`flex-shrink-0 text-[15px] ${
+//                         isActive ? "text-primary" : "text-white/80"
+//                       }`}
+//                     >
+//                       {option.icon}
+//                     </span>
+//                     {!isSidebarCollapsed && (
+//                       <span className="ml-2.5 truncate flex-1 font-medium">
+//                         {option.title}
+//                       </span>
+//                     )}
+//                   </div>
+//                 </div>
+//               );
+//             })}
+//           </div>
+//         </div>
+//       </div>
+
+//       {/* Content */}
+//       <div
+//         className={`relative transition-all duration-300 ${
+//           isSidebarCollapsed ? "ml-16" : "ml-[240px]"
+//         }`}
+//       >
+//         <div className="p-4 md:p-5">
+//           {activeTab === "Company Settings" && <CompanySettingsNavigation />}
+//           {activeTab === "Company Information" && <CompanyInformation />}
+//           {activeTab === "User" && <User />}
+//           {activeTab === "Roles" && <Roles />}
+//           {activeTab === "Account Details" && <AccountDetails />}
+//           {activeTab === "Ticket Management" && <TicketManagement />}
+//           {activeTab === "Chat" && <Chat />}
+//           {activeTab === "Support" && <Support />}
+//         </div>
+//       </div>
+
+//       {tooltip.show && (
+//         <div
+//           className="fixed bg-slate-900 text-white px-3 py-1.5 rounded-lg shadow-xl z-[100] text-xs font-medium whitespace-nowrap pointer-events-none"
+//           style={{
+//             top: `${tooltip.position.y}px`,
+//             left: `${tooltip.position.x}px`,
+//           }}
+//         >
+//           {tooltip.title}
+//         </div>
+//       )}
+//     </div>
+//   );
+// };
+
+// export default AdminSideBar;
+
+
+
+
+
 // src/admin/AdminSideBar.jsx
 import React, { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
@@ -1376,14 +1759,23 @@ import { IoMdMenu } from "react-icons/io";
 import profileFallback from "../adminAssets/profile/boy.png";
 import AdminNavBar from "./AdminNavBar";
 import { IoInformationCircle, IoSettings } from "react-icons/io5";
-import { MdManageAccounts } from "react-icons/md";
+import { MdManageAccounts, MdOutlinePayment, MdAdminPanelSettings } from "react-icons/md";
+// fa5 icons stay here
 import {
   FaInbox,
   FaUserCircle,
   FaTicketAlt,
   FaComments,
 } from "react-icons/fa";
+
+// fa6 icons go here
+import { FaMoneyBillTransfer } from "react-icons/fa6";
 import { FaPeopleGroup } from "react-icons/fa6";
+import { RiMoneyRupeeCircleFill } from "react-icons/ri";
+import { HiOutlineDocumentReport } from "react-icons/hi";
+import { GiPayMoney } from "react-icons/gi";
+import { TbMoneybag } from "react-icons/tb";
+
 import CompanySettingsNavigation from "./options/company_settings/CompanySettingsNavigation";
 import CompanyInformation from "./options/company_info/CompanyInformation";
 import User from "./options/users/User";
@@ -1394,18 +1786,43 @@ import TicketManagement from "./options/tickets/Tickets";
 import Chat from "./options/chat/Chat";
 import { authAPI } from "../services/api";
 
+// ── Payroll pages ────────────────────────────────────────────────
+import Payrolldashboard from "./options/pay_roll/payroll_dashboard/payrolldashboard";
+import RunPayRoll from "./options/pay_roll/runPayRoll/RunPayroll";
+import PayRollSummary from "./options/pay_roll/payrollSummary/PayrollSummary";
+import PayRollSettings from "./options/pay_roll/payroll_setting/PayrollSettings";
+import PaySlips from "./options/pay_roll/paySlips/PaySlips";
+import Settlement from "./options/pay_roll/settlement/Settlements";
+// ─────────────────────────────────────────────────────────────────
+
 const OPTIONS = [
   { title: "Company Information", icon: <IoInformationCircle /> },
   { title: "Account Details", icon: <MdManageAccounts /> },
   { title: "Company Settings", icon: <IoSettings /> },
   { title: "Roles", icon: <FaPeopleGroup /> },
   { title: "User", icon: <FaUserCircle /> },
+  {
+    title: "Payroll",
+    icon: <MdOutlinePayment />,
+    subOptions: [
+      { name: "DashBoard", icon: <TbMoneybag /> },
+      { name: "Run payroll", icon: <GiPayMoney /> },
+      { name: "Payroll Summary", icon: <HiOutlineDocumentReport /> },
+      { name: "Payroll settings", icon: <MdAdminPanelSettings /> },
+      { name: "Payslips", icon: <RiMoneyRupeeCircleFill /> },
+      { name: "Settlements", icon: <FaMoneyBillTransfer /> },
+    ],
+  },
   { title: "Ticket Management", icon: <FaTicketAlt /> },
   { title: "Chat", icon: <FaComments /> },
   { title: "Support", icon: <FaInbox /> },
 ];
 
-const VALID_TABS = new Set(OPTIONS.map((o) => o.title));
+// Valid top-level tabs *and* all sub-option names, so localStorage can restore
+// either a top-level page or a payroll sub-page.
+const VALID_TABS = new Set(
+  OPTIONS.flatMap((o) => [o.title, ...(o.subOptions?.map((s) => s.name) ?? [])])
+);
 
 const resolveInitialTab = () => {
   try {
@@ -1415,6 +1832,14 @@ const resolveInitialTab = () => {
     /* ignore */
   }
   return "Company Information";
+};
+
+const resolveInitialDropdown = () => {
+  try {
+    return localStorage.getItem("ADMIN_OPEN_DROPDOWN") || "";
+  } catch {
+    return "";
+  }
 };
 
 const readLocalUser = () => {
@@ -1453,9 +1878,7 @@ const AdminSideBar = () => {
     reduxUser?.id ? reduxUser : readLocalUser()
   );
   const [profileImage, setProfileImage] = useState(() => avatarOf(user));
-  const [openDropdown, setOpenDropdown] = useState(
-    () => localStorage.getItem("ADMIN_OPEN_DROPDOWN") || ""
-  );
+  const [openDropdown, setOpenDropdown] = useState(resolveInitialDropdown);
   const [tooltip, setTooltip] = useState({
     show: false,
     title: "",
@@ -1575,11 +1998,7 @@ const AdminSideBar = () => {
       <div
         className="fixed inset-0 pointer-events-none -z-10"
         style={{
-          background: `
-            radial-gradient(ellipse 1400px 800px at 8% -20%, rgba(var(--primary-rgb), 0.20), transparent 65%),
-            radial-gradient(ellipse 1200px 700px at 92% -15%, rgba(var(--primary-hover-rgb, var(--primary-rgb)), 0.14), transparent 65%),
-            #f8fafc
-          `,
+          background: "var(--app-bg, #f8fafc)",
         }}
         aria-hidden
       />
@@ -1678,34 +2097,78 @@ const AdminSideBar = () => {
               const isActive =
                 activeTab === option.title ||
                 (option.subOptions && openDropdown === option.title);
+              const isSubActive =
+                option.subOptions?.some((s) => s.name === activeTab);
+
               return (
-                <div
-                  key={index}
-                  className={`mx-2 my-0.5 flex flex-col transition-all duration-200 cursor-pointer rounded-lg ${
-                    isActive
-                      ? "bg-white text-primary shadow-sm"
-                      : "text-white/85 hover:bg-white/10 hover:text-white"
-                  }`}
-                  onClick={() => handleOptionClick(option)}
-                  onMouseOver={(event) =>
-                    handleMouseOver(event, option.title)
-                  }
-                  onMouseOut={handleMouseOut}
-                >
-                  <div className="p-2.5 pl-3 text-[13.5px] flex items-center">
-                    <span
-                      className={`flex-shrink-0 text-[15px] ${
-                        isActive ? "text-primary" : "text-white/80"
-                      }`}
-                    >
-                      {option.icon}
-                    </span>
-                    {!isSidebarCollapsed && (
-                      <span className="ml-2.5 truncate flex-1 font-medium">
-                        {option.title}
+                <div key={index} className="mx-2">
+                  <div
+                    className={`my-0.5 flex flex-col transition-all duration-200 cursor-pointer rounded-lg ${
+                      isActive || isSubActive
+                        ? "bg-white text-primary shadow-sm"
+                        : "text-white/85 hover:bg-white/10 hover:text-white"
+                    }`}
+                    onClick={() => handleOptionClick(option)}
+                    onMouseOver={(event) =>
+                      handleMouseOver(event, option.title)
+                    }
+                    onMouseOut={handleMouseOut}
+                  >
+                    <div className="p-2.5 pl-3 text-[13.5px] flex items-center">
+                      <span
+                        className={`flex-shrink-0 text-[15px] ${
+                          isActive || isSubActive
+                            ? "text-primary"
+                            : "text-white/80"
+                        }`}
+                      >
+                        {option.icon}
                       </span>
-                    )}
+                      {!isSidebarCollapsed && (
+                        <span className="ml-2.5 truncate flex-1 font-medium">
+                          {option.title}
+                        </span>
+                      )}
+                      {!isSidebarCollapsed && option.subOptions && (
+                        <span className="ml-auto text-[10px] text-current opacity-70">
+                          {openDropdown === option.title ? "▲" : "▼"}
+                        </span>
+                      )}
+                    </div>
                   </div>
+
+                  {/* Sub-options (Payroll etc.) */}
+                  {option.subOptions &&
+                    !isSidebarCollapsed &&
+                    openDropdown === option.title && (
+                      <ul className="mb-1 ml-3 pl-2 border-l border-white/20">
+                        {option.subOptions.map((sub, subIdx) => {
+                          const isCurrentSub = activeTab === sub.name;
+                          return (
+                            <li
+                              key={subIdx}
+                              onClick={(e) =>
+                                handleSubOptionClick(e, sub)
+                              }
+                              onMouseOver={(e) =>
+                                handleSubOptionMouseOver(e, sub.name)
+                              }
+                              onMouseOut={handleMouseOut}
+                              className={`my-0.5 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[12.5px] cursor-pointer transition-colors ${
+                                isCurrentSub
+                                  ? "bg-white/20 text-white font-semibold"
+                                  : "text-white/80 hover:bg-white/10 hover:text-white"
+                              }`}
+                            >
+                              <span className="flex-shrink-0 text-[13px] opacity-90">
+                                {sub.icon}
+                              </span>
+                              <span className="truncate">{sub.name}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
                 </div>
               );
             })}
@@ -1728,6 +2191,14 @@ const AdminSideBar = () => {
           {activeTab === "Ticket Management" && <TicketManagement />}
           {activeTab === "Chat" && <Chat />}
           {activeTab === "Support" && <Support />}
+
+          {/* Payroll sub-pages */}
+          {activeTab === "DashBoard" && <Payrolldashboard />}
+          {activeTab === "Run payroll" && <RunPayRoll />}
+          {activeTab === "Payroll Summary" && <PayRollSummary />}
+          {activeTab === "Payroll settings" && <PayRollSettings />}
+          {activeTab === "Payslips" && <PaySlips />}
+          {activeTab === "Settlements" && <Settlement />}
         </div>
       </div>
 

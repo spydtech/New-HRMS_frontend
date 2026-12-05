@@ -779,14 +779,28 @@
 // export default Allowances;
 
 
-
 import React, { useEffect, useState } from "react";
 import { FiPlus, FiEdit, FiTrash2, FiEye, FiX, FiInfo } from "react-icons/fi";
 import { toast } from "react-toastify";
 import { payrollAPI } from "../../../../services/api";
 
-const EMPTY = { DisplayName: "", AllowanceCode: "", Taxable: "Partially", LOP: "No", PF: "No", ESI: "No", PT: "No", Amount: "0" };
-const Badge = ({ val }) => val === "Yes" ? <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded border border-emerald-200">Yes</span> : <span className="px-2 py-0.5 bg-slate-100 text-slate-500 text-[10px] font-bold rounded border border-slate-200">No</span>;
+const EMPTY = {
+  DisplayName: "",
+  AllowanceCode: "",
+  Taxable: "Partially",
+  LOP: "No",
+  PF: "No",
+  ESI: "No",
+  PT: "No",
+  Amount: "0",
+};
+
+const Badge = ({ val }) =>
+  val === "Yes" ? (
+    <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded border border-emerald-200">Yes</span>
+  ) : (
+    <span className="px-2 py-0.5 bg-slate-100 text-slate-500 text-[10px] font-bold rounded border border-slate-200">No</span>
+  );
 
 const Allowances = () => {
   const [values, setValues] = useState([]);
@@ -800,30 +814,72 @@ const Allowances = () => {
 
   const load = async () => {
     setLoading(true);
-    try { const res = await payrollAPI.listAllowances(); setValues(Array.isArray(res.data) ? res.data : []); }
-    catch { toast.error("Failed to load"); } finally { setLoading(false); }
+    try {
+      const res = await payrollAPI.listAllowances();
+      setValues(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      toast.error("Failed to load allowances");
+    } finally {
+      setLoading(false);
+    }
   };
   useEffect(() => { load(); }, []);
 
-  const handleChange = (e) => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
+  const handleChange = (e) => setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
   const handleSave = async () => {
     if (!form.DisplayName.trim()) return toast.error("Display name required");
     setSaving(true);
     try {
-      const payload = { displayName: form.DisplayName, allowanceCode: form.AllowanceCode, taxable: form.Taxable, lop: form.LOP, pf: form.PF, esi: form.ESI, pt: form.PT, amount: form.Amount, isActive: true };
-      if (editId) await payrollAPI.updateAllowance(editId, payload); else await payrollAPI.createAllowance(payload);
-      await load(); setShowModal(false); setForm(EMPTY); setEditId(null); toast.success("Saved");
-    } catch (e) { toast.error("Save failed"); } finally { setSaving(false); }
+      const payload = {
+        displayName: form.DisplayName,
+        allowanceCode: form.AllowanceCode,
+        taxable: form.Taxable,
+        lop: form.LOP,
+        pf: form.PF,
+        esi: form.ESI,
+        pt: form.PT,
+        amount: form.Amount,
+        isActive: true,
+      };
+      if (editId) await payrollAPI.updateAllowance(editId, payload);
+      else await payrollAPI.createAllowance(payload);
+      await load();
+      setShowModal(false);
+      setForm(EMPTY);
+      setEditId(null);
+      toast.success("Saved");
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || "Save failed");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleEdit = (row) => {
-    setForm({ DisplayName: row.display_name, AllowanceCode: row.allowance_code, Taxable: row.taxable, LOP: row.lop, PF: row.pf, ESI: row.esi, PT: row.pt, Amount: row.amount });
-    setEditId(row.id); setShowModal(true);
+    setForm({
+      DisplayName: row.display_name,
+      AllowanceCode: row.allowance_code,
+      Taxable: row.taxable,
+      LOP: row.lop,
+      PF: row.pf,
+      ESI: row.esi,
+      PT: row.pt,
+      Amount: row.amount,
+    });
+    setEditId(row.id);
+    setShowModal(true);
   };
 
   const handleDelete = async () => {
-    try { await payrollAPI.deleteAllowance(deleteId); await load(); setDeleteId(null); toast.success("Deleted"); } catch { toast.error("Delete failed"); }
+    try {
+      await payrollAPI.deleteAllowance(deleteId);
+      await load();
+      setDeleteId(null);
+      toast.success("Deleted");
+    } catch {
+      toast.error("Delete failed");
+    }
   };
 
   return (
@@ -831,39 +887,51 @@ const Allowances = () => {
       <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
         <div className="flex items-center gap-2">
           <h3 className="font-bold text-slate-800">Allowances</h3>
-          <FiInfo className="text-slate-400" />
+          <FiInfo className="text-slate-400" title="Configure allowance types used in payroll batches." />
         </div>
-        <button onClick={() => { setForm(EMPTY); setEditId(null); setShowModal(true); }} className="flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground px-4 py-2 rounded-lg text-sm font-bold shadow-sm">
+        <button
+          onClick={() => { setForm(EMPTY); setEditId(null); setShowModal(true); }}
+          className="flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground px-4 py-2 rounded-lg text-sm font-bold shadow-sm"
+        >
           <FiPlus size={16} /> Add
         </button>
       </div>
+
       <div className="overflow-x-auto">
         <table className="w-full text-sm text-center whitespace-nowrap">
           <thead className="bg-slate-50 border-b border-slate-200">
-            <tr>{["Name","Code","Taxable","LOP","PF","ESI","PT","Amount","Action"].map(h => <th key={h} className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{h}</th>)}</tr>
+            <tr>
+              {["Name", "Code", "Taxable", "LOP", "PF", "ESI", "PT", "Amount", "Action"].map((h) => (
+                <th key={h} className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{h}</th>
+              ))}
+            </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {loading ? <tr><td colSpan={9} className="py-8 text-slate-500">Loading...</td></tr> :
-             values.length === 0 ? <tr><td colSpan={9} className="py-8 text-slate-500">No allowances yet.</td></tr> :
-             values.map(v => (
-              <tr key={v.id} className="hover:bg-slate-50/70 transition-colors">
-                <td className="py-3 px-4 font-semibold text-slate-800 text-left">{v.display_name}</td>
-                <td className="py-3 px-4 text-slate-600">{v.allowance_code}</td>
-                <td className="py-3 px-4 text-slate-600">{v.taxable}</td>
-                <td className="py-3 px-4"><Badge val={v.lop} /></td>
-                <td className="py-3 px-4"><Badge val={v.pf} /></td>
-                <td className="py-3 px-4"><Badge val={v.esi} /></td>
-                <td className="py-3 px-4"><Badge val={v.pt} /></td>
-                <td className="py-3 px-4 font-bold text-slate-800">₹{v.amount}</td>
-                <td className="py-3 px-4">
-                  <div className="flex justify-center gap-2">
-                    <button onClick={() => setViewItem(v)} className="p-1.5 text-primary hover:bg-primary-soft rounded-md"><FiEye size={16}/></button>
-                    <button onClick={() => handleEdit(v)} className="p-1.5 text-emerald-500 hover:bg-emerald-50 rounded-md"><FiEdit size={16}/></button>
-                    <button onClick={() => setDeleteId(v.id)} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-md"><FiTrash2 size={16}/></button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {loading ? (
+              <tr><td colSpan={9} className="py-8 text-slate-500">Loading...</td></tr>
+            ) : values.length === 0 ? (
+              <tr><td colSpan={9} className="py-8 text-slate-500">No allowances yet.</td></tr>
+            ) : (
+              values.map((v) => (
+                <tr key={v.id} className="hover:bg-slate-50/70 transition-colors">
+                  <td className="py-3 px-4 font-semibold text-slate-800 text-left">{v.display_name}</td>
+                  <td className="py-3 px-4 text-slate-600">{v.allowance_code}</td>
+                  <td className="py-3 px-4 text-slate-600">{v.taxable}</td>
+                  <td className="py-3 px-4"><Badge val={v.lop} /></td>
+                  <td className="py-3 px-4"><Badge val={v.pf} /></td>
+                  <td className="py-3 px-4"><Badge val={v.esi} /></td>
+                  <td className="py-3 px-4"><Badge val={v.pt} /></td>
+                  <td className="py-3 px-4 font-bold text-slate-800">₹{v.amount}</td>
+                  <td className="py-3 px-4">
+                    <div className="flex justify-center gap-2">
+                      <button onClick={() => setViewItem(v)} className="p-1.5 text-primary hover:bg-primary-soft rounded-md"><FiEye size={16} /></button>
+                      <button onClick={() => handleEdit(v)} className="p-1.5 text-emerald-500 hover:bg-emerald-50 rounded-md"><FiEdit size={16} /></button>
+                      <button onClick={() => setDeleteId(v.id)} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-md"><FiTrash2 size={16} /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
@@ -873,19 +941,35 @@ const Allowances = () => {
           <div className="bg-white w-full max-w-lg rounded-2xl shadow-xl overflow-hidden">
             <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/50">
               <h2 className="font-bold text-slate-800">{editId ? "Edit Allowance" : "Add Allowance"}</h2>
-              <button onClick={() => setShowModal(false)}><FiX size={18} className="text-slate-400"/></button>
+              <button onClick={() => setShowModal(false)}><FiX size={18} className="text-slate-400" /></button>
             </div>
             <div className="p-6 space-y-4">
-              {["DisplayName","AllowanceCode","Taxable"].map(f => (
-                <div key={f}><label className="block text-xs font-bold text-slate-700 mb-1">{f.replace(/([A-Z])/g," $1").trim()}</label><input name={f} value={form[f]} onChange={handleChange} className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none" /></div>
-              ))}
-              {["LOP","PF","ESI","PT"].map(f => (
-                <div key={f} className="flex gap-4 items-center">
-                  <label className="text-xs font-bold text-slate-700 w-16">{f}</label>
-                  {["Yes","No"].map(o => <label key={o} className="flex items-center text-sm"><input type="radio" name={f} value={o} checked={form[f]===o} onChange={handleChange} className="mr-1.5 accent-[var(--primary)]"/>{o}</label>)}
+              {["DisplayName", "AllowanceCode", "Taxable"].map((f) => (
+                <div key={f}>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{f.replace(/([A-Z])/g, " $1").trim()}</label>
+                  <input
+                    name={f}
+                    value={form[f]}
+                    onChange={handleChange}
+                    className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none"
+                  />
                 </div>
               ))}
-              <div><label className="block text-xs font-bold text-slate-700 mb-1">Amount</label><input name="Amount" type="number" value={form.Amount} onChange={handleChange} className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none" /></div>
+              {["LOP", "PF", "ESI", "PT"].map((f) => (
+                <div key={f} className="flex gap-4 items-center">
+                  <label className="text-xs font-bold text-slate-700 w-16">{f}</label>
+                  {["Yes", "No"].map((o) => (
+                    <label key={o} className="flex items-center text-sm">
+                      <input type="radio" name={f} value={o} checked={form[f] === o} onChange={handleChange} className="mr-1.5 accent-[var(--primary)]" />
+                      {o}
+                    </label>
+                  ))}
+                </div>
+              ))}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Amount</label>
+                <input name="Amount" type="number" value={form.Amount} onChange={handleChange} className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none" />
+              </div>
             </div>
             <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
               <button onClick={() => setShowModal(false)} className="px-4 py-2 text-sm font-bold text-slate-600">Cancel</button>
@@ -894,19 +978,31 @@ const Allowances = () => {
           </div>
         </div>
       )}
+
       {deleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm">
           <div className="bg-white p-6 rounded-2xl shadow-xl text-center">
             <p className="text-lg font-bold text-slate-800 mb-4">Delete Allowance?</p>
-            <div className="flex gap-2 justify-center"><button onClick={() => setDeleteId(null)} className="px-4 py-2 border rounded-lg text-sm">Cancel</button><button onClick={handleDelete} className="px-4 py-2 bg-rose-500 text-white rounded-lg text-sm font-bold">Delete</button></div>
+            <div className="flex gap-2 justify-center">
+              <button onClick={() => setDeleteId(null)} className="px-4 py-2 border rounded-lg text-sm">Cancel</button>
+              <button onClick={handleDelete} className="px-4 py-2 bg-rose-500 text-white rounded-lg text-sm font-bold">Delete</button>
+            </div>
           </div>
         </div>
       )}
+
       {viewItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm">
-          <div className="bg-white p-6 rounded-2xl shadow-xl w-96">
+          <div className="bg-white p-6 rounded-2xl shadow-xl w-96 max-h-[80vh] overflow-y-auto">
             <h3 className="font-bold text-lg mb-4 text-primary">Allowance Details</h3>
-            <div className="space-y-2 text-sm">{Object.entries(viewItem).map(([k,v]) => <div key={k} className="flex justify-between border-b pb-1"><span className="text-slate-500 capitalize">{k.replace("_"," ")}</span><span className="font-semibold">{v?.toString()}</span></div>)}</div>
+            <div className="space-y-2 text-sm">
+              {Object.entries(viewItem).map(([k, v]) => (
+                <div key={k} className="flex justify-between border-b pb-1 gap-4">
+                  <span className="text-slate-500 capitalize">{k.replace(/_/g, " ")}</span>
+                  <span className="font-semibold text-right break-all">{String(v ?? "—")}</span>
+                </div>
+              ))}
+            </div>
             <button onClick={() => setViewItem(null)} className="mt-4 w-full py-2 bg-slate-100 font-bold rounded-lg">Close</button>
           </div>
         </div>
@@ -914,4 +1010,5 @@ const Allowances = () => {
     </div>
   );
 };
+
 export default Allowances;

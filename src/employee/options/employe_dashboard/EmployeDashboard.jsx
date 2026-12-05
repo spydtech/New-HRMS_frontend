@@ -1891,7 +1891,7 @@
 
 /* eslint-disable react/prop-types */
 import { useRef, useState, useEffect, useCallback, useMemo } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import importantprofilepic from "../../../assets/hr/employee/profile/profile.jpg";
 import { GoArrowUpRight } from "react-icons/go";
 
@@ -2099,7 +2099,6 @@ const handleImgError = (e, name, primaryHex) => {
 };
 
 const SCHEDULE_TYPES = new Set(["new_event", "new_holiday"]);
-const translateNotifLink = (link) => (link ? link : null);
 
 // ---------- SVG Progress Ring ----------
 const ProgressRing = ({ value, max, size = 90, stroke = 8, color = "var(--primary)" }) => {
@@ -2135,8 +2134,7 @@ const ProgressRing = ({ value, max, size = 90, stroke = 8, color = "var(--primar
 };
 
 // ---------- component ----------
-function EmployeDashboard({ onViewProfile, onLeave, onHoliday }) {
-  const navigate = useNavigate();
+function EmployeDashboard({ onViewProfile, onLeave, onHoliday, onOpenNotification, onViewNotifications }) {
   const dispatch = useDispatch();
   const auth = useSelector((state) => state.auth);
   const u = auth.user || {};
@@ -2246,19 +2244,10 @@ function EmployeDashboard({ onViewProfile, onLeave, onHoliday }) {
   }, [loadNotifications]);
 
   const handleNotifClick = async (n) => {
-    try {
-      if (!n.is_read) {
-        await notificationsAPI.markOneRead(n.id);
-        setNotifications((prev) =>
-          prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x))
-        );
-        setNotifUnread((x) => Math.max(0, x - 1));
-      }
-    } catch {
-      /* ignore */
+    if (await onOpenNotification(n)) {
+      setNotifications((prev) => prev.map((x) => x.id === n.id ? { ...x, is_read: true } : x));
+      setNotifUnread((x) => Math.max(0, x - 1));
     }
-    const target = translateNotifLink(n.link);
-    if (target) navigate(target);
   };
 
   const visibleNotifications =
@@ -2599,7 +2588,7 @@ function EmployeDashboard({ onViewProfile, onLeave, onHoliday }) {
               )}
             </div>
             <button
-              onClick={() => navigate("/notifications")}
+              onClick={onViewNotifications}
               className="text-[12px] font-bold text-primary hover:text-primary-hover transition-colors flex items-center gap-0.5 group"
             >
               View More

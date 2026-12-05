@@ -127,7 +127,7 @@
 
 
 
-import { employeesAPI } from "../api";
+import { employeesAPI } from "./api";
 
 const extractError = (error, fallback = "Request failed.") => {
   if (typeof error === "string") return error;

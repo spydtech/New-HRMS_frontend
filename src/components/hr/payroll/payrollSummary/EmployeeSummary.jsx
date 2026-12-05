@@ -424,16 +424,97 @@
 
 
 
+// import React, { useState } from "react";
+// import { FiSearch, FiChevronLeft, FiChevronRight } from "react-icons/fi";
+
+// const EmployeeSummary = ({ employees = [] }) => {
+//   const [search, setSearch] = useState("");
+//   const [page, setPage] = useState(1);
+
+//   const fmt = (n) => Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 });
+
+//   const filtered = employees.filter(e => (e.name || "").toLowerCase().includes(search.toLowerCase()));
+//   const totalPages = Math.max(1, Math.ceil(filtered.length / 10));
+//   const current = filtered.slice((page - 1) * 10, page * 10);
+
+//   return (
+//     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+//       <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-slate-50/50">
+//         <h3 className="font-bold text-slate-800">Employee Breakdown</h3>
+//         <div className="relative w-full sm:w-64">
+//           <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+//           <input
+//             type="text"
+//             placeholder="Search employee..."
+//             value={search}
+//             onChange={e => { setSearch(e.target.value); setPage(1); }}
+//             className="w-full h-9 pl-9 pr-3 bg-white border border-slate-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none transition-all"
+//           />
+//         </div>
+//       </div>
+
+//       <div className="overflow-x-auto">
+//         <table className="w-full text-sm text-left whitespace-nowrap">
+//           <thead className="bg-slate-50 border-b border-slate-200">
+//             <tr>
+//               {["Name", "Gross", "Basic", "Allowances", "Deductions", "Net"].map(h => (
+//                 <th key={h} className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{h}</th>
+//               ))}
+//             </tr>
+//           </thead>
+//           <tbody className="divide-y divide-slate-100">
+//             {current.length === 0 ? (
+//                <tr><td colSpan={6} className="py-8 text-center text-slate-500">No employees found.</td></tr>
+//             ) : current.map(e => (
+//               <tr key={e.id} className="hover:bg-slate-50/70 transition-colors">
+//                 <td className="py-3 px-4 font-semibold text-slate-800">{e.name}</td>
+//                 <td className="py-3 px-4 text-slate-600">₹{fmt(e.gross)}</td>
+//                 <td className="py-3 px-4 text-slate-600">₹{fmt(e.basic)}</td>
+//                 <td className="py-3 px-4 text-slate-600">₹{fmt(e.allowances)}</td>
+//                 <td className="py-3 px-4 text-rose-500">₹{fmt(e.deductions)}</td>
+//                 <td className="py-3 px-4 font-bold text-primary">₹{fmt(e.netAmount)}</td>
+//               </tr>
+//             ))}
+//           </tbody>
+//         </table>
+//       </div>
+
+//       {totalPages > 1 && (
+//         <div className="p-3 border-t border-slate-100 flex justify-end items-center gap-3 bg-slate-50/50">
+//           <span className="text-xs font-semibold text-slate-500">Page {page} of {totalPages}</span>
+//           <div className="flex gap-1">
+//             <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-1.5 border border-slate-200 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-50 transition-colors">
+//               <FiChevronLeft size={16} className="text-slate-600" />
+//             </button>
+//             <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="p-1.5 border border-slate-200 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-50 transition-colors">
+//               <FiChevronRight size={16} className="text-slate-600" />
+//             </button>
+//           </div>
+//         </div>
+//       )}
+//     </div>
+//   );
+// };
+
+// export default EmployeeSummary;
+
+
+
+
+
+
+
 import React, { useState } from "react";
 import { FiSearch, FiChevronLeft, FiChevronRight } from "react-icons/fi";
+import { money } from "../../../../utils/format";
 
 const EmployeeSummary = ({ employees = [] }) => {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
-  const fmt = (n) => Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 });
-
-  const filtered = employees.filter(e => (e.name || "").toLowerCase().includes(search.toLowerCase()));
+  const filtered = employees.filter((e) =>
+    (e.name || "").toLowerCase().includes(search.toLowerCase())
+  );
   const totalPages = Math.max(1, Math.ceil(filtered.length / 10));
   const current = filtered.slice((page - 1) * 10, page * 10);
 
@@ -447,7 +528,7 @@ const EmployeeSummary = ({ employees = [] }) => {
             type="text"
             placeholder="Search employee..."
             value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1); }}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-full h-9 pl-9 pr-3 bg-white border border-slate-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none transition-all"
           />
         </div>
@@ -457,24 +538,26 @@ const EmployeeSummary = ({ employees = [] }) => {
         <table className="w-full text-sm text-left whitespace-nowrap">
           <thead className="bg-slate-50 border-b border-slate-200">
             <tr>
-              {["Name", "Gross", "Basic", "Allowances", "Deductions", "Net"].map(h => (
+              {["Name", "Gross", "Basic", "Allowances", "Deductions", "Net"].map((h) => (
                 <th key={h} className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {current.length === 0 ? (
-               <tr><td colSpan={6} className="py-8 text-center text-slate-500">No employees found.</td></tr>
-            ) : current.map(e => (
-              <tr key={e.id} className="hover:bg-slate-50/70 transition-colors">
-                <td className="py-3 px-4 font-semibold text-slate-800">{e.name}</td>
-                <td className="py-3 px-4 text-slate-600">₹{fmt(e.gross)}</td>
-                <td className="py-3 px-4 text-slate-600">₹{fmt(e.basic)}</td>
-                <td className="py-3 px-4 text-slate-600">₹{fmt(e.allowances)}</td>
-                <td className="py-3 px-4 text-rose-500">₹{fmt(e.deductions)}</td>
-                <td className="py-3 px-4 font-bold text-primary">₹{fmt(e.netAmount)}</td>
-              </tr>
-            ))}
+              <tr><td colSpan={6} className="py-8 text-center text-slate-500">No employees found.</td></tr>
+            ) : (
+              current.map((e) => (
+                <tr key={e.id} className="hover:bg-slate-50/70 transition-colors">
+                  <td className="py-3 px-4 font-semibold text-slate-800">{e.name}</td>
+                  <td className="py-3 px-4 text-slate-600">{money(e.gross)}</td>
+                  <td className="py-3 px-4 text-slate-600">{money(e.basic)}</td>
+                  <td className="py-3 px-4 text-slate-600">{money(e.allowances)}</td>
+                  <td className="py-3 px-4 text-rose-500">{money(e.deductions)}</td>
+                  <td className="py-3 px-4 font-bold text-primary">{money(e.netAmount)}</td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
@@ -483,10 +566,18 @@ const EmployeeSummary = ({ employees = [] }) => {
         <div className="p-3 border-t border-slate-100 flex justify-end items-center gap-3 bg-slate-50/50">
           <span className="text-xs font-semibold text-slate-500">Page {page} of {totalPages}</span>
           <div className="flex gap-1">
-            <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-1.5 border border-slate-200 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-50 transition-colors">
+            <button
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="p-1.5 border border-slate-200 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-50 transition-colors"
+            >
               <FiChevronLeft size={16} className="text-slate-600" />
             </button>
-            <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="p-1.5 border border-slate-200 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-50 transition-colors">
+            <button
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+              className="p-1.5 border border-slate-200 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-50 transition-colors"
+            >
               <FiChevronRight size={16} className="text-slate-600" />
             </button>
           </div>

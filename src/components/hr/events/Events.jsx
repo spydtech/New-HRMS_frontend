@@ -1544,9 +1544,498 @@
 // export default Events;
 
 
+
+
+// import React, { useState, useEffect } from "react";
+// import { GoChevronLeft, GoChevronRight } from "react-icons/go";
+// import { FiEdit, FiTrash2, FiPlusCircle, FiCalendar, FiUsers, FiX } from "react-icons/fi";
+// import { toast } from "react-toastify";
+// import { eventsAPI, employeesAPI, authAPI } from "../../../services/api";
+
+// // ──────────────────────── Calendar Component ────────────────────────
+// const ReactCalendar = ({ onEventClick, events }) => {
+//   const days = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+//   const currentDate = new Date();
+//   const [currentMonth, setCurrentMonth] = useState(currentDate.getMonth());
+//   const [currentYear, setCurrentYear] = useState(currentDate.getFullYear());
+
+//   const months = [
+//     "January", "February", "March", "April", "May", "June",
+//     "July", "August", "September", "October", "November", "December",
+//   ];
+
+//   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+//   const startDay = new Date(currentYear, currentMonth, 1).getDay();
+
+//   const goToPreviousMonth = () => {
+//     if (currentMonth === 0) { setCurrentMonth(11); setCurrentYear(currentYear - 1); }
+//     else { setCurrentMonth(currentMonth - 1); }
+//   };
+
+//   const goToNextMonth = () => {
+//     if (currentMonth === 11) { setCurrentMonth(0); setCurrentYear(currentYear + 1); }
+//     else { setCurrentMonth(currentMonth + 1); }
+//   };
+
+//   const renderDays = () => {
+//     const daysArray = [];
+
+//     for (let i = 0; i < startDay; i++) {
+//       daysArray.push(<div key={`empty-${i}`} className="h-10 w-10 sm:h-12 sm:w-12"></div>);
+//     }
+
+//     for (let i = 1; i <= daysInMonth; i++) {
+//       const isToday = i === currentDate.getDate() && currentMonth === currentDate.getMonth() && currentYear === currentDate.getFullYear();
+
+//       const dateString = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}-${String(i).padStart(2, "0")}`;
+//       const hasEvent = events.some((e) => e.date === dateString);
+
+//       daysArray.push(
+//         <div
+//           key={i}
+//           onClick={() => onEventClick(i, currentMonth, currentYear)}
+//           className={`relative h-10 w-10 sm:h-12 sm:w-12 flex flex-col items-center justify-center rounded-full cursor-pointer transition-all text-sm sm:text-base font-medium
+//             ${isToday
+//               ? "bg-brand-gradient text-white shadow-md shadow-[var(--primary-rgb)]/30"
+//               : "text-slate-700 hover:bg-slate-100"}`}
+//         >
+//           <span>{i}</span>
+//           {hasEvent && !isToday && (
+//             <span className="absolute bottom-1 w-1.5 h-1.5 bg-[var(--primary)] rounded-full"></span>
+//           )}
+//           {hasEvent && isToday && (
+//             <span className="absolute bottom-1 w-1.5 h-1.5 bg-white rounded-full"></span>
+//           )}
+//         </div>
+//       );
+//     }
+//     return daysArray;
+//   };
+
+//   return (
+//     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 w-full">
+//       <div className="flex justify-between items-center mb-6">
+//         <h2 className="font-bold text-xl text-slate-800">
+//           {months[currentMonth]} {currentYear}
+//         </h2>
+//         <div className="flex gap-2">
+//           <button onClick={goToPreviousMonth} className="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-[var(--primary)] transition-colors">
+//             <GoChevronLeft size={18} />
+//           </button>
+//           <button onClick={goToNextMonth} className="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-[var(--primary)] transition-colors">
+//             <GoChevronRight size={18} />
+//           </button>
+//         </div>
+//       </div>
+
+//       <div className="grid grid-cols-7 gap-y-4 gap-x-1 sm:gap-x-2 text-center">
+//         {days.map((day, index) => (
+//           <div key={index} className="text-[10px] sm:text-xs font-bold text-slate-400 tracking-wider mb-2">{day}</div>
+//         ))}
+//         {renderDays()}
+//       </div>
+//     </div>
+//   );
+// };
+
+// // ────────────────────────── Main Component ──────────────────────────
+// const Events = () => {
+//   const [events, setEvents] = useState([]);
+//   const [employees, setEmployees] = useState([]);
+//   const [currentUser, setCurrentUser] = useState(null);
+//   const [loading, setLoading] = useState(true);
+
+//   const [isModalOpen, setIsModalOpen] = useState(false);
+//   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+//   const [editEventId, setEditEventId] = useState(null);
+//   const [deleteEventId, setDeleteEventId] = useState(null);
+
+//   const [newEvent, setNewEvent] = useState({ day: "", date: "", name: "", employeeIds: [] });
+
+//   useEffect(() => {
+//     loadEvents();
+//     loadEmployees();
+//     loadCurrentUser();
+//   }, []);
+
+//   const loadCurrentUser = async () => {
+//     const storedUser = localStorage.getItem("user") || localStorage.getItem("currentUser");
+//     if (storedUser) {
+//       try { setCurrentUser(JSON.parse(storedUser)); return; }
+//       catch (e) { console.error("Failed to parse stored user"); }
+//     }
+//     try {
+//       const res = await authAPI.getProfile();
+//       setCurrentUser(res.data);
+//       localStorage.setItem("user", JSON.stringify(res.data));
+//     } catch (err) { console.error("Failed to fetch user profile", err); }
+//   };
+
+//   const loadEvents = async () => {
+//     setLoading(true);
+//     try {
+//       const res = await eventsAPI.getAll();
+//       const formatted = res.data.map((e) => ({
+//         id: e.id,
+//         name: e.name,
+//         date: e.event_date,
+//         day: new Date(e.event_date).toLocaleString("default", { weekday: "long" }),
+//         assigned_employees: e.assigned_employees || [],
+//       }));
+//       setEvents(formatted);
+//     } catch (err) { toast.error("Failed to load events"); }
+//     finally { setLoading(false); }
+//   };
+
+//   const loadEmployees = async () => {
+//     try {
+//       const res = await employeesAPI.getAll();
+//       setEmployees(Array.isArray(res.data) ? res.data : []);
+//     } catch (err) { console.error("Failed to load employees", err); }
+//   };
+
+//   const handleInputChange = (e) => {
+//     const { name, value } = e.target;
+//     setNewEvent((prev) => ({ ...prev, [name]: value }));
+//   };
+
+//   const toggleEmployeeSelection = (id) => {
+//     setNewEvent((prev) => {
+//       const isSelected = prev.employeeIds.includes(id);
+//       return {
+//         ...prev,
+//         employeeIds: isSelected
+//           ? prev.employeeIds.filter((empId) => empId !== id)
+//           : [...prev.employeeIds, id],
+//       };
+//     });
+//   };
+
+//   const handleAddEvent = async () => {
+//     if (!newEvent.name || !newEvent.date) {
+//       toast.error("Name and Date are required");
+//       return;
+//     }
+//     try {
+//       const payload = { name: newEvent.name, date: newEvent.date, employeeIds: newEvent.employeeIds };
+//       if (editEventId !== null) {
+//         await eventsAPI.update(editEventId, payload);
+//         toast.success("Event updated successfully!");
+//       } else {
+//         await eventsAPI.create(payload);
+//         toast.success("Event added successfully!");
+//       }
+//       closeModal();
+//       loadEvents();
+//     } catch (err) { toast.error("Failed to save event"); }
+//   };
+
+//   const openEditModal = (eventId) => {
+//     const eventToEdit = events.find((event) => event.id === eventId);
+//     setEditEventId(eventId);
+//     setNewEvent({
+//       day: eventToEdit.day,
+//       date: eventToEdit.date,
+//       name: eventToEdit.name,
+//       employeeIds: eventToEdit.assigned_employees.map((emp) => emp.id),
+//     });
+//     setIsModalOpen(true);
+//   };
+
+//   const closeModal = () => {
+//     setIsModalOpen(false);
+//     setEditEventId(null);
+//     setNewEvent({ day: "", date: "", name: "", employeeIds: [] });
+//   };
+
+//   const handleDeleteEvent = async () => {
+//     try {
+//       await eventsAPI.remove(deleteEventId);
+//       toast.success("Event deleted successfully!");
+//       setIsDeleteModalOpen(false);
+//       setDeleteEventId(null);
+//       loadEvents();
+//     } catch (err) { toast.error("Failed to delete event"); }
+//   };
+
+//   const handleEventClick = (day, month, year) => {
+//     const selectedDate = new Date(year, month, day);
+//     const dateString = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+//     const dayName = selectedDate.toLocaleString("default", { weekday: "long" });
+//     setNewEvent((prev) => ({ ...prev, date: dateString, day: dayName }));
+//     setIsModalOpen(true);
+//   };
+
+//   const userProfileImage = currentUser?.profileImage || currentUser?.profile_image ||
+//     `https://ui-avatars.com/api/?background=f8fafc&color=0098F1&name=${encodeURIComponent(currentUser?.name || "User")}`;
+
+//   return (
+//     <div className="p-4 mt-4 min-h-screen app-bg-tint rounded-2xl">
+//       {/* ─── Page Header ─── */}
+//       <div className="flex flex-wrap justify-between items-end gap-3 mb-6">
+//         <div>
+//           <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+//             HR · Management
+//           </p>
+//           <h1 className="text-2xl font-bold text-slate-900 mt-1">Events</h1>
+//           <p className="text-sm text-slate-500 mt-0.5">Manage company events, meetings, and schedules.</p>
+//         </div>
+//         <button
+//           onClick={() => setIsModalOpen(true)}
+//           className="flex items-center gap-2 bg-brand-gradient text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-all shadow-md shadow-[var(--primary-rgb)]/30 hover:shadow-lg"
+//         >
+//           <FiPlusCircle size={16} /> Add New Event
+//         </button>
+//       </div>
+
+//       <div className="flex flex-col xl:flex-row gap-5 mb-6">
+//         {/* Calendar Container */}
+//         <div className="w-full xl:w-2/3">
+//           <ReactCalendar onEventClick={handleEventClick} events={events} />
+//         </div>
+
+//         {/* Profile/Stats Card — now theme-gradient */}
+//         <div className="w-full xl:w-1/3 bg-brand-gradient rounded-2xl p-6 flex flex-col items-center justify-center shadow-lg shadow-[var(--primary-rgb)]/30 text-white relative overflow-hidden">
+//           <div className="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+
+//           <div className="relative z-10 flex flex-col items-center text-center">
+//             <div className="rounded-full overflow-hidden w-24 h-24 border-4 border-white/30 shadow-xl mb-3">
+//               <img className="w-full h-full object-cover" src={userProfileImage} alt="User" />
+//             </div>
+//             <h1 className="text-xl font-bold">{currentUser?.name || "Loading..."}</h1>
+//             <p className="text-sm text-white/80">{currentUser?.designation || currentUser?.role || "Employee"}</p>
+
+//             <div className="mt-5 bg-white/10 rounded-xl px-6 py-3 border border-white/20 backdrop-blur-sm">
+//               <h1 className="font-bold text-3xl">{events.length}</h1>
+//               <h1 className="text-xs uppercase tracking-wider text-white/70 mt-1">Total Events</h1>
+//             </div>
+
+//             <hr className="w-full border-white/20 my-5" />
+
+//             <div className="w-full">
+//               <div className="flex items-center justify-between mb-3">
+//                 <h2 className="text-sm font-semibold tracking-wide">Team</h2>
+//                 <span className="text-xs text-white/70">{employees.length} members</span>
+//               </div>
+//               <div className="flex -space-x-3 justify-start pl-2">
+//                 {employees.slice(0, 6).map((emp, index) => (
+//                   <img
+//                     key={index}
+//                     src={emp.profileImage || `https://ui-avatars.com/api/?background=fff&color=0098F1&name=${encodeURIComponent(emp.name)}`}
+//                     alt={emp.name}
+//                     title={emp.name}
+//                     className="w-10 h-10 rounded-full border-2 border-white/60 shadow-sm relative hover:-translate-y-1 transition-transform"
+//                     style={{ zIndex: 10 - index }}
+//                   />
+//                 ))}
+//                 {employees.length > 6 && (
+//                   <div className="w-10 h-10 rounded-full border-2 border-white/60 bg-white text-brand flex items-center justify-center text-xs font-bold shadow-sm relative z-0">
+//                     +{employees.length - 6}
+//                   </div>
+//                 )}
+//               </div>
+//             </div>
+//           </div>
+//         </div>
+//       </div>
+
+//       {/* ─── Events Table ─── */}
+//       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+//         <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+//           <h2 className="text-lg font-bold text-slate-800">Upcoming Events</h2>
+//         </div>
+
+//         <div className="overflow-x-auto">
+//           <table className="w-full text-sm text-left">
+//             <thead className="bg-slate-50 border-b border-slate-200">
+//               <tr>
+//                 <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider w-32">Date</th>
+//                 <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider w-32">Day</th>
+//                 <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Event Name</th>
+//                 <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Assigned To</th>
+//                 <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-right w-32">Actions</th>
+//               </tr>
+//             </thead>
+//             <tbody className="divide-y divide-slate-100">
+//               {loading ? (
+//                 <tr><td colSpan={5} className="py-10 text-center text-slate-500">Loading events...</td></tr>
+//               ) : events.length === 0 ? (
+//                 <tr>
+//                   <td colSpan={5} className="py-16 text-center">
+//                     <div className="flex flex-col items-center justify-center text-slate-400">
+//                       <FiCalendar size={32} className="mb-3 opacity-20" />
+//                       <p className="text-sm font-medium text-slate-600">No events scheduled</p>
+//                       <p className="text-xs mt-1">Click "Add New Event" to create one.</p>
+//                     </div>
+//                   </td>
+//                 </tr>
+//               ) : (
+//                 events.map((event) => (
+//                   <tr key={event.id} className="hover:bg-slate-50/70 transition-colors group">
+//                     <td className="py-4 px-6 font-semibold text-slate-800">{event.date}</td>
+//                     <td className="py-4 px-6 text-slate-600">
+//                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-gradient-soft text-brand">
+//                         {event.day}
+//                       </span>
+//                     </td>
+//                     <td className="py-4 px-6 font-medium text-slate-800">{event.name}</td>
+//                     <td className="py-4 px-6">
+//                       <div className="flex -space-x-2">
+//                         {event.assigned_employees.length === 0 ? (
+//                           <span className="text-xs font-medium text-slate-400 bg-slate-100 px-2 py-1 rounded-md">All Employees</span>
+//                         ) : (
+//                           event.assigned_employees.slice(0, 4).map((emp) => (
+//                             <img
+//                               key={emp.id}
+//                               src={emp.profileImage || `https://ui-avatars.com/api/?background=0098F1&color=fff&name=${encodeURIComponent(emp.name)}`}
+//                               title={emp.name}
+//                               className="w-8 h-8 rounded-full border-2 border-white shadow-sm ring-1 ring-slate-100"
+//                             />
+//                           ))
+//                         )}
+//                         {event.assigned_employees.length > 4 && (
+//                           <div className="w-8 h-8 rounded-full border-2 border-white bg-slate-100 text-slate-600 text-xs font-semibold flex items-center justify-center shadow-sm">
+//                             +{event.assigned_employees.length - 4}
+//                           </div>
+//                         )}
+//                       </div>
+//                     </td>
+//                     <td className="py-4 px-6 text-right">
+//                       <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+//                         <button onClick={() => openEditModal(event.id)} className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--primary)] hover:bg-[rgba(var(--primary-rgb),0.1)] transition-colors" title="Edit">
+//                           <FiEdit size={15} />
+//                         </button>
+//                         <button onClick={() => { setDeleteEventId(event.id); setIsDeleteModalOpen(true); }} className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-600 hover:bg-rose-50 transition-colors" title="Delete">
+//                           <FiTrash2 size={15} />
+//                         </button>
+//                       </div>
+//                     </td>
+//                   </tr>
+//                 ))
+//               )}
+//             </tbody>
+//           </table>
+//         </div>
+//       </div>
+
+//       {/* ─── Add/Edit Modal ─── */}
+//       {isModalOpen && (
+//         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity">
+//           <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+
+//             <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+//               <h2 className="text-lg font-bold text-slate-900">
+//                 {editEventId ? "Edit Event" : "Add New Event"}
+//               </h2>
+//               <button onClick={closeModal} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors">
+//                 <FiX size={18} />
+//               </button>
+//             </div>
+
+//             <div className="p-6 space-y-4">
+//               <div>
+//                 <label className="block text-xs font-semibold text-slate-700 mb-1">
+//                   Event Name <span className="text-rose-500">*</span>
+//                 </label>
+//                 <input
+//                   type="text"
+//                   name="name"
+//                   value={newEvent.name}
+//                   onChange={handleInputChange}
+//                   placeholder="e.g. Annual Meeting"
+//                   className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.25)] outline-none transition-all text-sm"
+//                 />
+//               </div>
+
+//               <div>
+//                 <label className="block text-xs font-semibold text-slate-700 mb-1">
+//                   Date <span className="text-rose-500">*</span>
+//                 </label>
+//                 <input
+//                   type="date"
+//                   name="date"
+//                   value={newEvent.date}
+//                   onChange={handleInputChange}
+//                   className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.25)] outline-none transition-all text-sm"
+//                 />
+//               </div>
+
+//               {/* Multi-Select Employee List */}
+//               <div>
+//                 <div className="flex justify-between items-end mb-1">
+//                   <label className="block text-xs font-semibold text-slate-700">Assign Employees</label>
+//                   <span className="text-[10px] font-semibold text-brand bg-brand-gradient-soft px-2 py-0.5 rounded-full">
+//                     {newEvent.employeeIds.length} selected
+//                   </span>
+//                 </div>
+//                 <div className="border border-slate-200 rounded-lg bg-slate-50 h-40 overflow-y-auto p-2 space-y-1 scrollbar-thin scrollbar-thumb-slate-300">
+//                   {employees.map((emp) => (
+//                     <label key={emp.id} className="flex items-center gap-3 p-2 hover:bg-white rounded-md cursor-pointer transition-colors border border-transparent hover:border-slate-200">
+//                       <input
+//                         type="checkbox"
+//                         className="w-4 h-4 text-[var(--primary)] rounded border-slate-300 focus:ring-[var(--primary)]"
+//                         checked={newEvent.employeeIds.includes(emp.id)}
+//                         onChange={() => toggleEmployeeSelection(emp.id)}
+//                       />
+//                       <div className="flex items-center gap-2 min-w-0">
+//                         <img
+//                           src={emp.profileImage || `https://ui-avatars.com/api/?background=f1f5f9&color=0098F1&name=${encodeURIComponent(emp.name)}`}
+//                           alt=""
+//                           className="w-6 h-6 rounded-full"
+//                         />
+//                         <span className="text-sm text-slate-700 truncate font-medium">{emp.name}</span>
+//                       </div>
+//                     </label>
+//                   ))}
+//                   {employees.length === 0 && <p className="text-xs text-center text-slate-400 py-4">No employees found.</p>}
+//                 </div>
+//               </div>
+//             </div>
+
+//             <div className="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/50">
+//               <button onClick={closeModal} className="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-200 transition-colors">
+//                 Cancel
+//               </button>
+//               <button onClick={handleAddEvent} className="px-6 py-2 rounded-lg text-sm font-semibold text-white bg-brand-gradient transition-all shadow-md shadow-[var(--primary-rgb)]/30 hover:shadow-lg">
+//                 {editEventId ? "Save Changes" : "Create Event"}
+//               </button>
+//             </div>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* ─── Delete Modal ─── */}
+//       {isDeleteModalOpen && (
+//         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity">
+//           <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 text-center animate-in fade-in zoom-in-95 duration-200">
+//             <div className="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+//               <FiTrash2 size={24} />
+//             </div>
+//             <h2 className="text-xl font-bold text-slate-900 mb-2">Delete Event</h2>
+//             <p className="text-sm text-slate-500 mb-6">Are you sure you want to delete this event? This action cannot be undone.</p>
+//             <div className="flex gap-3 justify-center">
+//               <button onClick={() => setIsDeleteModalOpen(false)} className="flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+//                 Cancel
+//               </button>
+//               <button onClick={handleDeleteEvent} className="flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors shadow-sm shadow-rose-500/20">
+//                 Delete
+//               </button>
+//             </div>
+//           </div>
+//         </div>
+//       )}
+//     </div>
+//   );
+// };
+
+// export default Events;
+
+
+
+
 import React, { useState, useEffect } from "react";
 import { GoChevronLeft, GoChevronRight } from "react-icons/go";
-import { FiEdit, FiTrash2, FiPlusCircle, FiCalendar, FiUsers, FiX } from "react-icons/fi";
+import { FiEdit, FiTrash2, FiPlusCircle, FiCalendar, FiX } from "react-icons/fi";
 import { toast } from "react-toastify";
 import { eventsAPI, employeesAPI, authAPI } from "../../../services/api";
 
@@ -1577,14 +2066,12 @@ const ReactCalendar = ({ onEventClick, events }) => {
 
   const renderDays = () => {
     const daysArray = [];
-
     for (let i = 0; i < startDay; i++) {
-      daysArray.push(<div key={`empty-${i}`} className="h-10 w-10 sm:h-12 sm:w-12"></div>);
+      daysArray.push(<div key={`empty-${i}`} className="h-10 w-10 sm:h-12 sm:w-12" />);
     }
 
     for (let i = 1; i <= daysInMonth; i++) {
       const isToday = i === currentDate.getDate() && currentMonth === currentDate.getMonth() && currentYear === currentDate.getFullYear();
-
       const dateString = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}-${String(i).padStart(2, "0")}`;
       const hasEvent = events.some((e) => e.date === dateString);
 
@@ -1592,17 +2079,17 @@ const ReactCalendar = ({ onEventClick, events }) => {
         <div
           key={i}
           onClick={() => onEventClick(i, currentMonth, currentYear)}
-          className={`relative h-10 w-10 sm:h-12 sm:w-12 flex flex-col items-center justify-center rounded-full cursor-pointer transition-all text-sm sm:text-base font-medium
-            ${isToday
-              ? "bg-brand-gradient text-white shadow-md shadow-[var(--primary-rgb)]/30"
-              : "text-slate-700 hover:bg-slate-100"}`}
+          className={`relative h-10 w-10 sm:h-12 sm:w-12 flex flex-col items-center justify-center rounded-full cursor-pointer transition-all text-sm sm:text-base font-medium border ${
+            isToday ? "shadow-md border-transparent text-white" : "hover:bg-[var(--glass-hover)] border-transparent"
+          }`}
+          style={{
+            background: isToday ? "var(--gradient, var(--primary))" : "transparent",
+            color: isToday ? "#fff" : "var(--glass-text)",
+          }}
         >
           <span>{i}</span>
-          {hasEvent && !isToday && (
-            <span className="absolute bottom-1 w-1.5 h-1.5 bg-[var(--primary)] rounded-full"></span>
-          )}
-          {hasEvent && isToday && (
-            <span className="absolute bottom-1 w-1.5 h-1.5 bg-white rounded-full"></span>
+          {hasEvent && (
+            <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full" style={{ background: isToday ? "#fff" : "var(--primary)" }} />
           )}
         </div>
       );
@@ -1611,16 +2098,16 @@ const ReactCalendar = ({ onEventClick, events }) => {
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 w-full">
+    <div className="rounded-2xl border shadow-sm p-5 w-full backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
       <div className="flex justify-between items-center mb-6">
-        <h2 className="font-bold text-xl text-slate-800">
+        <h2 className="font-bold text-xl" style={{ color: "var(--glass-text)" }}>
           {months[currentMonth]} {currentYear}
         </h2>
         <div className="flex gap-2">
-          <button onClick={goToPreviousMonth} className="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-[var(--primary)] transition-colors">
+          <button onClick={goToPreviousMonth} className="w-8 h-8 flex items-center justify-center rounded-lg border transition-colors hover:bg-[var(--glass-hover)]" style={{ borderColor: "var(--glass-border)", color: "var(--glass-text-muted)" }}>
             <GoChevronLeft size={18} />
           </button>
-          <button onClick={goToNextMonth} className="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-[var(--primary)] transition-colors">
+          <button onClick={goToNextMonth} className="w-8 h-8 flex items-center justify-center rounded-lg border transition-colors hover:bg-[var(--glass-hover)]" style={{ borderColor: "var(--glass-border)", color: "var(--glass-text-muted)" }}>
             <GoChevronRight size={18} />
           </button>
         </div>
@@ -1628,7 +2115,9 @@ const ReactCalendar = ({ onEventClick, events }) => {
 
       <div className="grid grid-cols-7 gap-y-4 gap-x-1 sm:gap-x-2 text-center">
         {days.map((day, index) => (
-          <div key={index} className="text-[10px] sm:text-xs font-bold text-slate-400 tracking-wider mb-2">{day}</div>
+          <div key={index} className="text-[10px] sm:text-xs font-bold tracking-wider mb-2" style={{ color: "var(--glass-text-muted)" }}>
+            {day}
+          </div>
         ))}
         {renderDays()}
       </div>
@@ -1659,28 +2148,26 @@ const Events = () => {
   const loadCurrentUser = async () => {
     const storedUser = localStorage.getItem("user") || localStorage.getItem("currentUser");
     if (storedUser) {
-      try { setCurrentUser(JSON.parse(storedUser)); return; }
-      catch (e) { console.error("Failed to parse stored user"); }
+      try { setCurrentUser(JSON.parse(storedUser)); return; } catch (e) {}
     }
     try {
       const res = await authAPI.getProfile();
       setCurrentUser(res.data);
       localStorage.setItem("user", JSON.stringify(res.data));
-    } catch (err) { console.error("Failed to fetch user profile", err); }
+    } catch (err) { console.error("Failed to fetch user", err); }
   };
 
   const loadEvents = async () => {
     setLoading(true);
     try {
       const res = await eventsAPI.getAll();
-      const formatted = res.data.map((e) => ({
+      setEvents(res.data.map((e) => ({
         id: e.id,
         name: e.name,
         date: e.event_date,
         day: new Date(e.event_date).toLocaleString("default", { weekday: "long" }),
         assigned_employees: e.assigned_employees || [],
-      }));
-      setEvents(formatted);
+      })));
     } catch (err) { toast.error("Failed to load events"); }
     finally { setLoading(false); }
   };
@@ -1698,30 +2185,24 @@ const Events = () => {
   };
 
   const toggleEmployeeSelection = (id) => {
-    setNewEvent((prev) => {
-      const isSelected = prev.employeeIds.includes(id);
-      return {
-        ...prev,
-        employeeIds: isSelected
-          ? prev.employeeIds.filter((empId) => empId !== id)
-          : [...prev.employeeIds, id],
-      };
-    });
+    setNewEvent((prev) => ({
+      ...prev,
+      employeeIds: prev.employeeIds.includes(id)
+        ? prev.employeeIds.filter((empId) => empId !== id)
+        : [...prev.employeeIds, id],
+    }));
   };
 
   const handleAddEvent = async () => {
-    if (!newEvent.name || !newEvent.date) {
-      toast.error("Name and Date are required");
-      return;
-    }
+    if (!newEvent.name || !newEvent.date) return toast.error("Name and Date are required");
     try {
       const payload = { name: newEvent.name, date: newEvent.date, employeeIds: newEvent.employeeIds };
       if (editEventId !== null) {
         await eventsAPI.update(editEventId, payload);
-        toast.success("Event updated successfully!");
+        toast.success("Event updated!");
       } else {
         await eventsAPI.create(payload);
-        toast.success("Event added successfully!");
+        toast.success("Event created!");
       }
       closeModal();
       loadEvents();
@@ -1729,14 +2210,9 @@ const Events = () => {
   };
 
   const openEditModal = (eventId) => {
-    const eventToEdit = events.find((event) => event.id === eventId);
+    const ev = events.find((e) => e.id === eventId);
     setEditEventId(eventId);
-    setNewEvent({
-      day: eventToEdit.day,
-      date: eventToEdit.date,
-      name: eventToEdit.name,
-      employeeIds: eventToEdit.assigned_employees.map((emp) => emp.id),
-    });
+    setNewEvent({ day: ev.day, date: ev.date, name: ev.name, employeeIds: ev.assigned_employees.map((emp) => emp.id) });
     setIsModalOpen(true);
   };
 
@@ -1749,9 +2225,8 @@ const Events = () => {
   const handleDeleteEvent = async () => {
     try {
       await eventsAPI.remove(deleteEventId);
-      toast.success("Event deleted successfully!");
+      toast.success("Event deleted!");
       setIsDeleteModalOpen(false);
-      setDeleteEventId(null);
       loadEvents();
     } catch (err) { toast.error("Failed to delete event"); }
   };
@@ -1759,75 +2234,76 @@ const Events = () => {
   const handleEventClick = (day, month, year) => {
     const selectedDate = new Date(year, month, day);
     const dateString = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    const dayName = selectedDate.toLocaleString("default", { weekday: "long" });
-    setNewEvent((prev) => ({ ...prev, date: dateString, day: dayName }));
+    setNewEvent((prev) => ({ ...prev, date: dateString, day: selectedDate.toLocaleString("default", { weekday: "long" }) }));
     setIsModalOpen(true);
   };
 
   const userProfileImage = currentUser?.profileImage || currentUser?.profile_image ||
     `https://ui-avatars.com/api/?background=f8fafc&color=0098F1&name=${encodeURIComponent(currentUser?.name || "User")}`;
 
+  const inputStyle = { background: "var(--glass-hover)", borderColor: "var(--glass-border)", color: "var(--glass-text)" };
+  const inputCls = "w-full h-10 px-3 rounded-lg outline-none transition-all text-sm border focus:ring-2 focus:ring-[var(--primary)] focus:border-[var(--primary)]";
+
   return (
-    <div className="p-4 mt-4 min-h-screen app-bg-tint rounded-2xl">
+    <div className="p-4 mt-4 min-h-screen rounded-2xl" style={{ background: "var(--app-bg)", color: "var(--glass-text)" }}>
       {/* ─── Page Header ─── */}
       <div className="flex flex-wrap justify-between items-end gap-3 mb-6">
         <div>
-          <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
-            HR · Management
-          </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">Events</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Manage company events, meetings, and schedules.</p>
+          <p className="text-[11px] uppercase tracking-widest font-semibold" style={{ color: "var(--glass-text-muted)" }}>HR · Management</p>
+          <h1 className="text-2xl font-bold mt-1">Events</h1>
+          <p className="text-sm mt-0.5" style={{ color: "var(--glass-text-muted)" }}>Manage company events, meetings, and schedules.</p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 bg-brand-gradient text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-all shadow-md shadow-[var(--primary-rgb)]/30 hover:shadow-lg"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all shadow-md hover:shadow-lg text-white"
+          style={{ background: "var(--gradient)", color: "var(--primary-foreground, #fff)" }}
         >
           <FiPlusCircle size={16} /> Add New Event
         </button>
       </div>
 
       <div className="flex flex-col xl:flex-row gap-5 mb-6">
-        {/* Calendar Container */}
         <div className="w-full xl:w-2/3">
           <ReactCalendar onEventClick={handleEventClick} events={events} />
         </div>
 
-        {/* Profile/Stats Card — now theme-gradient */}
-        <div className="w-full xl:w-1/3 bg-brand-gradient rounded-2xl p-6 flex flex-col items-center justify-center shadow-lg shadow-[var(--primary-rgb)]/30 text-white relative overflow-hidden">
-          <div className="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-
-          <div className="relative z-10 flex flex-col items-center text-center">
-            <div className="rounded-full overflow-hidden w-24 h-24 border-4 border-white/30 shadow-xl mb-3">
+        {/* Profile Card */}
+        <div 
+          className="w-full xl:w-1/3 rounded-2xl p-6 flex flex-col items-center justify-center shadow-lg relative overflow-hidden"
+          style={{ background: "var(--gradient)", color: "var(--primary-foreground, #fff)" }}
+        >
+          <div className="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+          <div className="relative z-10 flex flex-col items-center text-center w-full">
+            <div className="rounded-full overflow-hidden w-24 h-24 border-4 border-white/30 shadow-xl mb-3 bg-white">
               <img className="w-full h-full object-cover" src={userProfileImage} alt="User" />
             </div>
             <h1 className="text-xl font-bold">{currentUser?.name || "Loading..."}</h1>
-            <p className="text-sm text-white/80">{currentUser?.designation || currentUser?.role || "Employee"}</p>
+            <p className="text-sm opacity-80">{currentUser?.designation || currentUser?.role || "Employee"}</p>
 
-            <div className="mt-5 bg-white/10 rounded-xl px-6 py-3 border border-white/20 backdrop-blur-sm">
+            <div className="mt-5 bg-black/10 rounded-xl px-6 py-3 border border-white/20 backdrop-blur-sm">
               <h1 className="font-bold text-3xl">{events.length}</h1>
-              <h1 className="text-xs uppercase tracking-wider text-white/70 mt-1">Total Events</h1>
+              <h1 className="text-xs uppercase tracking-wider opacity-70 mt-1">Total Events</h1>
             </div>
 
             <hr className="w-full border-white/20 my-5" />
 
-            <div className="w-full">
+            <div className="w-full text-left">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-semibold tracking-wide">Team</h2>
-                <span className="text-xs text-white/70">{employees.length} members</span>
+                <span className="text-xs opacity-70">{employees.length} members</span>
               </div>
               <div className="flex -space-x-3 justify-start pl-2">
                 {employees.slice(0, 6).map((emp, index) => (
                   <img
                     key={index}
                     src={emp.profileImage || `https://ui-avatars.com/api/?background=fff&color=0098F1&name=${encodeURIComponent(emp.name)}`}
-                    alt={emp.name}
-                    title={emp.name}
-                    className="w-10 h-10 rounded-full border-2 border-white/60 shadow-sm relative hover:-translate-y-1 transition-transform"
+                    alt={emp.name} title={emp.name}
+                    className="w-10 h-10 rounded-full border-2 border-white/60 shadow-sm relative hover:-translate-y-1 transition-transform object-cover bg-white"
                     style={{ zIndex: 10 - index }}
                   />
                 ))}
                 {employees.length > 6 && (
-                  <div className="w-10 h-10 rounded-full border-2 border-white/60 bg-white text-brand flex items-center justify-center text-xs font-bold shadow-sm relative z-0">
+                  <div className="w-10 h-10 rounded-full border-2 border-white/60 bg-white flex items-center justify-center text-xs font-bold shadow-sm relative z-0" style={{ color: "var(--primary)" }}>
                     +{employees.length - 6}
                   </div>
                 )}
@@ -1837,62 +2313,55 @@ const Events = () => {
         </div>
       </div>
 
-      {/* ─── Events Table ─── */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-          <h2 className="text-lg font-bold text-slate-800">Upcoming Events</h2>
+      {/* Table */}
+      <div className="rounded-2xl border shadow-sm overflow-hidden backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
+        <div className="px-6 py-5 border-b flex justify-between items-center" style={{ borderColor: "var(--glass-border)" }}>
+          <h2 className="text-lg font-bold">Upcoming Events</h2>
         </div>
-
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 border-b border-slate-200">
-              <tr>
-                <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider w-32">Date</th>
-                <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider w-32">Day</th>
-                <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Event Name</th>
-                <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Assigned To</th>
-                <th className="py-4 px-6 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-right w-32">Actions</th>
+            <thead style={{ background: "var(--glass-hover)" }}>
+              <tr style={{ borderBottom: "1px solid var(--glass-border)" }}>
+                {["Date", "Day", "Event Name", "Assigned To", "Actions"].map((h, i) => (
+                  <th key={h} className={`py-4 px-6 text-[11px] font-semibold uppercase tracking-wider ${i === 4 ? "text-right w-32" : ""}`} style={{ color: "var(--glass-text-muted)" }}>
+                    {h}
+                  </th>
+                ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {loading ? (
-                <tr><td colSpan={5} className="py-10 text-center text-slate-500">Loading events...</td></tr>
+                <tr><td colSpan={5} className="py-10 text-center" style={{ color: "var(--glass-text-muted)" }}>Loading events...</td></tr>
               ) : events.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-16 text-center">
-                    <div className="flex flex-col items-center justify-center text-slate-400">
+                    <div className="flex flex-col items-center justify-center" style={{ color: "var(--glass-text-muted)" }}>
                       <FiCalendar size={32} className="mb-3 opacity-20" />
-                      <p className="text-sm font-medium text-slate-600">No events scheduled</p>
-                      <p className="text-xs mt-1">Click "Add New Event" to create one.</p>
+                      <p className="text-sm font-medium">No events scheduled</p>
                     </div>
                   </td>
                 </tr>
               ) : (
                 events.map((event) => (
-                  <tr key={event.id} className="hover:bg-slate-50/70 transition-colors group">
-                    <td className="py-4 px-6 font-semibold text-slate-800">{event.date}</td>
-                    <td className="py-4 px-6 text-slate-600">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-gradient-soft text-brand">
+                  <tr key={event.id} className="transition-colors group hover:bg-[var(--glass-hover)]" style={{ borderBottom: "1px solid var(--glass-border)" }}>
+                    <td className="py-4 px-6 font-semibold">{event.date}</td>
+                    <td className="py-4 px-6">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold" style={{ background: "var(--glass-active)", color: "var(--primary)" }}>
                         {event.day}
                       </span>
                     </td>
-                    <td className="py-4 px-6 font-medium text-slate-800">{event.name}</td>
+                    <td className="py-4 px-6 font-medium">{event.name}</td>
                     <td className="py-4 px-6">
                       <div className="flex -space-x-2">
                         {event.assigned_employees.length === 0 ? (
-                          <span className="text-xs font-medium text-slate-400 bg-slate-100 px-2 py-1 rounded-md">All Employees</span>
+                          <span className="text-xs font-medium px-2 py-1 rounded-md" style={{ background: "var(--glass-hover)", color: "var(--glass-text-muted)" }}>All Employees</span>
                         ) : (
                           event.assigned_employees.slice(0, 4).map((emp) => (
-                            <img
-                              key={emp.id}
-                              src={emp.profileImage || `https://ui-avatars.com/api/?background=0098F1&color=fff&name=${encodeURIComponent(emp.name)}`}
-                              title={emp.name}
-                              className="w-8 h-8 rounded-full border-2 border-white shadow-sm ring-1 ring-slate-100"
-                            />
+                            <img key={emp.id} src={emp.profileImage || `https://ui-avatars.com/api/?background=0098F1&color=fff&name=${encodeURIComponent(emp.name)}`} alt={emp.name} className="w-8 h-8 rounded-full border-2 shadow-sm" style={{ borderColor: "var(--glass-bg)" }} />
                           ))
                         )}
                         {event.assigned_employees.length > 4 && (
-                          <div className="w-8 h-8 rounded-full border-2 border-white bg-slate-100 text-slate-600 text-xs font-semibold flex items-center justify-center shadow-sm">
+                          <div className="w-8 h-8 rounded-full border-2 text-xs font-semibold flex items-center justify-center shadow-sm" style={{ borderColor: "var(--glass-bg)", background: "var(--glass-hover)", color: "var(--glass-text)" }}>
                             +{event.assigned_employees.length - 4}
                           </div>
                         )}
@@ -1900,10 +2369,10 @@ const Events = () => {
                     </td>
                     <td className="py-4 px-6 text-right">
                       <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => openEditModal(event.id)} className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--primary)] hover:bg-[rgba(var(--primary-rgb),0.1)] transition-colors" title="Edit">
+                        <button onClick={() => openEditModal(event.id)} className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--glass-active)]" style={{ color: "var(--primary)" }}>
                           <FiEdit size={15} />
                         </button>
-                        <button onClick={() => { setDeleteEventId(event.id); setIsDeleteModalOpen(true); }} className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-600 hover:bg-rose-50 transition-colors" title="Delete">
+                        <button onClick={() => { setDeleteEventId(event.id); setIsDeleteModalOpen(true); }} className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-500/10 transition-colors">
                           <FiTrash2 size={15} />
                         </button>
                       </div>
@@ -1916,85 +2385,44 @@ const Events = () => {
         </div>
       </div>
 
-      {/* ─── Add/Edit Modal ─── */}
+      {/* Modals */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity">
-          <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-
-            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-              <h2 className="text-lg font-bold text-slate-900">
-                {editEventId ? "Edit Event" : "Add New Event"}
-              </h2>
-              <button onClick={closeModal} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors">
-                <FiX size={18} />
-              </button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border backdrop-blur-2xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}>
+            <div className="flex justify-between items-center px-6 py-4 border-b" style={{ borderColor: "var(--glass-border)" }}>
+              <h2 className="text-lg font-bold">{editEventId ? "Edit Event" : "Add New Event"}</h2>
+              <button onClick={closeModal} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[var(--glass-hover)]" style={{ color: "var(--glass-text-muted)" }}><FiX size={18} /></button>
             </div>
-
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Event Name <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  value={newEvent.name}
-                  onChange={handleInputChange}
-                  placeholder="e.g. Annual Meeting"
-                  className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.25)] outline-none transition-all text-sm"
-                />
+                <label className="block text-xs font-semibold mb-1">Event Name <span className="text-rose-500">*</span></label>
+                <input type="text" name="name" value={newEvent.name} onChange={handleInputChange} className={inputCls} style={inputStyle} placeholder="e.g. Annual Meeting" />
               </div>
-
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Date <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="date"
-                  name="date"
-                  value={newEvent.date}
-                  onChange={handleInputChange}
-                  className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.25)] outline-none transition-all text-sm"
-                />
+                <label className="block text-xs font-semibold mb-1">Date <span className="text-rose-500">*</span></label>
+                <input type="date" name="date" value={newEvent.date} onChange={handleInputChange} className={inputCls} style={inputStyle} />
               </div>
-
-              {/* Multi-Select Employee List */}
               <div>
                 <div className="flex justify-between items-end mb-1">
-                  <label className="block text-xs font-semibold text-slate-700">Assign Employees</label>
-                  <span className="text-[10px] font-semibold text-brand bg-brand-gradient-soft px-2 py-0.5 rounded-full">
-                    {newEvent.employeeIds.length} selected
-                  </span>
+                  <label className="block text-xs font-semibold">Assign Employees</label>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: "var(--glass-active)", color: "var(--primary)" }}>{newEvent.employeeIds.length} selected</span>
                 </div>
-                <div className="border border-slate-200 rounded-lg bg-slate-50 h-40 overflow-y-auto p-2 space-y-1 scrollbar-thin scrollbar-thumb-slate-300">
+                <div className="border rounded-lg h-40 overflow-y-auto p-2 space-y-1 scrollbar-thin" style={{ background: "var(--glass-hover)", borderColor: "var(--glass-border)" }}>
                   {employees.map((emp) => (
-                    <label key={emp.id} className="flex items-center gap-3 p-2 hover:bg-white rounded-md cursor-pointer transition-colors border border-transparent hover:border-slate-200">
-                      <input
-                        type="checkbox"
-                        className="w-4 h-4 text-[var(--primary)] rounded border-slate-300 focus:ring-[var(--primary)]"
-                        checked={newEvent.employeeIds.includes(emp.id)}
-                        onChange={() => toggleEmployeeSelection(emp.id)}
-                      />
+                    <label key={emp.id} className="flex items-center gap-3 p-2 rounded-md cursor-pointer transition-colors border border-transparent hover:border-[var(--glass-border)]">
+                      <input type="checkbox" className="w-4 h-4 rounded accent-[var(--primary)]" checked={newEvent.employeeIds.includes(emp.id)} onChange={() => toggleEmployeeSelection(emp.id)} />
                       <div className="flex items-center gap-2 min-w-0">
-                        <img
-                          src={emp.profileImage || `https://ui-avatars.com/api/?background=f1f5f9&color=0098F1&name=${encodeURIComponent(emp.name)}`}
-                          alt=""
-                          className="w-6 h-6 rounded-full"
-                        />
-                        <span className="text-sm text-slate-700 truncate font-medium">{emp.name}</span>
+                        <img src={emp.profileImage || `https://ui-avatars.com/api/?background=f1f5f9&color=0098F1&name=${encodeURIComponent(emp.name)}`} alt="" className="w-6 h-6 rounded-full" />
+                        <span className="text-sm truncate font-medium">{emp.name}</span>
                       </div>
                     </label>
                   ))}
-                  {employees.length === 0 && <p className="text-xs text-center text-slate-400 py-4">No employees found.</p>}
                 </div>
               </div>
             </div>
-
-            <div className="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/50">
-              <button onClick={closeModal} className="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-200 transition-colors">
-                Cancel
-              </button>
-              <button onClick={handleAddEvent} className="px-6 py-2 rounded-lg text-sm font-semibold text-white bg-brand-gradient transition-all shadow-md shadow-[var(--primary-rgb)]/30 hover:shadow-lg">
+            <div className="flex justify-end gap-2 px-6 py-4 border-t" style={{ borderColor: "var(--glass-border)" }}>
+              <button onClick={closeModal} className="px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[var(--glass-active)]" style={{ background: "var(--glass-hover)", color: "var(--glass-text)" }}>Cancel</button>
+              <button onClick={handleAddEvent} className="px-6 py-2 rounded-lg text-sm font-semibold transition-all shadow-md hover:shadow-lg text-white" style={{ background: "var(--gradient)", color: "var(--primary-foreground, #fff)" }}>
                 {editEventId ? "Save Changes" : "Create Event"}
               </button>
             </div>
@@ -2002,22 +2430,15 @@ const Events = () => {
         </div>
       )}
 
-      {/* ─── Delete Modal ─── */}
       {isDeleteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity">
-          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
-              <FiTrash2 size={24} />
-            </div>
-            <h2 className="text-xl font-bold text-slate-900 mb-2">Delete Event</h2>
-            <p className="text-sm text-slate-500 mb-6">Are you sure you want to delete this event? This action cannot be undone.</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl shadow-2xl p-6 text-center border backdrop-blur-2xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}>
+            <div className="w-16 h-16 rounded-full bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto mb-4"><FiTrash2 size={24} /></div>
+            <h2 className="text-xl font-bold mb-2">Delete Event</h2>
+            <p className="text-sm mb-6" style={{ color: "var(--glass-text-muted)" }}>Are you sure you want to delete this event? This action cannot be undone.</p>
             <div className="flex gap-3 justify-center">
-              <button onClick={() => setIsDeleteModalOpen(false)} className="flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
-                Cancel
-              </button>
-              <button onClick={handleDeleteEvent} className="flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors shadow-sm shadow-rose-500/20">
-                Delete
-              </button>
+              <button onClick={() => setIsDeleteModalOpen(false)} className="flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-[var(--glass-active)]" style={{ background: "var(--glass-hover)", color: "var(--glass-text)" }}>Cancel</button>
+              <button onClick={handleDeleteEvent} className="flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 shadow-sm">Delete</button>
             </div>
           </div>
         </div>

@@ -1,111 +1,298 @@
-import React from "react";
+// import React from "react";
+// import Activity from "./Activity";
+// import EmployeeSummary from "./EmployeeSummary";
+
+// const PayrollSummary = ({
+//   payPeriod,
+//   payrollType,
+//   batchName,
+//   totalEmployees,
+//   employees,
+// }) => {
+//   return (
+//     <div className="p-4 mt-4 min-h-screen">
+//       <div>
+//         <h1 className="text-[#E65F2B] lg:text-lg text-sm font-semibold mb-4">
+//           Payroll / PayPeriod: <span className="">{payPeriod}</span>
+//         </h1>
+//         <div className="flex flex-col lg:flex-row justify-between items-center mb-4 border-b pb-2 border-gray-700">
+//           <div className="flex flex-col gap-y-2 md:flex-row md:items-center md:gap-x-5">
+//             <button className="border border-gray-700 text-gray-700 bg-white px-5 py-1 rounded-lg font-semibold">
+//               Void Payroll
+//             </button>
+//             <button className="border bg-gray-700 text-white px-5 py-1 rounded-lg font-semibold">
+//               Submit for Process
+//             </button>
+//           </div>
+//         </div>
+//         <div className="grid md:grid-cols-3 gap-4 ">
+//           <div className=" rounded-md leading-7">
+//             <h2 className="text-lg font-bold mb-2 text-black className='text-[#E65F2B]'">
+//               Payroll Summary
+//             </h2>
+//             <p>
+//               <strong className="text-[#E65F2B]">Payroll Type: </strong>
+//               {payrollType}
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">Batch: </strong>
+//               {batchName}
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">Employee Count: </strong>{" "}
+//               {totalEmployees}
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">Gross: </strong> ₹64,900.00
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">Net Amount: </strong>{" "}
+//               ₹59,629.78
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">Loss Of Pay: </strong> ₹0.00
+//             </p>
+//           </div>
+//           <div className=" rounded-md leading-7">
+//             <h2 className="text-lg font-bold mb-2 text-black">TDS Summary</h2>
+//             <p>
+//               <strong className="text-[#E65F2B]">Income Tax: </strong> ₹3,144.44
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">Surcharge: </strong> ₹0.00
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">CESS: </strong> ₹125.78
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">Total TDS: </strong> ₹3,270.22
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">Total TDS Rounded: </strong>{" "}
+//               ₹3,271.00
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">Employees (count): </strong>
+//               {totalEmployees}
+//             </p>
+//           </div>
+//           <div className="rounded-md leading-7">
+//             <h2 className="text-lg font-bold mb-2 text-black">PF Summary</h2>
+//             <p>
+//               <strong className="text-[#E65F2B]">
+//                 Employee Contribution:{" "}
+//               </strong>{" "}
+//               ₹1,800.00
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">
+//                 Employer Contribution:{" "}
+//               </strong>{" "}
+//               ₹1,500.00
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">Total PF: </strong> ₹3,300.00
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">PF Rounded: </strong> ₹3,300.00
+//             </p>
+//             <p>
+//               <strong className="text-[#E65F2B]">Employees (count): </strong>
+//               {totalEmployees}
+//             </p>
+//           </div>
+//         </div>
+//       </div>
+
+//       <EmployeeSummary employees={employees} />
+
+//       <Activity />
+//     </div>
+//   );
+// };
+
+// export default PayrollSummary;
+
+
+
+
+
+
+
+
+
+import React, { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+import { FiArrowLeft, FiCheckCircle, FiXCircle } from "react-icons/fi";
 import Activity from "./Activity";
 import EmployeeSummary from "./EmployeeSummary";
+import { payrollAPI } from "../../../../services/api";
 
-const PayrollSummary = ({
-  payPeriod,
-  payrollType,
-  batchName,
-  totalEmployees,
-  employees,
-}) => {
-  return (
-    <div className="p-4 mt-4 min-h-screen">
-      <div>
-        <h1 className="text-[#E65F2B] lg:text-lg text-sm font-semibold mb-4">
-          Payroll / PayPeriod: <span className="">{payPeriod}</span>
-        </h1>
-        <div className="flex flex-col lg:flex-row justify-between items-center mb-4 border-b pb-2 border-gray-700">
-          <div className="flex flex-col gap-y-2 md:flex-row md:items-center md:gap-x-5">
-            <button className="border border-gray-700 text-gray-700 bg-white px-5 py-1 rounded-lg font-semibold">
-              Void Payroll
-            </button>
-            <button className="border bg-gray-700 text-white px-5 py-1 rounded-lg font-semibold">
-              Submit for Process
-            </button>
-          </div>
+const PayrollSummary = ({ runId, onBack }) => {
+  const [run, setRun] = useState(null);
+  const [payslips, setPayslips] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!runId) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const runRes = await payrollAPI.getRun(runId);
+        if (cancelled) return;
+        setRun(runRes.data);
+
+        const slipsRes = await payrollAPI.listRunPayslips(runId);
+        if (cancelled) return;
+        setPayslips(Array.isArray(slipsRes.data) ? slipsRes.data : []);
+      } catch (err) {
+        if (cancelled) return;
+        const msg = err?.response?.data?.detail || "Failed to load payroll summary";
+        setError(msg);
+        toast.error(msg);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [runId]);
+
+  const handleSubmit = async () => {
+    if (!run) return;
+    try {
+      await payrollAPI.completeRun(run.id);
+      toast.success("Submitted");
+      const r = await payrollAPI.getRun(run.id);
+      setRun(r.data);
+    } catch {
+      toast.error("Failed to submit");
+    }
+  };
+
+  const handleVoid = async () => {
+    if (!run || !window.confirm("Are you sure you want to void this payroll run? This action cannot be undone.")) return;
+    try {
+      await payrollAPI.voidRun(run.id);
+      toast.success("Payroll voided");
+      onBack?.();
+    } catch {
+      toast.error("Failed to void");
+    }
+  };
+
+  const fmt = (n) => Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 });
+
+  // 1. Handle No Run ID (Empty State)
+  if (!runId) {
+    return (
+      <div className="p-10 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-slate-200 shadow-sm min-h-[400px]">
+        <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
+          <FiCheckCircle size={32} className="text-slate-300" />
         </div>
-        <div className="grid md:grid-cols-3 gap-4 ">
-          <div className=" rounded-md leading-7">
-            <h2 className="text-lg font-bold mb-2 text-black className='text-[#E65F2B]'">
-              Payroll Summary
-            </h2>
-            <p>
-              <strong className="text-[#E65F2B]">Payroll Type: </strong>
-              {payrollType}
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">Batch: </strong>
-              {batchName}
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">Employee Count: </strong>{" "}
-              {totalEmployees}
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">Gross: </strong> ₹64,900.00
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">Net Amount: </strong>{" "}
-              ₹59,629.78
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">Loss Of Pay: </strong> ₹0.00
-            </p>
+        <p className="text-slate-700 text-lg font-bold mb-1">No Payroll Run Selected</p>
+        <p className="text-slate-500 text-sm mb-6">Please select a batch and start a payroll run to view the summary.</p>
+        {onBack && (
+          <button onClick={onBack} className="px-5 py-2.5 bg-primary hover:bg-primary-hover text-primary-foreground rounded-lg font-bold text-sm shadow-sm shadow-primary-sm transition-colors">
+            Back to Batch Selection
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  // 2. Handle Loading State
+  if (loading) {
+    return (
+      <div className="p-10 flex flex-col items-center justify-center text-slate-400 min-h-[400px]">
+        <div className="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin mb-4"></div>
+        <p className="text-sm font-medium">Loading payroll details...</p>
+      </div>
+    );
+  }
+
+  // 3. Handle Error State
+  if (error || !run) {
+    return (
+      <div className="p-10 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-rose-200 shadow-sm min-h-[400px]">
+        <div className="w-16 h-16 bg-rose-50 rounded-full flex items-center justify-center mb-4">
+          <FiXCircle size={32} className="text-rose-500" />
+        </div>
+        <p className="text-rose-600 text-lg font-bold mb-1">Failed to Load Payroll</p>
+        <p className="text-slate-500 text-sm mb-6">{error || "The payroll run could not be found."}</p>
+        {onBack && (
+          <button onClick={onBack} className="px-5 py-2.5 bg-slate-100 text-slate-700 rounded-lg font-bold text-sm shadow-sm transition-colors hover:bg-slate-200">
+            Go Back
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  // 4. Success State - Render Data
+  const employees = payslips.map(p => ({
+    id: p.id,
+    name: p.user?.name || `User #${p.user_id}`,
+    gross: Number(p.gross),
+    actualGross: Number(p.actual_gross),
+    basic: Number(p.basic),
+    allowances: Number(p.allowances),
+    deductions: Number(p.total_deductions),
+    lossOfPay: Number(p.lop_amount),
+    incomeTax: Number(p.income_tax),
+    surcharge: Number(p.surcharge),
+    cess: Number(p.cess),
+    netAmount: Number(p.net_amount)
+  }));
+
+  return (
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex items-center gap-3">
+        {onBack && (
+          <button onClick={onBack} className="p-2 bg-white rounded-lg border border-slate-200 shadow-sm hover:bg-slate-50 transition-colors">
+            <FiArrowLeft size={16} className="text-slate-600" />
+          </button>
+        )}
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">Payroll Summary</h1>
+          <p className="text-xs text-slate-500">
+            {new Date(run.pay_period_start).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} to {new Date(run.pay_period_end).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center">
+          <p className="text-xs text-slate-400 font-bold uppercase">Total Gross</p>
+          <p className="text-2xl font-bold text-slate-800 mt-1">₹{fmt(run.total_gross)}</p>
+        </div>
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center">
+          <p className="text-xs text-slate-400 font-bold uppercase">Total Net Pay</p>
+          <p className="text-2xl font-bold text-primary mt-1">₹{fmt(run.total_net)}</p>
+        </div>
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex justify-between items-center">
+          <div>
+            <p className="text-xs text-slate-400 font-bold uppercase">Status</p>
+            <p className={`text-lg font-bold mt-1 ${run.status === "Completed" ? "text-emerald-500" : "text-amber-500"}`}>{run.status}</p>
           </div>
-          <div className=" rounded-md leading-7">
-            <h2 className="text-lg font-bold mb-2 text-black">TDS Summary</h2>
-            <p>
-              <strong className="text-[#E65F2B]">Income Tax: </strong> ₹3,144.44
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">Surcharge: </strong> ₹0.00
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">CESS: </strong> ₹125.78
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">Total TDS: </strong> ₹3,270.22
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">Total TDS Rounded: </strong>{" "}
-              ₹3,271.00
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">Employees (count): </strong>
-              {totalEmployees}
-            </p>
-          </div>
-          <div className="rounded-md leading-7">
-            <h2 className="text-lg font-bold mb-2 text-black">PF Summary</h2>
-            <p>
-              <strong className="text-[#E65F2B]">
-                Employee Contribution:{" "}
-              </strong>{" "}
-              ₹1,800.00
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">
-                Employer Contribution:{" "}
-              </strong>{" "}
-              ₹1,500.00
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">Total PF: </strong> ₹3,300.00
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">PF Rounded: </strong> ₹3,300.00
-            </p>
-            <p>
-              <strong className="text-[#E65F2B]">Employees (count): </strong>
-              {totalEmployees}
-            </p>
+          <div className="flex flex-col gap-2">
+            <button onClick={handleVoid} className="px-4 py-2 border border-rose-200 text-rose-600 text-xs font-bold rounded-lg hover:bg-rose-50 transition-colors">Void</button>
+            <button onClick={handleSubmit} disabled={run.status === "Completed"} className="px-4 py-2 bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold rounded-lg shadow-sm shadow-primary-sm disabled:opacity-50 transition-colors">
+              {run.status === "Completed" ? "Completed" : "Submit for Processing"}
+            </button>
           </div>
         </div>
       </div>
 
       <EmployeeSummary employees={employees} />
-
       <Activity />
     </div>
   );

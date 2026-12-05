@@ -210,74 +210,10 @@
 
 
 
-import React, { useState } from "react";
-import { FaRegFilePdf } from "react-icons/fa";
-import { IoPrint } from "react-icons/io5";
 import { FiFileText } from "react-icons/fi";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
 import Payslip from "./Payslip";
 
-const Main = () => {
-  const [busy, setBusy] = useState("");
-
-  const handlePDFDownload = async () => {
-    const input = document.getElementById("payslip");
-    if (!input) return;
-    setBusy("pdf");
-    try {
-      const canvas = await html2canvas(input);
-      const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF();
-      const imgWidth = 210;
-      const pageHeight = 295;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight;
-
-      pdf.addImage(imgData, "PNG", 0, 0, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-      while (heightLeft >= 0) {
-        pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, heightLeft - imgHeight, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-      }
-      pdf.save("Payslip.pdf");
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const handlePrint = async () => {
-    const input = document.getElementById("payslip");
-    if (!input) return;
-    setBusy("print");
-    try {
-      const canvas = await html2canvas(input);
-      const imgData = canvas.toDataURL("image/png");
-      const iframe = document.createElement("iframe");
-      iframe.style.cssText = "position:absolute;width:0;height:0;border:none;";
-      document.body.appendChild(iframe);
-      const doc = iframe.contentWindow?.document || iframe.contentDocument;
-      if (doc) {
-        doc.open();
-        doc.write("<html><head><title>Print Payslip</title></head><body>");
-        doc.write(`<img src="${imgData}" style="width:100%;"/>`);
-        doc.write("</body></html>");
-        doc.close();
-      }
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-      setTimeout(() => document.body.removeChild(iframe), 1000);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setBusy("");
-    }
-  };
-
-  return (
+const Main = () => (
     <div className="p-4 mt-4 min-h-screen pb-10 relative">
       <div
         className="pointer-events-none absolute top-0 left-0 right-0 h-[340px] -z-10"
@@ -302,43 +238,10 @@ const Main = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handlePDFDownload}
-            disabled={busy !== ""}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200
-                       text-slate-700 text-[13px] font-bold hover:border-primary hover:text-primary
-                       active:scale-[0.97] disabled:opacity-50 transition-all shadow-sm"
-          >
-            {busy === "pdf" ? (
-              <div className="w-3.5 h-3.5 border-2 border-slate-300 border-t-slate-700 rounded-full animate-spin" />
-            ) : (
-              <FaRegFilePdf size={13} />
-            )}
-            PDF
-          </button>
-          <button
-            onClick={handlePrint}
-            disabled={busy !== ""}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground
-                       text-[13px] font-bold hover:bg-primary-hover active:scale-[0.97]
-                       disabled:opacity-50 shadow-lg shadow-primary/30 transition-all"
-          >
-            {busy === "print" ? (
-              <div className="w-3.5 h-3.5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <IoPrint size={13} />
-            )}
-            Print
-          </button>
-        </div>
       </div>
 
-      <div id="payslip">
-        <Payslip />
-      </div>
+      <Payslip />
     </div>
-  );
-};
+);
 
 export default Main;

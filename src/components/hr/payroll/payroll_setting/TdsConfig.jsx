@@ -179,7 +179,53 @@
 
 
 
-import React, { useEffect, useState } from "react";
+// import React, { useEffect, useState } from "react";
+// import { toast } from "react-toastify";
+// import { payrollAPI } from "../../../../services/api";
+
+// const TdsConfig = () => {
+//   const [selectedOption, setSelectedOption] = useState("Monthly");
+//   const [preference, setPreference] = useState("1");
+//   const [loading, setLoading] = useState(true);
+
+//   useEffect(() => { (async () => { try { const res = await payrollAPI.getSettings(); setSelectedOption(res.data.tds_calculation); setPreference(res.data.tds_preference); } catch { toast.error("Failed"); } finally { setLoading(false); } })(); }, []);
+//   useEffect(() => { if (loading) return; const t = setTimeout(async () => { try { await payrollAPI.updateSettings({ tds_calculation: selectedOption, tds_preference: preference }); } catch { } }, 500); return () => clearTimeout(t); }, [selectedOption, preference, loading]);
+
+//   if (loading) return <div className="p-6 text-center">Loading...</div>;
+
+//   return (
+//     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 max-w-2xl mx-auto space-y-8">
+//       <div>
+//         <h3 className="font-bold text-slate-800 mb-4">TDS Calculation Method</h3>
+//         <div className="flex flex-col sm:flex-row gap-4">
+//           {["Monthly","Yearly","Estimated"].map(o => (
+//             <button key={o} onClick={() => setSelectedOption(o)} className={`flex-1 py-3 px-4 rounded-xl border-2 text-sm font-bold transition-all ${selectedOption === o ? "border-primary bg-primary-soft text-primary" : "border-slate-200 text-slate-500 hover:border-slate-300"}`}>{o} TDS</button>
+//           ))}
+//         </div>
+//       </div>
+//       <div>
+//         <h3 className="font-bold text-slate-800 mb-4">Tax Deduction Preference</h3>
+//         <div className="space-y-3">
+//           {[{ val: "1", label: "Deduct Tax in subsequent payrolls of the financial year" }, { val: "2", label: "Deduct tax in the same payroll" }].map(p => (
+//             <label key={p.val} className={`flex items-center p-4 rounded-xl border-2 cursor-pointer transition-all ${preference === p.val ? "border-primary bg-primary-soft/50" : "border-slate-200 hover:border-slate-300"}`}>
+//               <input type="radio" checked={preference === p.val} onChange={() => setPreference(p.val)} className="w-4 h-4 accent-[var(--primary)] mr-3" />
+//               <span className="text-sm font-semibold text-slate-700">{p.label}</span>
+//             </label>
+//           ))}
+//         </div>
+//       </div>
+//     </div>
+//   );
+// };
+// export default TdsConfig;
+
+
+
+
+
+
+
+import React, { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { payrollAPI } from "../../../../services/api";
 
@@ -187,9 +233,40 @@ const TdsConfig = () => {
   const [selectedOption, setSelectedOption] = useState("Monthly");
   const [preference, setPreference] = useState("1");
   const [loading, setLoading] = useState(true);
+  const isDirty = useRef(false);
 
-  useEffect(() => { (async () => { try { const res = await payrollAPI.getSettings(); setSelectedOption(res.data.tds_calculation); setPreference(res.data.tds_preference); } catch { toast.error("Failed"); } finally { setLoading(false); } })(); }, []);
-  useEffect(() => { if (loading) return; const t = setTimeout(async () => { try { await payrollAPI.updateSettings({ tds_calculation: selectedOption, tds_preference: preference }); } catch { } }, 500); return () => clearTimeout(t); }, [selectedOption, preference, loading]);
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await payrollAPI.getSettings();
+        setSelectedOption(res.data.tds_calculation);
+        setPreference(res.data.tds_preference);
+      } catch {
+        toast.error("Failed to load TDS settings");
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    if (!isDirty.current) {
+      isDirty.current = true;
+      return;
+    }
+    const t = setTimeout(async () => {
+      try {
+        await payrollAPI.updateSettings({
+          tds_calculation: selectedOption,
+          tds_preference: preference,
+        });
+      } catch {
+        toast.error("Failed to save");
+      }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [selectedOption, preference, loading]);
 
   if (loading) return <div className="p-6 text-center">Loading...</div>;
 
@@ -198,17 +275,42 @@ const TdsConfig = () => {
       <div>
         <h3 className="font-bold text-slate-800 mb-4">TDS Calculation Method</h3>
         <div className="flex flex-col sm:flex-row gap-4">
-          {["Monthly","Yearly","Estimated"].map(o => (
-            <button key={o} onClick={() => setSelectedOption(o)} className={`flex-1 py-3 px-4 rounded-xl border-2 text-sm font-bold transition-all ${selectedOption === o ? "border-primary bg-primary-soft text-primary" : "border-slate-200 text-slate-500 hover:border-slate-300"}`}>{o} TDS</button>
+          {["Monthly", "Yearly", "Estimated"].map((o) => (
+            <button
+              key={o}
+              onClick={() => setSelectedOption(o)}
+              className={`flex-1 py-3 px-4 rounded-xl border-2 text-sm font-bold transition-all ${
+                selectedOption === o
+                  ? "border-primary bg-primary-soft text-primary"
+                  : "border-slate-200 text-slate-500 hover:border-slate-300"
+              }`}
+            >
+              {o} TDS
+            </button>
           ))}
         </div>
       </div>
       <div>
         <h3 className="font-bold text-slate-800 mb-4">Tax Deduction Preference</h3>
         <div className="space-y-3">
-          {[{ val: "1", label: "Deduct Tax in subsequent payrolls of the financial year" }, { val: "2", label: "Deduct tax in the same payroll" }].map(p => (
-            <label key={p.val} className={`flex items-center p-4 rounded-xl border-2 cursor-pointer transition-all ${preference === p.val ? "border-primary bg-primary-soft/50" : "border-slate-200 hover:border-slate-300"}`}>
-              <input type="radio" checked={preference === p.val} onChange={() => setPreference(p.val)} className="w-4 h-4 accent-[var(--primary)] mr-3" />
+          {[
+            { val: "1", label: "Deduct Tax in subsequent payrolls of the financial year" },
+            { val: "2", label: "Deduct tax in the same payroll" },
+          ].map((p) => (
+            <label
+              key={p.val}
+              className={`flex items-center p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                preference === p.val
+                  ? "border-primary bg-primary-soft/50"
+                  : "border-slate-200 hover:border-slate-300"
+              }`}
+            >
+              <input
+                type="radio"
+                checked={preference === p.val}
+                onChange={() => setPreference(p.val)}
+                className="w-4 h-4 accent-[var(--primary)] mr-3"
+              />
               <span className="text-sm font-semibold text-slate-700">{p.label}</span>
             </label>
           ))}
@@ -217,4 +319,5 @@ const TdsConfig = () => {
     </div>
   );
 };
+
 export default TdsConfig;

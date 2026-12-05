@@ -410,20 +410,21 @@
 
 
 
-
-
 // src/admin/options/users/User.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FiPlusCircle,
   FiX,
   FiMail,
   FiUserPlus,
   FiCheck,
+  FiRefreshCw,
 } from "react-icons/fi";
 import { FaPen } from "react-icons/fa";
 import { MdOutlinePeopleAlt } from "react-icons/md";
 import { BsListUl, BsGrid3X3Gap } from "react-icons/bs";
+
+import { employeesAPI, usersAPI } from "../../../services/api"; // ← adjust path if needed
 
 const ROLE_OPTIONS = [
   "Developer",
@@ -818,11 +819,88 @@ const InvitesGridView = ({ invites }) => (
   </div>
 );
 
+/* ---------- Helpers: map backend → UI shape ---------- */
+
+const unwrapList = (res) => {
+  // Handles: [ ... ], { data: [...] }, { data: { data: [...] } }, { items: [...] }
+  const d = res?.data;
+  if (Array.isArray(d)) return d;
+  if (Array.isArray(d?.data)) return d.data;
+  if (Array.isArray(d?.items)) return d.items;
+  if (Array.isArray(d?.results)) return d.results;
+  if (Array.isArray(res)) return res;
+  return [];
+};
+
+const toTitleCase = (s) =>
+  String(s || "")
+    .replace(/[_-]+/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+
+const formatDate = (val) => {
+  if (!val) return "—";
+  try {
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return String(val);
+    return d.toISOString().slice(0, 10);
+  } catch {
+    return String(val);
+  }
+};
+
+const mapEmployeeToUser = (e) => {
+  const name =
+    e.name ||
+    e.full_name ||
+    e.fullName ||
+    [e.first_name, e.last_name].filter(Boolean).join(" ") ||
+    e.email ||
+    "Unnamed";
+
+  const roleRaw =
+    e.role ||
+    e.designation ||
+    e.job_title ||
+    e.jobTitle ||
+    e.position ||
+    "Employee";
+
+  const isActive =
+    e.is_active !== undefined
+      ? Boolean(e.is_active)
+      : e.status
+      ? String(e.status).toLowerCase() === "active"
+      : true;
+
+  return {
+    id: e.id ?? e._id ?? e.user_id ?? e.email,
+    name,
+    email: e.email || e.work_email || "—",
+    role: toTitleCase(roleRaw),
+    joined: formatDate(
+      e.joined ||
+        e.joined_at ||
+        e.date_of_joining ||
+        e.dateOfJoining ||
+        e.created_at
+    ),
+    employee:
+      e.employee_id ||
+      e.employeeId ||
+      e.employee_code ||
+      e.emp_id ||
+      `EMP${e.id ?? ""}`,
+    status: isActive ? "Active" : "Inactive",
+    raw: e, // keep original in case you need it later
+  };
+};
+
 /* ---------- Main ---------- */
 
 function User() {
   const [activeSection, setActiveSection] = useState("users");
-  const [view, setView] = useState("list"); // 'list' | 'grid'
+  const [view, setView] = useState("list");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [invites, setInvites] = useState([]);
   const [formData, setFormData] = useState({
@@ -834,53 +912,54 @@ function User() {
   const [editingRole, setEditingRole] = useState(null);
   const [newRole, setNewRole] = useState("");
   const [toast, setToast] = useState(null);
-  const [users, setUsers] = useState([
-    {
-      name: "Ratnapriya",
-      email: "alice@example.com",
-      role: "Developer",
-      joined: "2023-01-15",
-      employee: "E123",
-      status: "Active",
-    },
-    {
-      name: "Ashwini",
-      email: "bob@example.com",
-      role: "Designer",
-      joined: "2022-11-23",
-      employee: "E456",
-      status: "Inactive",
-    },
-    {
-      name: "Raghavendra",
-      email: "charlie@example.com",
-      role: "Project Manager",
-      joined: "2023-03-10",
-      employee: "E789",
-      status: "Active",
-    },
-    {
-      name: "Premchand",
-      email: "david@example.com",
-      role: "QA Engineer",
-      joined: "2023-02-25",
-      employee: "E012",
-      status: "Active",
-    },
-    {
-      name: "NikilRaj",
-      email: "eva@example.com",
-      role: "Business Analyst",
-      joined: "2022-09-30",
-      employee: "E345",
-      status: "Inactive",
-    },
-  ]);
 
-  const showToast = (message, type = "success") => {
+  // ── backend data ──
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const showToast = useCallback((message, type = "success") => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 2200);
-  };
+  }, []);
+
+  const fetchEmployees = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      // 1st attempt: /employee/getAllEmployee  (your primary endpoint)
+      let data = [];
+      try {
+        const res = await employeesAPI.getAll();
+        data = unwrapList(res);
+      } catch (err1) {
+        // fallback: /auth/all-users (works if employee endpoint is broken)
+        if (err1?.response?.status === 404 || err1?.response?.status === 405) {
+          const res = await usersAPI.list();
+          data = unwrapList(res);
+        } else {
+          throw err1;
+        }
+      }
+
+      const mapped = data.map(mapEmployeeToUser);
+      setUsers(mapped);
+    } catch (err) {
+      console.error("Failed to load employees:", err);
+      setError(
+        err?.response?.data?.detail ||
+          err?.message ||
+          "Could not load employees"
+      );
+      setUsers([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchEmployees();
+  }, [fetchEmployees]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -951,16 +1030,29 @@ function User() {
   return (
     <div className="w-full space-y-5">
       {/* Header */}
-      <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-          Admin · Users
-        </p>
-        <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
-          Users & Invites
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Manage team members and pending invitations.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            Admin · Users
+          </p>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
+            Users & Invites
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Manage team members and pending invitations.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={fetchEmployees}
+          disabled={loading}
+          className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[12.5px] font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+          title="Refresh employees"
+        >
+          <FiRefreshCw className={loading ? "animate-spin" : ""} />
+          Refresh
+        </button>
       </div>
 
       {/* Toggle + actions */}
@@ -999,6 +1091,19 @@ function User() {
                     }}
                   >
                     {invites.length}
+                  </span>
+                )}
+                {key === "users" && users.length > 0 && (
+                  <span
+                    className="rounded-full px-1.5 py-0.5 text-[10px] font-bold"
+                    style={{
+                      backgroundColor: isActive
+                        ? T.primarySoft
+                        : "rgba(0,0,0,0.05)",
+                      color: isActive ? T.primary : "#64748b",
+                    }}
+                  >
+                    {users.length}
                   </span>
                 )}
               </button>
@@ -1041,7 +1146,36 @@ function User() {
       {/* Users */}
       {activeSection === "users" && (
         <>
-          {filteredUsers.length === 0 ? (
+          {loading ? (
+            <div className="rounded-2xl bg-white ring-1 ring-slate-200/70">
+              <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+                <FiRefreshCw className="mb-3 animate-spin text-2xl text-slate-400" />
+                <p className="text-sm font-semibold text-slate-800">
+                  Loading employees…
+                </p>
+              </div>
+            </div>
+          ) : error ? (
+            <div className="rounded-2xl bg-white ring-1 ring-rose-200">
+              <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+                  <FiX className="text-2xl" aria-hidden="true" />
+                </div>
+                <p className="text-sm font-semibold text-slate-800">
+                  Could not load employees
+                </p>
+                <p className="mt-1 max-w-md text-xs text-slate-500">{error}</p>
+                <button
+                  type="button"
+                  onClick={fetchEmployees}
+                  className="mt-4 flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-semibold text-white transition hover:brightness-110"
+                  style={{ background: T.gradient }}
+                >
+                  <FiRefreshCw /> Try again
+                </button>
+              </div>
+            </div>
+          ) : filteredUsers.length === 0 ? (
             <div className="rounded-2xl bg-white ring-1 ring-slate-200/70">
               <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
                 <div
@@ -1054,10 +1188,14 @@ function User() {
                   />
                 </div>
                 <p className="text-sm font-semibold text-slate-800">
-                  No users match this filter
+                  {users.length === 0
+                    ? "No employees yet"
+                    : "No users match this filter"}
                 </p>
                 <p className="mt-1 max-w-xs text-xs text-slate-500">
-                  Try changing the status filter to see more results.
+                  {users.length === 0
+                    ? "Employees you add will appear here."
+                    : "Try changing the status filter to see more results."}
                 </p>
               </div>
             </div>

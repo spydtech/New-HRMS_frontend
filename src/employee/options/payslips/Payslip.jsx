@@ -1428,7 +1428,7 @@
 
 
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { saveAs } from "file-saver";
 import { toast } from "react-toastify";
@@ -1436,10 +1436,13 @@ import {
   FiDownload, FiPrinter, FiArrowLeft, FiCalendar,
   FiInbox, FiClock,
 } from "react-icons/fi";
-import logo from "../../../assets/logo/logo.png";
-import { payrollAPI } from "../../../services/api";
+import {
+  bankAccountAPI,
+  companySettingsAPI,
+  payrollAPI,
+} from "../../../services/api";
 
-// ---------- helpers (UNCHANGED) ----------
+// ---------- Payslip helpers ----------
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
@@ -1493,9 +1496,139 @@ const periodOf = (slip) => {
   return { year: d.getFullYear(), month: d.getMonth() };
 };
 
-// ---------- PDF builder (UNCHANGED) ----------
-const buildPayslipPDF = async (slip, logoBytes) => {
-  // ... [copies the original exactly] ...
+const parsePayslipRows = (raw, fallbackRows) => {
+  let rows = raw;
+  if (typeof rows === "string") {
+    try {
+      rows = JSON.parse(rows);
+    } catch {
+      rows = null;
+    }
+  }
+  if (Array.isArray(rows) && rows.length) {
+    return rows
+      .filter((row) => row && row.name && Number.isFinite(Number(row.amount)))
+      .map((row) => [String(row.name), Number(row.amount)]);
+  }
+  return fallbackRows;
+};
+
+const earningRowsFor = (slip) =>
+  parsePayslipRows(slip.earnings_json, [
+    ["Basic", Number(slip.basic || 0)],
+    ["HRA", Number(slip.hra || 0)],
+    ["Allowances", Number(slip.allowances || 0)],
+    ["Bonus", Number(slip.bonus || 0)],
+    ["Arrears", Number(slip.arrears || 0)],
+  ]).filter(([name]) => !["lop", "loss of pay"].includes(name.trim().toLowerCase()));
+
+const deductionRowsFor = (slip) => {
+  const rows = parsePayslipRows(slip.deductions_json, [
+    ["Provident Fund", Number(slip.pf_employee || 0)],
+    ["ESI", Number(slip.esi_employee || 0)],
+    ["Professional Tax", Number(slip.professional_tax || 0)],
+    ["Income Tax (TDS)", Number(slip.income_tax || 0)],
+    ["Loan Repayment", Number(slip.loan_repayment || 0)],
+    ["Other Deductions", Number(slip.other_deductions || 0)],
+  ]);
+  const lopRow = ["LOP/Absence Adjustment", Number(slip.lop_amount || 0)];
+  const existingLopIndex = rows.findIndex(([name]) =>
+    /lop|loss of pay|absence adjustment/i.test(name)
+  );
+  if (existingLopIndex >= 0) {
+    return rows.map((row, index) => index === existingLopIndex ? lopRow : row);
+  }
+  return [...rows, lopRow];
+};
+
+const totalEarningsFor = (slip) =>
+  Number(slip.gross || 0) + Number(slip.lop_amount || 0);
+
+const totalDeductionsFor = (slip) =>
+  Number(slip.total_deductions || 0) + Number(slip.lop_amount || 0);
+
+const employeeDetailsFor = (slip, bankAccount) => {
+  const user = slip.user || {};
+  return {
+    left: [
+      ["Name:", user.name || "—"],
+      ["Designation:", user.designation || "—"],
+      ["Department:", user.department || "—"],
+      ["Bank Name:", bankAccount?.bankName || "—"],
+      ["Bank Account No.:", bankAccount?.accountNumber || "—"],
+      ["Branch / City:", [bankAccount?.branchName, bankAccount?.city].filter(Boolean).join(", ") || "—"],
+      ["Effective Work Days:", Number(slip.total_working_days || 0).toFixed(1)],
+    ],
+    right: [
+      ["Employee ID:", user.employee_id || user.employeeId || "—"],
+      ["Pay Period:", `${fmtDate(slip.pay_period_start)} - ${fmtDate(slip.pay_period_end)}`],
+      ["Account Holder:", bankAccount?.accountHolderName || user.name || "—"],
+      ["IFSC Code:", bankAccount?.ifscCode || "—"],
+      ["PAN No.:", user.pan_number || "—"],
+      ["Paid Days / LOP:", `${Number(slip.paid_days || 0).toFixed(1)} / ${Number(slip.lop_days || 0).toFixed(1)}`],
+    ],
+  };
+};
+
+const companyIdentifierFor = (company) =>
+  company?.cin
+    ? `CIN: ${company.cin}`
+    : [
+        company?.pan ? `PAN: ${company.pan}` : null,
+        company?.tan ? `TAN: ${company.tan}` : null,
+      ].filter(Boolean).join("  |  ");
+
+const embedPayslipLogo = async (pdfDoc, logo) => {
+  if (!logo?.bytes?.length) return null;
+  const bytes = new Uint8Array(logo.bytes);
+  const isPng =
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (isPng) return pdfDoc.embedPng(bytes);
+  if (isJpeg) return pdfDoc.embedJpg(bytes);
+
+  const objectUrl = URL.createObjectURL(
+    new Blob([bytes], { type: logo.contentType || "image/png" })
+  );
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("Unsupported company logo image"));
+      image.src = objectUrl;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Could not process the company logo image");
+    context.drawImage(image, 0, 0);
+    const pngBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!pngBlob) throw new Error("Could not convert the company logo image");
+    return pdfDoc.embedPng(new Uint8Array(await pngBlob.arrayBuffer()));
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+};
+
+const wrapText = (text, font, size, maxWidth) => {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = "";
+  words.forEach((word) => {
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && font.widthOfTextAtSize(candidate, size) > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  });
+  if (line) lines.push(line);
+  return lines;
+};
+
+const buildPayslipPDF = async (slip, logoBytes, company, bankAccount) => {
   const pdfDoc = await PDFDocument.create();
   const A4_W = 595;
   const A4_H = 842;
@@ -1510,16 +1643,10 @@ const buildPayslipPDF = async (slip, logoBytes) => {
 
   const BLACK = rgb(0, 0, 0);
   const DARK = rgb(0.12, 0.12, 0.12);
-  const GREY_BG = rgb(0.94, 0.94, 0.94);
-  const LINE_GREY = rgb(0.75, 0.75, 0.75);
   const MUTED = rgb(0.35, 0.35, 0.35);
 
-  let logoImage = null;
-  try {
-    if (logoBytes) logoImage = await pdfDoc.embedPng(logoBytes);
-  } catch { /* no logo */ }
-
-  const u = slip.user || {};
+  const logoImage = await embedPayslipLogo(pdfDoc, logoBytes);
+  const employeeDetails = employeeDetailsFor(slip, bankAccount);
   const periodDate = new Date(slip.pay_period_start || slip.created_at);
   const monthName = MONTHS[periodDate.getMonth()];
   const yearNum = periodDate.getFullYear();
@@ -1529,29 +1656,42 @@ const buildPayslipPDF = async (slip, logoBytes) => {
     page.drawText(text, { x: (width - w) / 2, y, size, font, color });
   };
 
+  const centerInBox = (text, left, boxWidth, y, font, size, color = BLACK) => {
+    const textWidth = font.widthOfTextAtSize(text, size);
+    page.drawText(text, {
+      x: left + (boxWidth - textWidth) / 2,
+      y,
+      size,
+      font,
+      color,
+    });
+  };
+
   const rightAlign = (text, rightX, y, font, size, color = BLACK) => {
     const w = font.widthOfTextAtSize(text, size);
     page.drawText(text, { x: rightX - w, y, size, font, color });
   };
 
-  center("SPY D TECHNOLOGY", 775, timesBold, 15);
-
-  const logoLeftX = 45;
-  const logoTopY = 760;
-  const logoW = 115;
+  const companyName = company?.legal_name || company?.company_name || company?.name || "Company";
+  center(companyName, 778, timesBold, 15);
   if (logoImage) {
-    const ar = logoImage.height / logoImage.width;
-    const lh = logoW * ar;
+    const scale = Math.min(120 / logoImage.width, 28 / logoImage.height);
+    const logoW = logoImage.width * scale;
+    const logoH = logoImage.height * scale;
     page.drawImage(logoImage, {
-      x: logoLeftX, y: logoTopY - lh, width: logoW, height: lh,
+      x: 42, y: 762 - logoH, width: logoW, height: logoH,
     });
   }
 
-  const addrCenterY = logoTopY - 10;
-  center("505/B-508, Fifth Floor, Sandhya Techno-1, Raidurg, Pan Maktha Village,", addrCenterY, helv, 8);
-  center("Serilingampally Mandal, RR Dist, Hyderabad-500081", addrCenterY - 11, helv, 8);
-  center("CIN: U62020TS2023PTC173263", 700, helv, 10);
-  center(`Payslip for the Month of ${monthName}, ${yearNum}`, 670, times, 15);
+  const addressLeft = 165;
+  const addressWidth = width - addressLeft - 42;
+  const addressLines = wrapText(company?.address, helv, 8, addressWidth).slice(0, 2);
+  addressLines.forEach((line, index) =>
+    centerInBox(line, addressLeft, addressWidth, 750 - index * 11, helv, 8, MUTED)
+  );
+  const companyIdentifier = companyIdentifierFor(company);
+  if (companyIdentifier) center(companyIdentifier, 718, helv, 9, MUTED);
+  center(`Payslip for the Month of ${monthName}, ${yearNum}`, 676, times, 15);
 
   const marginX = 42;
   const rightX = width - 42;
@@ -1560,7 +1700,9 @@ const buildPayslipPDF = async (slip, logoBytes) => {
 
   const empTop = 645;
   const empRowH = 18;
-  const empRows = 6;
+  const leftEmp = employeeDetails.left;
+  const rightEmp = employeeDetails.right;
+  const empRows = Math.max(leftEmp.length, rightEmp.length);
   const empH = empRows * empRowH;
   const empBottom = empTop - empH;
 
@@ -1573,53 +1715,32 @@ const buildPayslipPDF = async (slip, logoBytes) => {
     thickness: 0.8, color: BLACK,
   });
 
-  const leftEmp = [
-    ["Name:", u.name || "—"],
-    ["Designation:", u.designation || "—"],
-    ["Department:", u.department || "—"],
-    ["Location:", "Hyderabad"],
-    ["Effective Work Days:", "30"],
-    ["LOP:", Number(slip.lop_days || 0).toFixed(1)],
-  ];
-  const rightEmp = [
-    ["Employee ID:", u.employeeId || "—"],
-    ["Bank Name:", u.bankName || "HDFC BANK"],
-    ["Bank Account No.:", u.bankAccount || "—"],
-    ["PAN No.:", u.panNumber || "—"],
-    ["UAN No.:", u.uanNumber || "—"],
-    ["", ""],
-  ];
-
-  const drawEmpRow = (label, value, startX, rowTop, labelWidth) => {
-    page.drawText(label, { x: startX + 8, y: rowTop - empRowH + 6, size: 9, font: helv, color: BLACK });
-    page.drawText(String(value), { x: startX + labelWidth, y: rowTop - empRowH + 6, size: 9, font: helvBold, color: BLACK });
+  const drawEmpRow = (label, value, startX, rowTop, endX) => {
+    const textY = rowTop - empRowH + 5;
+    page.drawText(label, { x: startX + 7, y: textY, size: 8, font: helv, color: BLACK });
+    const valueText = String(value);
+    const labelWidth = helv.widthOfTextAtSize(label, 8);
+    const availableWidth = endX - startX - labelWidth - 19;
+    const valueSize = Math.min(8, availableWidth / Math.max(helvBold.widthOfTextAtSize(valueText, 8), 1) * 8);
+    page.drawText(valueText, {
+      x: startX + labelWidth + 14,
+      y: textY,
+      size: Math.max(5, valueSize),
+      font: helvBold,
+      color: BLACK,
+    });
   };
 
   leftEmp.forEach((row, i) => {
     const rowTop = empTop - i * empRowH;
-    drawEmpRow(row[0], row[1], marginX, rowTop, 110);
-    if (i < empRows - 1) {
-      page.drawLine({
-        start: { x: marginX, y: rowTop - empRowH },
-        end: { x: midX, y: rowTop - empRowH },
-        thickness: 0.4, color: LINE_GREY,
-      });
-    }
+    drawEmpRow(row[0], row[1], marginX, rowTop, midX);
   });
   rightEmp.forEach((row, i) => {
-    if (!row[0]) return;
     const rowTop = empTop - i * empRowH;
-    drawEmpRow(row[0], row[1], midX, rowTop, 110);
-    if (i < empRows - 1) {
-      page.drawLine({
-        start: { x: midX, y: rowTop - empRowH },
-        end: { x: rightX, y: rowTop - empRowH },
-        thickness: 0.4, color: LINE_GREY,
-      });
-    }
+    drawEmpRow(row[0], row[1], midX, rowTop, rightX);
   });
 
-  let y = empBottom - 25;
+  let y = empBottom - 18;
   const leftTableX = marginX;
   const rightTableX = midX;
   const leftTableW = midX - marginX;
@@ -1628,11 +1749,11 @@ const buildPayslipPDF = async (slip, logoBytes) => {
 
   page.drawRectangle({
     x: leftTableX, y: y - headerH, width: leftTableW, height: headerH,
-    borderColor: BLACK, borderWidth: 0.8, color: GREY_BG,
+    borderColor: BLACK, borderWidth: 0.8,
   });
   page.drawRectangle({
     x: rightTableX, y: y - headerH, width: rightTableW, height: headerH,
-    borderColor: BLACK, borderWidth: 0.8, color: GREY_BG,
+    borderColor: BLACK, borderWidth: 0.8,
   });
   page.drawText("Earnings", { x: leftTableX + 10, y: y - headerH + 7, size: 10, font: helvBold, color: BLACK });
   rightAlign("Amount", leftTableX + leftTableW - 10, y - headerH + 7, helvBold, 10);
@@ -1641,27 +1762,10 @@ const buildPayslipPDF = async (slip, logoBytes) => {
 
   y -= headerH;
 
-  const medical = 1250;
-  const conveyance = 1600;
-  const special = Math.max(0, Number(slip.allowances || 0) - medical - conveyance);
-
-  const earningsRows = [
-    ["Basic", Number(slip.basic)],
-    ["HRA", Number(slip.hra)],
-    ["Medical Allowance", medical],
-    ["Conveyance Allowance", conveyance],
-    ["Special Allowance", special],
-  ];
-  const deductionsRows = [
-    ["PF Employee", Number(slip.pf_employee)],
-    ["PT", Number(slip.professional_tax)],
-    ["", null],
-    ["", null],
-    ["", null],
-  ];
-
-  const bodyRows = earningsRows.length;
-  const bodyRowH = 20;
+  const earningsRows = earningRowsFor(slip);
+  const deductionsRows = deductionRowsFor(slip);
+  const bodyRows = Math.max(earningsRows.length, deductionsRows.length);
+  const bodyRowH = Math.max(14, Math.min(20, 180 / bodyRows));
   const bodyH = bodyRows * bodyRowH;
   const bodyBottom = y - bodyH;
 
@@ -1676,29 +1780,15 @@ const buildPayslipPDF = async (slip, logoBytes) => {
 
   earningsRows.forEach((row, i) => {
     const rowTop = y - i * bodyRowH;
-    page.drawText(row[0], { x: leftTableX + 10, y: rowTop - bodyRowH + 7, size: 9, font: helv, color: DARK });
-    rightAlign(formatCurrency(row[1]), leftTableX + leftTableW - 10, rowTop - bodyRowH + 7, helv, 9, DARK);
-    if (i < bodyRows - 1) {
-      page.drawLine({
-        start: { x: leftTableX, y: rowTop - bodyRowH },
-        end: { x: leftTableX + leftTableW, y: rowTop - bodyRowH },
-        thickness: 0.4, color: LINE_GREY,
-      });
-    }
+    page.drawText(row[0], { x: leftTableX + 10, y: rowTop - bodyRowH + 6, size: 8, font: helv, color: DARK });
+    rightAlign(formatCurrency(row[1]), leftTableX + leftTableW - 10, rowTop - bodyRowH + 6, helv, 8, DARK);
   });
 
   deductionsRows.forEach((row, i) => {
     const rowTop = y - i * bodyRowH;
     if (row[0]) {
       page.drawText(row[0], { x: rightTableX + 10, y: rowTop - bodyRowH + 7, size: 9, font: helv, color: DARK });
-      rightAlign(formatCurrency(row[1]), rightTableX + rightTableW - 10, rowTop - bodyRowH + 7, helv, 9, DARK);
-    }
-    if (i < bodyRows - 1) {
-      page.drawLine({
-        start: { x: rightTableX, y: rowTop - bodyRowH },
-        end: { x: rightTableX + rightTableW, y: rowTop - bodyRowH },
-        thickness: 0.4, color: LINE_GREY,
-      });
+      rightAlign(formatCurrency(row[1]), rightTableX + rightTableW - 10, rowTop - bodyRowH + 6, helv, 8, DARK);
     }
   });
 
@@ -1707,17 +1797,18 @@ const buildPayslipPDF = async (slip, logoBytes) => {
 
   page.drawRectangle({
     x: leftTableX, y: y - totalRowH, width: leftTableW, height: totalRowH,
-    borderColor: BLACK, borderWidth: 0.8, color: GREY_BG,
+    borderColor: BLACK, borderWidth: 0.8,
   });
   page.drawRectangle({
     x: rightTableX, y: y - totalRowH, width: rightTableW, height: totalRowH,
-    borderColor: BLACK, borderWidth: 0.8, color: GREY_BG,
+    borderColor: BLACK, borderWidth: 0.8,
   });
 
-  page.drawText("Total Earnings (Rs)", { x: leftTableX + 10, y: y - totalRowH + 7, size: 10, font: helvBold, color: BLACK });
-  rightAlign(formatCurrency(Number(slip.gross)), leftTableX + leftTableW - 10, y - totalRowH + 7, helvBold, 10);
-  page.drawText("Total Deductions (Rs)", { x: rightTableX + 10, y: y - totalRowH + 7, size: 10, font: helvBold, color: BLACK });
-  rightAlign(formatCurrency(Number(slip.total_deductions)), rightTableX + rightTableW - 10, y - totalRowH + 7, helvBold, 10);
+  const currencyLabel = company?.currency === "INR" || !company?.currency ? "Rs" : company.currency;
+  page.drawText(`Total Earnings (${currencyLabel})`, { x: leftTableX + 10, y: y - totalRowH + 7, size: 10, font: helvBold, color: BLACK });
+  rightAlign(formatCurrency(totalEarningsFor(slip)), leftTableX + leftTableW - 10, y - totalRowH + 7, helvBold, 10);
+  page.drawText(`Total Deductions (${currencyLabel})`, { x: rightTableX + 10, y: y - totalRowH + 7, size: 10, font: helvBold, color: BLACK });
+  rightAlign(formatCurrency(totalDeductionsFor(slip)), rightTableX + rightTableW - 10, y - totalRowH + 7, helvBold, 10);
 
   y -= totalRowH + 26;
 
@@ -1743,6 +1834,9 @@ function Payslip() {
   const [selectedYear, setSelectedYear] = useState("");
   const [selectedMonth, setSelectedMonth] = useState("");
   const [preview, setPreview] = useState(null);
+  const [companyInfo, setCompanyInfo] = useState({});
+  const [bankAccount, setBankAccount] = useState(null);
+  const [supplementalDataError, setSupplementalDataError] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [printing, setPrinting] = useState(false);
 
@@ -1765,6 +1859,20 @@ function Payslip() {
         setPendingRuns(all.filter((r) => !r.canDownload));
       } catch {
         setPendingRuns([]);
+      }
+      try {
+        const companyRes = await companySettingsAPI.getLogo();
+        setCompanyInfo(companyRes.data || {});
+      } catch {
+        setSupplementalDataError(true);
+        toast.error("Could not load company payslip details");
+      }
+      try {
+        const bankRes = await bankAccountAPI.get();
+        setBankAccount(bankRes.data || null);
+      } catch {
+        setSupplementalDataError(true);
+        toast.error("Could not load your bank account details");
       }
       setLoading(false);
     })();
@@ -1822,20 +1930,25 @@ function Payslip() {
   };
 
   const fetchLogoBytes = async () => {
-    try {
-      const r = await fetch(logo);
-      return await r.arrayBuffer();
-    } catch {
-      return null;
-    }
+    if (!companyInfo.logo_url) return null;
+    const response = await fetch(companyInfo.logo_url);
+    if (!response.ok) throw new Error("Company logo could not be downloaded");
+    return {
+      bytes: new Uint8Array(await response.arrayBuffer()),
+      contentType: response.headers.get("content-type"),
+    };
   };
 
   const handleDownloadPDF = async () => {
     if (!preview) return;
+    if (supplementalDataError) {
+      toast.error("Payslip details could not be loaded. Refresh and try again.");
+      return;
+    }
     setGenerating(true);
     try {
       const logoBytes = await fetchLogoBytes();
-      const bytes = await buildPayslipPDF(preview, logoBytes);
+      const bytes = await buildPayslipPDF(preview, logoBytes, companyInfo, bankAccount);
       const per = periodOf(preview);
       saveAs(
         new Blob([bytes], { type: "application/pdf" }),
@@ -1852,10 +1965,14 @@ function Payslip() {
 
   const handlePrintPDF = async () => {
     if (!preview) return;
+    if (supplementalDataError) {
+      toast.error("Payslip details could not be loaded. Refresh and try again.");
+      return;
+    }
     setPrinting(true);
     try {
       const logoBytes = await fetchLogoBytes();
-      const bytes = await buildPayslipPDF(preview, logoBytes);
+      const bytes = await buildPayslipPDF(preview, logoBytes, companyInfo, bankAccount);
       const blob = new Blob([bytes], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const iframe = document.createElement("iframe");
@@ -2012,6 +2129,16 @@ function Payslip() {
     );
   }
 
+  const previewPeriod = periodOf(preview);
+  const previewDetails = employeeDetailsFor(preview, bankAccount);
+  const previewEarnings = earningRowsFor(preview);
+  const previewDeductions = deductionRowsFor(preview);
+  const previewBodyRows = Math.max(previewEarnings.length, previewDeductions.length);
+  const previewCompanyName =
+    companyInfo.legal_name || companyInfo.company_name || companyInfo.name || "Company";
+  const previewCurrencyLabel =
+    companyInfo.currency === "INR" || !companyInfo.currency ? "Rs" : companyInfo.currency;
+
   // ============ PREVIEW VIEW ============
   return (
     <div className="pb-6">
@@ -2050,136 +2177,98 @@ function Payslip() {
           </div>
         </div>
 
-        {/* Payslip paper */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-6 md:p-8 shadow-2xl">
-          <div className="text-center border-b-2 border-slate-800 pb-4">
-            <img src={logo} alt="Logo" className="h-14 mx-auto mb-2 object-contain" />
-            <h1 className="text-[18px] font-black text-slate-900 tracking-tight">
-              SPY D TECHNOLOGY PVT LTD
+        <div className="mx-auto max-w-3xl border border-black bg-white px-5 py-7 text-slate-950 shadow-xl sm:px-9">
+          <div className="relative border-b border-black pb-4 text-center">
+            {companyInfo.logo_url && (
+              <img
+                src={companyInfo.logo_url}
+                alt="Company logo"
+                className="mx-auto mb-2 h-8 w-28 object-contain sm:absolute sm:left-0 sm:top-3 sm:mb-0"
+              />
+            )}
+            <h1 className="text-[17px] font-black uppercase tracking-tight">
+              {previewCompanyName}
             </h1>
-            <p className="text-[10px] text-slate-500 leading-tight mt-1">
-              Meera Complex, Plot No 852, 2nd Floor, Madhapur, 100 Feet Road, Hyderabad, Telangana - 500081
+            <p className="mx-auto mt-1 max-w-xl whitespace-pre-line text-[10px] leading-tight text-slate-700">
+              {companyInfo.address || ""}
             </p>
-            <p className="text-[12px] font-bold text-primary mt-2 uppercase tracking-wider">
-              Payslip for {MONTHS[periodOf(preview).month]} {periodOf(preview).year}
-            </p>
-          </div>
-
-          {/* Employee details */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-5 border-b border-slate-100">
-            {[
-              { label: "Employee", value: preview.user?.name || "—" },
-              { label: "Employee ID", value: preview.user?.employeeId || "—" },
-              { label: "Designation", value: preview.user?.designation || "—" },
-              { label: "Pay Period", value: `${fmtDate(preview.pay_period_start)} – ${fmtDate(preview.pay_period_end)}` },
-            ].map((f, i) => (
-              <div key={i}>
-                <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
-                  {f.label}
-                </p>
-                <p className="text-[12px] font-bold text-slate-800 mt-0.5">
-                  {f.value}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {/* Days row */}
-          <div className="grid grid-cols-4 gap-3 py-4 border-b border-slate-100">
-            {[
-              { label: "Actual Payable", value: "30.0" },
-              { label: "Working Days", value: "30.0" },
-              { label: "LOP Days", value: Number(preview.lop_days || 0).toFixed(1) },
-              { label: "Days Payable", value: "30.0" },
-            ].map((d, i) => (
-              <div key={i} className="text-center">
-                <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
-                  {d.label}
-                </p>
-                <p className="text-[14px] font-black text-slate-800 tabular-nums mt-0.5">
-                  {d.value}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {/* Earnings / Deductions grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-5">
-            {/* Earnings */}
-            <div>
-              <h3 className="text-[11px] font-black uppercase tracking-widest text-primary mb-2 pb-1 border-b border-primary/30">
-                Earnings
-              </h3>
-              <div className="space-y-2">
-                {[
-                  ["Basic", Number(preview.basic)],
-                  ["HRA", Number(preview.hra)],
-                  ["Allowances", Number(preview.allowances)],
-                ].map(([l, v]) => (
-                  <div key={l} className="flex justify-between text-[12px]">
-                    <span className="text-slate-600">{l}</span>
-                    <span className="font-bold text-slate-800 tabular-nums">
-                      {formatCurrency(v)}
-                    </span>
-                  </div>
-                ))}
-                <div className="flex justify-between pt-2 border-t border-slate-200 text-[13px]">
-                  <span className="font-black text-slate-800">Gross (A)</span>
-                  <span className="font-black text-primary tabular-nums">
-                    {formatCurrency(preview.gross)}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Deductions */}
-            <div>
-              <h3 className="text-[11px] font-black uppercase tracking-widest text-rose-600 mb-2 pb-1 border-b border-rose-300">
-                Deductions
-              </h3>
-              <div className="space-y-2">
-                {[
-                  ["PF Employee", Number(preview.pf_employee)],
-                  ["PT", Number(preview.professional_tax)],
-                  ["Income Tax", Number(preview.income_tax)],
-                ].map(([l, v]) => (
-                  <div key={l} className="flex justify-between text-[12px]">
-                    <span className="text-slate-600">{l}</span>
-                    <span className="font-bold text-slate-800 tabular-nums">
-                      {formatCurrency(v)}
-                    </span>
-                  </div>
-                ))}
-                <div className="flex justify-between pt-2 border-t border-slate-200 text-[13px]">
-                  <span className="font-black text-slate-800">Deductions (C)</span>
-                  <span className="font-black text-rose-600 tabular-nums">
-                    {formatCurrency(preview.total_deductions)}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Net pay */}
-          <div className="pt-4 border-t-2 border-slate-800">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  Net Salary (A - C)
-                </p>
-                <p className="text-[10px] text-slate-500 mt-0.5 capitalize">
-                  {numberToWords(preview.net_amount)} Only
-                </p>
-              </div>
-              <p className="text-[24px] md:text-[28px] font-black text-primary tabular-nums">
-                ₹ {formatCurrency(preview.net_amount)}
+            {companyIdentifierFor(companyInfo) && (
+              <p className="mt-2 text-[10px] text-slate-700">
+                {companyIdentifierFor(companyInfo)}
               </p>
-            </div>
+            )}
+            <p className="mt-7 text-[15px] font-medium">
+              Payslip for the Month of {MONTHS[previewPeriod.month]}, {previewPeriod.year}
+            </p>
           </div>
 
-          <p className="text-center text-[9px] text-slate-400 mt-6 pt-4 border-t border-slate-100">
-            This is a computer-generated statement · No signature required
-          </p>
+          <div className="mt-5 grid grid-cols-1 border border-black text-[10px] sm:grid-cols-2">
+            {[previewDetails.left, previewDetails.right].map((column, columnIndex) => (
+              <div
+                key={columnIndex}
+                className={columnIndex === 0 ? "sm:border-r sm:border-black" : ""}
+              >
+                {column.map(([label, value]) => (
+                  <div key={label} className="flex min-h-7 items-center px-2">
+                    <span className="w-[45%] shrink-0">{label}</span>
+                    <span className="min-w-0 break-words font-bold">{value}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 border border-black sm:grid-cols-2">
+            {[previewEarnings, previewDeductions].map((rows, columnIndex) => {
+              const isEarnings = columnIndex === 0;
+              const title = isEarnings ? "Earnings" : "Deductions";
+              const totalLabel = isEarnings
+                ? `Total Earnings (${previewCurrencyLabel})`
+                : `Total Deductions (${previewCurrencyLabel})`;
+              const totalValue = isEarnings
+                ? totalEarningsFor(preview)
+                : totalDeductionsFor(preview);
+              return (
+                <div
+                  key={title}
+                  className={columnIndex === 0 ? "border-b border-black sm:border-b-0 sm:border-r" : ""}
+                >
+                  <div className="flex h-7 items-center justify-between border-b border-black px-2 text-[10px] font-bold">
+                    <span>{title}</span>
+                    <span>Amount</span>
+                  </div>
+                  <div className="px-2 py-1">
+                    {Array.from({ length: previewBodyRows }, (_, index) => rows[index] || null).map((row, index) => (
+                      <div key={index} className="flex h-6 items-center justify-between text-[10px]">
+                        <span>{row?.[0] || ""}</span>
+                        <span className="font-medium tabular-nums">
+                          {row ? formatCurrency(row[1]) : ""}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex h-7 items-center justify-between border-t border-black px-2 text-[10px] font-bold">
+                    <span>{totalLabel}</span>
+                    <span className="tabular-nums">{formatCurrency(totalValue)}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-2">
+            <div className="flex items-center justify-between gap-4 text-[11px] font-bold">
+              <span>Net Pay For The Month:</span>
+              <span className="tabular-nums">{formatCurrency(preview.net_amount)}</span>
+            </div>
+            <p className="mt-5 text-[10px]">
+              (Rupees {numberToWords(preview.net_amount)} Only)
+            </p>
+          </div>
+
+          <div className="mt-7 border-t-2 border-black pt-2 text-center text-[10px]">
+            This is a system generated payslip and does not require signature.
+          </div>
         </div>
       </div>
     </div>

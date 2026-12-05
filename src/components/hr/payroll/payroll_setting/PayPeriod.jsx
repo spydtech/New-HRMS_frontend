@@ -223,7 +223,52 @@
 
 
 
-import React, { useEffect, useState } from "react";
+// import React, { useEffect, useState } from "react";
+// import { toast } from "react-toastify";
+// import { payrollAPI } from "../../../../services/api";
+
+// const PayPeriod = () => {
+//   const [selectedOption, setSelectedOption] = useState("yes");
+//   const [selectHolidays, setSelectHolidays] = useState("yes");
+//   const [percentOfGross, setPercentOfGross] = useState("20");
+//   const [loading, setLoading] = useState(true);
+
+//   useEffect(() => { (async () => { try { const res = await payrollAPI.getSettings(); setSelectedOption(res.data.include_weekly_offs ? "yes" : "no"); setSelectHolidays(res.data.include_holidays ? "yes" : "no"); setPercentOfGross(String(res.data.basic_percentage)); } catch { toast.error("Failed"); } finally { setLoading(false); } })(); }, []);
+//   useEffect(() => { if (loading) return; const t = setTimeout(async () => { try { await payrollAPI.updateSettings({ include_weekly_offs: selectedOption === "yes", include_holidays: selectHolidays === "yes", basic_percentage: Number(percentOfGross) || 0 }); } catch { } }, 500); return () => clearTimeout(t); }, [selectedOption, selectHolidays, percentOfGross, loading]);
+
+//   if (loading) return <div className="p-6 text-center">Loading...</div>;
+
+//   return (
+//     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6 max-w-2xl mx-auto">
+//       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b">
+//         <h3 className="font-bold text-slate-800">Frequency</h3>
+//         <span className="px-3 py-1 bg-slate-100 text-slate-600 font-bold rounded-lg text-sm">Monthly</span>
+//       </div>
+//       <div className="flex flex-col sm:flex-row justify-between gap-4">
+//         <h3 className="font-bold text-slate-800">Include Weekly Offs</h3>
+//         <div className="flex gap-4">{["yes", "no"].map(v => <label key={v} className="flex items-center text-sm font-semibold text-slate-700"><input type="radio" checked={selectedOption === v} onChange={() => setSelectedOption(v)} className="mr-2 accent-[var(--primary)]"/>{v.toUpperCase()}</label>)}</div>
+//       </div>
+//       <div className="flex flex-col sm:flex-row justify-between gap-4">
+//         <h3 className="font-bold text-slate-800">Include Holidays</h3>
+//         <div className="flex gap-4">{["yes", "no"].map(v => <label key={v} className="flex items-center text-sm font-semibold text-slate-700"><input type="radio" checked={selectHolidays === v} onChange={() => setSelectHolidays(v)} className="mr-2 accent-[var(--primary)]"/>{v.toUpperCase()}</label>)}</div>
+//       </div>
+//       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t">
+//         <h3 className="font-bold text-slate-800 w-full sm:w-auto">Basic Percentage</h3>
+//         <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg p-1 w-full sm:w-48 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-ring transition-all">
+//           <input type="number" value={percentOfGross} onChange={(e) => setPercentOfGross(e.target.value)} className="w-full bg-transparent px-3 outline-none text-sm font-semibold text-slate-800" />
+//           <span className="text-slate-400 text-sm pr-2">% of Gross</span>
+//         </div>
+//       </div>
+//     </div>
+//   );
+// };
+// export default PayPeriod;
+
+
+
+
+
+import React, { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { payrollAPI } from "../../../../services/api";
 
@@ -232,9 +277,42 @@ const PayPeriod = () => {
   const [selectHolidays, setSelectHolidays] = useState("yes");
   const [percentOfGross, setPercentOfGross] = useState("20");
   const [loading, setLoading] = useState(true);
+  const isDirty = useRef(false); // ✅ Skip first PUT on mount
 
-  useEffect(() => { (async () => { try { const res = await payrollAPI.getSettings(); setSelectedOption(res.data.include_weekly_offs ? "yes" : "no"); setSelectHolidays(res.data.include_holidays ? "yes" : "no"); setPercentOfGross(String(res.data.basic_percentage)); } catch { toast.error("Failed"); } finally { setLoading(false); } })(); }, []);
-  useEffect(() => { if (loading) return; const t = setTimeout(async () => { try { await payrollAPI.updateSettings({ include_weekly_offs: selectedOption === "yes", include_holidays: selectHolidays === "yes", basic_percentage: Number(percentOfGross) || 0 }); } catch { } }, 500); return () => clearTimeout(t); }, [selectedOption, selectHolidays, percentOfGross, loading]);
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await payrollAPI.getSettings();
+        setSelectedOption(res.data.include_weekly_offs ? "yes" : "no");
+        setSelectHolidays(res.data.include_holidays ? "yes" : "no");
+        setPercentOfGross(String(res.data.basic_percentage));
+      } catch {
+        toast.error("Failed to load settings");
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    if (!isDirty.current) {
+      isDirty.current = true;
+      return;
+    }
+    const t = setTimeout(async () => {
+      try {
+        await payrollAPI.updateSettings({
+          include_weekly_offs: selectedOption === "yes",
+          include_holidays: selectHolidays === "yes",
+          basic_percentage: Number(percentOfGross) || 0,
+        });
+      } catch {
+        toast.error("Failed to save");
+      }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [selectedOption, selectHolidays, percentOfGross, loading]);
 
   if (loading) return <div className="p-6 text-center">Loading...</div>;
 
@@ -246,20 +324,50 @@ const PayPeriod = () => {
       </div>
       <div className="flex flex-col sm:flex-row justify-between gap-4">
         <h3 className="font-bold text-slate-800">Include Weekly Offs</h3>
-        <div className="flex gap-4">{["yes", "no"].map(v => <label key={v} className="flex items-center text-sm font-semibold text-slate-700"><input type="radio" checked={selectedOption === v} onChange={() => setSelectedOption(v)} className="mr-2 accent-[var(--primary)]"/>{v.toUpperCase()}</label>)}</div>
+        <div className="flex gap-4">
+          {["yes", "no"].map((v) => (
+            <label key={v} className="flex items-center text-sm font-semibold text-slate-700">
+              <input
+                type="radio"
+                checked={selectedOption === v}
+                onChange={() => setSelectedOption(v)}
+                className="mr-2 accent-[var(--primary)]"
+              />
+              {v.toUpperCase()}
+            </label>
+          ))}
+        </div>
       </div>
       <div className="flex flex-col sm:flex-row justify-between gap-4">
         <h3 className="font-bold text-slate-800">Include Holidays</h3>
-        <div className="flex gap-4">{["yes", "no"].map(v => <label key={v} className="flex items-center text-sm font-semibold text-slate-700"><input type="radio" checked={selectHolidays === v} onChange={() => setSelectHolidays(v)} className="mr-2 accent-[var(--primary)]"/>{v.toUpperCase()}</label>)}</div>
+        <div className="flex gap-4">
+          {["yes", "no"].map((v) => (
+            <label key={v} className="flex items-center text-sm font-semibold text-slate-700">
+              <input
+                type="radio"
+                checked={selectHolidays === v}
+                onChange={() => setSelectHolidays(v)}
+                className="mr-2 accent-[var(--primary)]"
+              />
+              {v.toUpperCase()}
+            </label>
+          ))}
+        </div>
       </div>
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t">
         <h3 className="font-bold text-slate-800 w-full sm:w-auto">Basic Percentage</h3>
         <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg p-1 w-full sm:w-48 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-ring transition-all">
-          <input type="number" value={percentOfGross} onChange={(e) => setPercentOfGross(e.target.value)} className="w-full bg-transparent px-3 outline-none text-sm font-semibold text-slate-800" />
+          <input
+            type="number"
+            value={percentOfGross}
+            onChange={(e) => setPercentOfGross(e.target.value)}
+            className="w-full bg-transparent px-3 outline-none text-sm font-semibold text-slate-800"
+          />
           <span className="text-slate-400 text-sm pr-2">% of Gross</span>
         </div>
       </div>
     </div>
   );
 };
+
 export default PayPeriod;

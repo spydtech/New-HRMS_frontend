@@ -393,6 +393,166 @@
 
 
 
+// import React, { useEffect, useState } from "react";
+// import { FiPlus, FiTrash2, FiInfo, FiX } from "react-icons/fi";
+// import { toast } from "react-toastify";
+// import { payrollAPI, employeesAPI } from "../../../../services/api";
+
+// const PayrollBatches = ({ onBatchClick, onBatchesUpdate }) => {
+//   const [batches, setBatches] = useState([]);
+//   const [employees, setEmployees] = useState([]);
+//   const [loading, setLoading] = useState(true);
+//   const [showModal, setShowModal] = useState(false);
+//   const [batchName, setBatchName] = useState("");
+//   const [selectedMembers, setSelectedMembers] = useState({});
+//   const [saving, setSaving] = useState(false);
+
+//   const loadBatches = async () => {
+//     setLoading(true);
+//     try {
+//       const res = await payrollAPI.listBatches();
+//       setBatches(Array.isArray(res.data) ? res.data : []);
+//       onBatchesUpdate?.(res.data || []);
+//     } catch { toast.error("Failed to load batches"); }
+//     finally { setLoading(false); }
+//   };
+
+//   useEffect(() => {
+//     loadBatches();
+//     (async () => {
+//       try { const res = await employeesAPI.getAll(); setEmployees(Array.isArray(res.data) ? res.data : []); } catch (e) { console.error(e); }
+//     })();
+//   }, []);
+
+//   const toggleMember = (id) => {
+//     setSelectedMembers(prev => {
+//       const next = { ...prev };
+//       if (next[id]) delete next[id]; else next[id] = { basic: 0, hra: 0, allowances: 0 };
+//       return next;
+//     });
+//   };
+
+//   const updateField = (id, field, value) => {
+//     setSelectedMembers(prev => ({ ...prev, [id]: { ...prev[id], [field]: Number(value) || 0 } }));
+//   };
+
+//   const handleSave = async () => {
+//     if (!batchName.trim()) return toast.error("Batch name is required");
+//     const members = Object.entries(selectedMembers).map(([id, v]) => ({
+//       userId: Number(id), monthlyBasic: v.basic, monthlyHra: v.hra, monthlyAllowances: v.allowances, joinedOn: null,
+//     }));
+//     if (members.length === 0) return toast.error("Add at least one employee");
+
+//     setSaving(true);
+//     try {
+//       await payrollAPI.createBatch({ name: batchName.trim(), description: null, status: "Active", members });
+//       toast.success("Batch created successfully");
+//       setShowModal(false); setBatchName(""); setSelectedMembers({});
+//       await loadBatches();
+//     } catch (err) { toast.error(err?.response?.data?.detail || "Failed to save"); }
+//     finally { setSaving(false); }
+//   };
+
+//   const handleDelete = async (id, name) => {
+//     if (!window.confirm(`Delete batch "${name}"?`)) return;
+//     try { await payrollAPI.deleteBatch(id); toast.success("Deleted"); await loadBatches(); }
+//     catch (err) { toast.error("Failed to delete"); }
+//   };
+
+//   return (
+//     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+//       <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+//         <div className="flex items-center gap-2">
+//           <h3 className="font-bold text-slate-800">Payroll Batches</h3>
+//           <FiInfo className="text-slate-400" title="Group employees into batches for payroll." />
+//         </div>
+//         <button onClick={() => setShowModal(true)} className="flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground px-4 py-2 rounded-lg text-sm font-bold shadow-sm shadow-primary-sm transition-colors">
+//           <FiPlus size={16} /> Add Batch
+//         </button>
+//       </div>
+
+//       <div className="overflow-x-auto">
+//         <table className="w-full text-sm text-left whitespace-nowrap">
+//           <thead className="bg-slate-50 border-b border-slate-200">
+//             <tr>
+//               <th className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Batch Name</th>
+//               <th className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Employees</th>
+//               <th className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Last Run</th>
+//               <th className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Status</th>
+//               <th className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Action</th>
+//             </tr>
+//           </thead>
+//           <tbody className="divide-y divide-slate-100">
+//             {loading ? <tr><td colSpan={5} className="py-8 text-center text-slate-500">Loading...</td></tr> :
+//              batches.length === 0 ? <tr><td colSpan={5} className="py-8 text-center text-slate-500">No batches yet.</td></tr> :
+//              batches.map(b => (
+//               <tr key={b.id} onClick={() => onBatchClick?.(b)} className="hover:bg-slate-50/70 cursor-pointer transition-colors group">
+//                 <td className="py-3 px-4 font-bold text-primary group-hover:underline">{b.name}</td>
+//                 <td className="py-3 px-4 text-slate-600">{b.member_count}</td>
+//                 <td className="py-3 px-4 text-slate-600">{b.last_payroll_run_at ? new Date(b.last_payroll_run_at).toLocaleString() : "—"}</td>
+//                 <td className="py-3 px-4"><span className="px-2 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-md border border-emerald-200">{b.status}</span></td>
+//                 <td className="py-3 px-4 text-right">
+//                   <button onClick={(e) => { e.stopPropagation(); handleDelete(b.id, b.name); }} className="text-rose-500 hover:text-rose-700 p-2 rounded-lg hover:bg-rose-50 transition-colors">
+//                     <FiTrash2 size={16} />
+//                   </button>
+//                 </td>
+//               </tr>
+//             ))}
+//           </tbody>
+//         </table>
+//       </div>
+
+//       {showModal && (
+//         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in">
+//           <div className="bg-white w-full max-w-3xl rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+//             <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/50">
+//               <h2 className="font-bold text-lg text-slate-800">Create New Batch</h2>
+//               <button onClick={() => setShowModal(false)} className="text-slate-400 hover:bg-slate-200 p-1.5 rounded-lg"><FiX size={18}/></button>
+//             </div>
+//             <div className="p-6 overflow-y-auto space-y-4">
+//               <div>
+//                 <label className="block text-xs font-bold text-slate-700 mb-1">Batch Name *</label>
+//                 <input type="text" value={batchName} onChange={(e) => setBatchName(e.target.value)} className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none" placeholder="e.g. Full Time Batch" />
+//               </div>
+//               <div className="border border-slate-200 rounded-xl overflow-hidden">
+//                 <div className="bg-slate-50 grid grid-cols-5 gap-2 px-4 py-2 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+//                   <div>Select</div><div>Employee</div><div>Basic (₹)</div><div>HRA (₹)</div><div>Allowances (₹)</div>
+//                 </div>
+//                 <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
+//                   {employees.map(emp => {
+//                     const sel = selectedMembers[emp.id];
+//                     return (
+//                       <div key={emp.id} className={`grid grid-cols-5 gap-2 px-4 py-2 items-center text-sm transition-colors ${sel ? "bg-primary-soft/40" : "hover:bg-slate-50"}`}>
+//                         <input type="checkbox" checked={!!sel} onChange={() => toggleMember(emp.id)} className="w-4 h-4 accent-[var(--primary)] rounded border-slate-300 cursor-pointer" />
+//                         <div className="truncate">
+//                           <p className="font-semibold text-slate-800">{emp.name}</p>
+//                           <p className="text-[10px] text-slate-400 truncate">{emp.email}</p>
+//                         </div>
+//                         <input type="number" value={sel?.basic || ""} disabled={!sel} onChange={(e) => updateField(emp.id, "basic", e.target.value)} className="h-8 px-2 border border-slate-200 rounded text-xs focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none disabled:opacity-50" />
+//                         <input type="number" value={sel?.hra || ""} disabled={!sel} onChange={(e) => updateField(emp.id, "hra", e.target.value)} className="h-8 px-2 border border-slate-200 rounded text-xs focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none disabled:opacity-50" />
+//                         <input type="number" value={sel?.allowances || ""} disabled={!sel} onChange={(e) => updateField(emp.id, "allowances", e.target.value)} className="h-8 px-2 border border-slate-200 rounded text-xs focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none disabled:opacity-50" />
+//                       </div>
+//                     );
+//                   })}
+//                 </div>
+//               </div>
+//             </div>
+//             <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+//               <button onClick={() => setShowModal(false)} className="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-200 rounded-lg">Cancel</button>
+//               <button onClick={handleSave} disabled={saving} className="px-6 py-2 bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-bold rounded-lg shadow-sm shadow-primary-sm disabled:opacity-50">{saving ? "Saving..." : "Create Batch"}</button>
+//             </div>
+//           </div>
+//         </div>
+//       )}
+//     </div>
+//   );
+// };
+// export default PayrollBatches;
+
+
+
+
+
 import React, { useEffect, useState } from "react";
 import { FiPlus, FiTrash2, FiInfo, FiX } from "react-icons/fi";
 import { toast } from "react-toastify";
@@ -411,52 +571,91 @@ const PayrollBatches = ({ onBatchClick, onBatchesUpdate }) => {
     setLoading(true);
     try {
       const res = await payrollAPI.listBatches();
-      setBatches(Array.isArray(res.data) ? res.data : []);
-      onBatchesUpdate?.(res.data || []);
-    } catch { toast.error("Failed to load batches"); }
-    finally { setLoading(false); }
+      const list = Array.isArray(res.data) ? res.data : [];
+      setBatches(list);
+      onBatchesUpdate?.(list);
+    } catch {
+      toast.error("Failed to load batches");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     loadBatches();
     (async () => {
-      try { const res = await employeesAPI.getAll(); setEmployees(Array.isArray(res.data) ? res.data : []); } catch (e) { console.error(e); }
+      try {
+        const res = await employeesAPI.getAll();
+        // ✅ Handle both raw array and { data: [...] } wrappers
+        const list = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray(res.data?.data)
+          ? res.data.data
+          : [];
+        setEmployees(list);
+      } catch (e) {
+        console.error(e);
+        toast.error("Failed to load employees");
+      }
     })();
   }, []);
 
   const toggleMember = (id) => {
-    setSelectedMembers(prev => {
+    setSelectedMembers((prev) => {
       const next = { ...prev };
-      if (next[id]) delete next[id]; else next[id] = { basic: 0, hra: 0, allowances: 0 };
+      if (next[id]) delete next[id];
+      else next[id] = { basic: 0, hra: 0, allowances: 0 };
       return next;
     });
   };
 
   const updateField = (id, field, value) => {
-    setSelectedMembers(prev => ({ ...prev, [id]: { ...prev[id], [field]: Number(value) || 0 } }));
+    setSelectedMembers((prev) => ({
+      ...prev,
+      [id]: { ...prev[id], [field]: Number(value) || 0 },
+    }));
   };
 
   const handleSave = async () => {
     if (!batchName.trim()) return toast.error("Batch name is required");
     const members = Object.entries(selectedMembers).map(([id, v]) => ({
-      userId: Number(id), monthlyBasic: v.basic, monthlyHra: v.hra, monthlyAllowances: v.allowances, joinedOn: null,
+      userId: Number(id),
+      monthlyBasic: v.basic,
+      monthlyHra: v.hra,
+      monthlyAllowances: v.allowances,
+      joinedOn: null,
     }));
     if (members.length === 0) return toast.error("Add at least one employee");
 
     setSaving(true);
     try {
-      await payrollAPI.createBatch({ name: batchName.trim(), description: null, status: "Active", members });
+      await payrollAPI.createBatch({
+        name: batchName.trim(),
+        description: null,
+        status: "Active",
+        members,
+      });
       toast.success("Batch created successfully");
-      setShowModal(false); setBatchName(""); setSelectedMembers({});
+      setShowModal(false);
+      setBatchName("");
+      setSelectedMembers({});
       await loadBatches();
-    } catch (err) { toast.error(err?.response?.data?.detail || "Failed to save"); }
-    finally { setSaving(false); }
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || "Failed to save");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async (id, name) => {
     if (!window.confirm(`Delete batch "${name}"?`)) return;
-    try { await payrollAPI.deleteBatch(id); toast.success("Deleted"); await loadBatches(); }
-    catch (err) { toast.error("Failed to delete"); }
+    try {
+      await payrollAPI.deleteBatch(id);
+      toast.success("Deleted");
+      await loadBatches();
+    } catch {
+      toast.error("Failed to delete");
+    }
   };
 
   return (
@@ -466,7 +665,10 @@ const PayrollBatches = ({ onBatchClick, onBatchesUpdate }) => {
           <h3 className="font-bold text-slate-800">Payroll Batches</h3>
           <FiInfo className="text-slate-400" title="Group employees into batches for payroll." />
         </div>
-        <button onClick={() => setShowModal(true)} className="flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground px-4 py-2 rounded-lg text-sm font-bold shadow-sm shadow-primary-sm transition-colors">
+        <button
+          onClick={() => setShowModal(true)}
+          className="flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground px-4 py-2 rounded-lg text-sm font-bold shadow-sm shadow-primary-sm transition-colors"
+        >
           <FiPlus size={16} /> Add Batch
         </button>
       </div>
@@ -475,71 +677,122 @@ const PayrollBatches = ({ onBatchClick, onBatchesUpdate }) => {
         <table className="w-full text-sm text-left whitespace-nowrap">
           <thead className="bg-slate-50 border-b border-slate-200">
             <tr>
-              <th className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Batch Name</th>
-              <th className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Employees</th>
-              <th className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Last Run</th>
-              <th className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Status</th>
+              {["Batch Name", "Employees", "Last Run", "Status"].map((h) => (
+                <th key={h} className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">{h}</th>
+              ))}
               <th className="py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {loading ? <tr><td colSpan={5} className="py-8 text-center text-slate-500">Loading...</td></tr> :
-             batches.length === 0 ? <tr><td colSpan={5} className="py-8 text-center text-slate-500">No batches yet.</td></tr> :
-             batches.map(b => (
-              <tr key={b.id} onClick={() => onBatchClick?.(b)} className="hover:bg-slate-50/70 cursor-pointer transition-colors group">
-                <td className="py-3 px-4 font-bold text-primary group-hover:underline">{b.name}</td>
-                <td className="py-3 px-4 text-slate-600">{b.member_count}</td>
-                <td className="py-3 px-4 text-slate-600">{b.last_payroll_run_at ? new Date(b.last_payroll_run_at).toLocaleString() : "—"}</td>
-                <td className="py-3 px-4"><span className="px-2 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-md border border-emerald-200">{b.status}</span></td>
-                <td className="py-3 px-4 text-right">
-                  <button onClick={(e) => { e.stopPropagation(); handleDelete(b.id, b.name); }} className="text-rose-500 hover:text-rose-700 p-2 rounded-lg hover:bg-rose-50 transition-colors">
-                    <FiTrash2 size={16} />
-                  </button>
-                </td>
-              </tr>
-            ))}
+            {loading ? (
+              <tr><td colSpan={5} className="py-8 text-center text-slate-500">Loading...</td></tr>
+            ) : batches.length === 0 ? (
+              <tr><td colSpan={5} className="py-8 text-center text-slate-500">No batches yet.</td></tr>
+            ) : (
+              batches.map((b) => (
+                <tr
+                  key={b.id}
+                  onClick={() => onBatchClick?.(b)}
+                  className="hover:bg-slate-50/70 cursor-pointer transition-colors group"
+                >
+                  <td className="py-3 px-4 font-bold text-primary group-hover:underline">{b.name}</td>
+                  <td className="py-3 px-4 text-slate-600">{b.member_count}</td>
+                  <td className="py-3 px-4 text-slate-600">
+                    {b.last_payroll_run_at ? new Date(b.last_payroll_run_at).toLocaleString() : "—"}
+                  </td>
+                  <td className="py-3 px-4">
+                    <span className="px-2 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-md border border-emerald-200">
+                      {b.status}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 text-right">
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleDelete(b.id, b.name); }}
+                      className="text-rose-500 hover:text-rose-700 p-2 rounded-lg hover:bg-rose-50 transition-colors"
+                    >
+                      <FiTrash2 size={16} />
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
           <div className="bg-white w-full max-w-3xl rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
             <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/50">
               <h2 className="font-bold text-lg text-slate-800">Create New Batch</h2>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:bg-slate-200 p-1.5 rounded-lg"><FiX size={18}/></button>
+              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:bg-slate-200 p-1.5 rounded-lg">
+                <FiX size={18} />
+              </button>
             </div>
             <div className="p-6 overflow-y-auto space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Batch Name *</label>
-                <input type="text" value={batchName} onChange={(e) => setBatchName(e.target.value)} className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none" placeholder="e.g. Full Time Batch" />
+                <input
+                  type="text"
+                  value={batchName}
+                  onChange={(e) => setBatchName(e.target.value)}
+                  className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none"
+                  placeholder="e.g. Full Time Batch"
+                />
               </div>
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
+              <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                <div className="min-w-[700px]">
                 <div className="bg-slate-50 grid grid-cols-5 gap-2 px-4 py-2 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   <div>Select</div><div>Employee</div><div>Basic (₹)</div><div>HRA (₹)</div><div>Allowances (₹)</div>
                 </div>
                 <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
-                  {employees.map(emp => {
+                  {employees.map((emp) => {
                     const sel = selectedMembers[emp.id];
                     return (
-                      <div key={emp.id} className={`grid grid-cols-5 gap-2 px-4 py-2 items-center text-sm transition-colors ${sel ? "bg-primary-soft/40" : "hover:bg-slate-50"}`}>
-                        <input type="checkbox" checked={!!sel} onChange={() => toggleMember(emp.id)} className="w-4 h-4 accent-[var(--primary)] rounded border-slate-300 cursor-pointer" />
+                      <div
+                        key={emp.id}
+                        className={`grid grid-cols-5 gap-2 px-4 py-2 items-center text-sm transition-colors ${
+                          sel ? "bg-primary-soft/40" : "hover:bg-slate-50"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={!!sel}
+                          onChange={() => toggleMember(emp.id)}
+                          className="w-4 h-4 accent-[var(--primary)] rounded border-slate-300 cursor-pointer"
+                        />
                         <div className="truncate">
                           <p className="font-semibold text-slate-800">{emp.name}</p>
                           <p className="text-[10px] text-slate-400 truncate">{emp.email}</p>
                         </div>
-                        <input type="number" value={sel?.basic || ""} disabled={!sel} onChange={(e) => updateField(emp.id, "basic", e.target.value)} className="h-8 px-2 border border-slate-200 rounded text-xs focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none disabled:opacity-50" />
-                        <input type="number" value={sel?.hra || ""} disabled={!sel} onChange={(e) => updateField(emp.id, "hra", e.target.value)} className="h-8 px-2 border border-slate-200 rounded text-xs focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none disabled:opacity-50" />
-                        <input type="number" value={sel?.allowances || ""} disabled={!sel} onChange={(e) => updateField(emp.id, "allowances", e.target.value)} className="h-8 px-2 border border-slate-200 rounded text-xs focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none disabled:opacity-50" />
+                        {["basic", "hra", "allowances"].map((f) => (
+                          <input
+                            key={f}
+                            type="number"
+                            value={sel?.[f] || ""}
+                            disabled={!sel}
+                            onChange={(e) => updateField(emp.id, f, e.target.value)}
+                            className="h-8 w-full min-w-0 px-2 border border-slate-200 rounded text-xs focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none disabled:opacity-50"
+                          />
+                        ))}
                       </div>
                     );
                   })}
                 </div>
+                </div>
               </div>
             </div>
             <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
-              <button onClick={() => setShowModal(false)} className="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-200 rounded-lg">Cancel</button>
-              <button onClick={handleSave} disabled={saving} className="px-6 py-2 bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-bold rounded-lg shadow-sm shadow-primary-sm disabled:opacity-50">{saving ? "Saving..." : "Create Batch"}</button>
+              <button onClick={() => setShowModal(false)} className="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-200 rounded-lg">
+                Cancel
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="px-6 py-2 bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-bold rounded-lg shadow-sm shadow-primary-sm disabled:opacity-50"
+              >
+                {saving ? "Saving..." : "Create Batch"}
+              </button>
             </div>
           </div>
         </div>
@@ -547,4 +800,5 @@ const PayrollBatches = ({ onBatchClick, onBatchesUpdate }) => {
     </div>
   );
 };
+
 export default PayrollBatches;

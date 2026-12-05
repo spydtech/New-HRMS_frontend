@@ -987,247 +987,763 @@
 
 
 
+// /* eslint-disable react/prop-types */
+// import React, { useState } from "react";
+// import { useNavigate } from "react-router-dom";
+// import {
+//   FaTachometerAlt, FaCalendarAlt, FaCalendarCheck, FaTasks,
+//   FaUserFriends, FaMoneyCheckAlt, FaFileAlt, FaLock,
+//   FaChevronRight, FaUsers, FaBuilding, FaNewspaper,
+//   FaUserPlus, FaBriefcase, FaClipboardList, FaRobot,
+// } from "react-icons/fa";
+// import { GiPayMoney, GiTakeMyMoney } from "react-icons/gi";
+// import {
+//   MdOutlinePayment, MdAdminPanelSettings, MdDepartureBoard,
+//   MdPayments, MdOutlineSocialDistance,
+// } from "react-icons/md";
+// import {
+//   RiMoneyRupeeCircleFill, RiSecurePaymentFill, RiLockPasswordFill,
+// } from "react-icons/ri";
+// import { FaMoneyBillTransfer, FaMoneyCheck } from "react-icons/fa6";
+// import { TbMoneybag, TbReportSearch, TbError404 } from "react-icons/tb";
+// import { SiReadthedocs } from "react-icons/si";
+// import { IoDocumentAttach, IoLogOut } from "react-icons/io5";
+// import { BsCalendar2CheckFill } from "react-icons/bs";
+// import { GoChecklist } from "react-icons/go";
+// import { LiaFileInvoiceSolid } from "react-icons/lia";
+// import { FaCashRegister } from "react-icons/fa";
+
+// import AuthService from "../services/authService";
+
+// const NavItem = ({
+//   title, icon, isActive, onClick, isCollapsed,
+//   hasSubOptions, isOpen, depth = 0, onMouseOver, onMouseOut,
+// }) => {
+//   const paddingLeft = isCollapsed
+//     ? "px-0 justify-center"
+//     : depth === 0 ? "pl-3 pr-2" : depth === 1 ? "pl-5 pr-2" : "pl-7 pr-2";
+
+//   return (
+//     <li
+//       onClick={onClick}
+//       onMouseOver={onMouseOver}
+//       onMouseOut={onMouseOut}
+//       className={`group mx-2 my-0.5 flex items-center gap-2.5 cursor-pointer rounded-lg transition-all duration-150 py-2 border ${paddingLeft} ${
+//         isActive
+//           ? "bg-white/25 text-white font-semibold shadow-lg shadow-black/20 border-white/40 backdrop-blur-md"
+//           : "text-white/80 hover:bg-white/10 hover:text-white border-transparent hover:border-white/20"
+//       } ${depth === 0 ? "text-[13.5px]" : "text-[13px]"}`}
+//     >
+//       <span className={`flex-shrink-0 text-[15px] ${isActive ? "text-white" : "text-white/70 group-hover:text-white"}`}>
+//         {icon}
+//       </span>
+//       {!isCollapsed && (
+//         <>
+//           <span className="flex-1 truncate">{title}</span>
+//           {hasSubOptions && (
+//             <FaChevronRight
+//               size={10}
+//               className={`flex-shrink-0 opacity-70 transition-transform duration-200 ${
+//                 isOpen ? "rotate-90" : ""
+//               }`}
+//             />
+//           )}
+//         </>
+//       )}
+//     </li>
+//   );
+// };
+
+// const ForHrSidebar = ({
+//   isSidebarCollapsed, activeTab, setActiveTab,
+//   handleMouseOver, handleMouseOut, expandSidebar,
+// }) => {
+//   const navigate = useNavigate();
+//   const [showEmployeeOptions, setShowEmployeeOptions] = useState(false);
+//   const [showReportOptions, setShowReportOptions] = useState(false);
+//   const [showPayrollOptions, setShowPayrollOptions] = useState(false);
+//   const [showAccountOptions, setShowAccountOptions] = useState(false);
+//   const [showAuthOptions, setShowAuthOptions] = useState(false);
+//   const [showHrManagementOptions, setShowHrManagementOptions] = useState(false);
+//   const [showHiringOptions, setShowHiringOptions] = useState(false);
+
+//   const options = [
+//     { title: "Hr Dashboard", icon: <FaTachometerAlt /> },
+//     { title: "Holiday", icon: <FaCalendarAlt /> },
+//     { title: "Events", icon: <FaCalendarCheck /> },
+//     { title: "Activities", icon: <FaTasks /> },
+//     { title: "Posts", icon: <FaNewspaper /> },
+//     { title: "HR Social", icon: <MdOutlineSocialDistance /> },
+//     { title: "HR Management", icon: <FaUserFriends />, hasSubOptions: true },
+//     { title: "Hiring", icon: <FaUserPlus />, hasSubOptions: true },
+//     { title: "PayRoll", icon: <FaMoneyCheckAlt />, hasSubOptions: true },
+//     { title: "Reports", icon: <FaFileAlt />, hasSubOptions: true },
+//     { title: "Accounts", icon: <FaMoneyCheck />, hasSubOptions: true },
+//     { title: "Authentication", icon: <FaLock />, hasSubOptions: true },
+//   ];
+
+//   const employeeOptions = [
+//     { title: "All Employees", icon: <FaUsers /> },
+//     { title: "Compensation", icon: <SiReadthedocs /> },
+//     { title: "IT Declarations", icon: <IoDocumentAttach /> },
+//     { title: "Leaves", icon: <BsCalendar2CheckFill /> },
+//     { title: "Emp password Request", icon: <BsCalendar2CheckFill /> },
+//     { title: "Emp Attendance", icon: <FaCalendarCheck /> },
+//     { title: "Department", icon: <FaBuilding /> },
+//     { title: "Onboarding", icon: <MdDepartureBoard /> },
+//   ];
+
+//   const hiringOptions = [
+//     { title: "Job Openings", icon: <FaBriefcase /> },
+//     { title: "Applications", icon: <FaClipboardList /> },
+//     { title: "Automation", icon: <FaRobot /> },
+//   ];
+
+//   const reportOptions = [
+//     { title: "Report Invoice", icon: <TbReportSearch /> },
+//     { title: "Report Expenses", icon: <GoChecklist /> },
+//   ];
+
+//   const accountOptions = [
+//     { title: "Account Payment", icon: <RiSecurePaymentFill /> },
+//     { title: "Account Expenses", icon: <MdPayments /> },
+//     { title: "Account Invoice", icon: <LiaFileInvoiceSolid /> },
+//   ];
+
+//   const payrollOptions = [
+//     { title: "DashBoard", icon: <TbMoneybag /> },
+//     { title: "Run payroll", icon: <GiPayMoney /> },
+//     { title: "Payroll Summary", icon: <MdOutlinePayment /> },
+//     { title: "Payroll settings", icon: <MdAdminPanelSettings /> },
+//     { title: "Payslips", icon: <RiMoneyRupeeCircleFill /> },
+//     { title: "Settlements", icon: <FaMoneyBillTransfer /> },
+//     { title: "Payroll Forms", icon: <GiTakeMyMoney /> },
+//   ];
+
+//   const authOptions = [
+//     { title: "Logout", link: "/login", icon: <IoLogOut /> },
+//     { title: "Register", link: "/register", icon: <FaCashRegister /> },
+//     { title: "Forgot Password", link: "/forget-password", icon: <RiLockPasswordFill /> },
+//     { title: "Page 404", link: "/404", icon: <TbError404 /> },
+//   ];
+
+//   const groupMap = {
+//     "HR Management": [showHrManagementOptions, setShowHrManagementOptions],
+//     Hiring: [showHiringOptions, setShowHiringOptions],
+//     PayRoll: [showPayrollOptions, setShowPayrollOptions],
+//     Reports: [showReportOptions, setShowReportOptions],
+//     Accounts: [showAccountOptions, setShowAccountOptions],
+//     Authentication: [showAuthOptions, setShowAuthOptions],
+//   };
+
+//   const handleOptionClick = (option) => {
+//     if (option.hasSubOptions) {
+//       if (isSidebarCollapsed && expandSidebar) expandSidebar();
+//       const [open, setOpen] = groupMap[option.title] || [];
+//       if (setOpen) setOpen(!open);
+//     } else {
+//       setActiveTab(option.title);
+//     }
+//   };
+
+//   const handleLogout = async () => {
+//     try { await AuthService.logout(); }
+//     catch (e) { console.error("Logout error:", e); }
+//     finally { navigate("/login"); }
+//   };
+
+//   const handleAuthClick = (authOption) => {
+//     if (authOption.title === "Logout") handleLogout();
+//     else navigate(authOption.link);
+//   };
+
+//   const renderGroup = (items, isOpen) =>
+//     isOpen && (
+//       <ul className="relative">
+//         {!isSidebarCollapsed && (
+//           <span className="absolute left-[22px] top-1 bottom-1 w-px bg-white/15" aria-hidden />
+//         )}
+//         {items.map((item) => (
+//           <NavItem
+//             key={item.title}
+//             title={item.title}
+//             icon={item.icon}
+//             isActive={activeTab === item.title}
+//             isCollapsed={isSidebarCollapsed}
+//             depth={1}
+//             onClick={() => setActiveTab(item.title)}
+//             onMouseOver={(e) => handleMouseOver(e, item.title)}
+//             onMouseOut={handleMouseOut}
+//           />
+//         ))}
+//       </ul>
+//     );
+
+//   return (
+//     <div className="pb-4">
+//       <ul className="pt-1">
+//         {options.map((option) => {
+//           const [isOpen] = groupMap[option.title] || [false];
+//           return (
+//             <React.Fragment key={option.title}>
+//               <NavItem
+//                 title={option.title}
+//                 icon={option.icon}
+//                 isActive={activeTab === option.title}
+//                 isCollapsed={isSidebarCollapsed}
+//                 hasSubOptions={option.hasSubOptions}
+//                 isOpen={isOpen}
+//                 onClick={() => handleOptionClick(option)}
+//                 onMouseOver={(e) => handleMouseOver(e, option.title)}
+//                 onMouseOut={handleMouseOut}
+//               />
+
+//               {option.title === "HR Management" && renderGroup(employeeOptions, showHrManagementOptions)}
+//               {option.title === "Hiring" && renderGroup(hiringOptions, showHiringOptions)}
+//               {option.title === "PayRoll" && renderGroup(payrollOptions, showPayrollOptions)}
+//               {option.title === "Reports" && renderGroup(reportOptions, showReportOptions)}
+//               {option.title === "Accounts" && renderGroup(accountOptions, showAccountOptions)}
+
+//               {option.title === "Authentication" && showAuthOptions && (
+//                 <ul className="relative">
+//                   {!isSidebarCollapsed && (
+//                     <span className="absolute left-[22px] top-1 bottom-1 w-px bg-white/15" aria-hidden />
+//                   )}
+//                   {authOptions.map((authOption) => (
+//                     <NavItem
+//                       key={authOption.title}
+//                       title={authOption.title}
+//                       icon={authOption.icon}
+//                       isActive={false}
+//                       isCollapsed={isSidebarCollapsed}
+//                       depth={1}
+//                       onClick={() => handleAuthClick(authOption)}
+//                       onMouseOver={(e) => handleMouseOver(e, authOption.title)}
+//                       onMouseOut={handleMouseOut}
+//                     />
+//                   ))}
+//                 </ul>
+//               )}
+//             </React.Fragment>
+//           );
+//         })}
+//       </ul>
+//     </div>
+//   );
+// };
+
+// export default ForHrSidebar;
+
+
+
+// /* eslint-disable react/prop-types */
+// import React, { useState } from "react";
+// import { useNavigate } from "react-router-dom";
+// import {
+//   FaTachometerAlt, FaCalendarAlt, FaCalendarCheck, FaTasks,
+//   FaUserFriends, FaMoneyCheckAlt, FaFileAlt, FaLock,
+//   FaChevronRight, FaUsers, FaBuilding, FaNewspaper,
+//   FaUserPlus, FaBriefcase, FaClipboardList, FaRobot,
+// } from "react-icons/fa";
+// import { GiPayMoney, GiTakeMyMoney } from "react-icons/gi";
+// import {
+//   MdOutlinePayment, MdAdminPanelSettings, MdDepartureBoard,
+//   MdPayments, MdOutlineSocialDistance,
+// } from "react-icons/md";
+// import {
+//   RiMoneyRupeeCircleFill, RiSecurePaymentFill, RiLockPasswordFill,
+// } from "react-icons/ri";
+// import { FaMoneyBillTransfer, FaMoneyCheck } from "react-icons/fa6";
+// import { TbMoneybag, TbReportSearch, TbError404 } from "react-icons/tb";
+// import { SiReadthedocs } from "react-icons/si";
+// import { IoDocumentAttach, IoLogOut } from "react-icons/io5";
+// import { BsCalendar2CheckFill } from "react-icons/bs";
+// import { GoChecklist } from "react-icons/go";
+// import { LiaFileInvoiceSolid } from "react-icons/lia";
+// import { FaCashRegister } from "react-icons/fa";
+
+// import AuthService from "../services/authService";
+// import { usePermissionsContext } from "../context/PermissionsContext";
+
+// /* ─────────────── NavItem ─────────────── */
+// const NavItem = ({
+//   title, icon, isActive, onClick, isCollapsed,
+//   hasSubOptions, isOpen, depth = 0, onMouseOver, onMouseOut,
+// }) => {
+//   const paddingLeft = isCollapsed
+//     ? "px-0 justify-center"
+//     : depth === 0 ? "pl-3 pr-2" : depth === 1 ? "pl-5 pr-2" : "pl-7 pr-2";
+
+//   return (
+//     <li
+//       onClick={onClick}
+//       onMouseOver={onMouseOver}
+//       onMouseOut={onMouseOut}
+//       className={`group mx-2 my-0.5 flex items-center gap-2.5 cursor-pointer rounded-lg transition-all duration-150 py-2 border ${paddingLeft} ${
+//         isActive
+//           ? "bg-white/25 text-white font-semibold shadow-lg shadow-black/20 border-white/40 backdrop-blur-md"
+//           : "text-white/80 hover:bg-white/10 hover:text-white border-transparent hover:border-white/20"
+//       } ${depth === 0 ? "text-[13.5px]" : "text-[13px]"}`}
+//     >
+//       <span className={`flex-shrink-0 text-[15px] ${isActive ? "text-white" : "text-white/70 group-hover:text-white"}`}>
+//         {icon}
+//       </span>
+//       {!isCollapsed && (
+//         <>
+//           <span className="flex-1 truncate">{title}</span>
+//           {hasSubOptions && (
+//             <FaChevronRight
+//               size={10}
+//               className={`flex-shrink-0 opacity-70 transition-transform duration-200 ${
+//                 isOpen ? "rotate-90" : ""
+//               }`}
+//             />
+//           )}
+//         </>
+//       )}
+//     </li>
+//   );
+// };
+
+// /* ─────────────── Group permission maps ─────────────── */
+// // Each item carries the permission key(s) that gate it.
+// // A row with `anyOf: [...]` is shown if the user has ANY of the keys.
+// // A row with `required: "..."` is shown if the user has the exact key.
+
+// const HR_TOP = [
+//   { title: "Hr Dashboard", icon: <FaTachometerAlt /> },
+//   { title: "Holiday", icon: <FaCalendarAlt /> },
+//   { title: "Events", icon: <FaCalendarCheck /> },
+//   { title: "Activities", icon: <FaTasks /> },
+//   { title: "Posts", icon: <FaNewspaper /> },
+//   { title: "HR Social", icon: <MdOutlineSocialDistance /> },
+//   {
+//     title: "HR Management",
+//     icon: <FaUserFriends />,
+//     hasSubOptions: true,
+//     anyOf: ["employees.list", "employees.create", "employees.import"],
+//   },
+//   {
+//     title: "Hiring",
+//     icon: <FaUserPlus />,
+//     hasSubOptions: true,
+//     anyOf: ["employees.onboarding", "employees.list"],
+//   },
+//   {
+//     title: "PayRoll",
+//     icon: <FaMoneyCheckAlt />,
+//     hasSubOptions: true,
+//     anyOf: [
+//       "payroll.create", "payroll.summary", "payroll.settings",
+//       "payroll.payslips", "payroll.settlements",
+//       "payroll.employee_detailed_report",
+//     ],
+//   },
+//   {
+//     title: "Reports",
+//     icon: <FaFileAlt />,
+//     hasSubOptions: true,
+//     anyOf: [
+//       "payroll.cash_report", "payroll.allowances_report",
+//       "payroll.deductions_report",
+//     ],
+//   },
+//   {
+//     title: "Accounts",
+//     icon: <FaMoneyCheck />,
+//     hasSubOptions: true,
+//     anyOf: [
+//       "payroll.advances_loans", "payroll.settlements",
+//       "payroll.cash_report",
+//     ],
+//   },
+//   { title: "Authentication", icon: <FaLock />, hasSubOptions: true },
+// ];
+
+// const EMPLOYEE_SUB = [
+//   { title: "All Employees", icon: <FaUsers />, required: "employees.list" },
+//   { title: "Compensation", icon: <SiReadthedocs />, required: "employees.compensation" },
+//   { title: "IT Declarations", icon: <IoDocumentAttach />, required: "employees.it_declarations" },
+//   { title: "Leaves", icon: <BsCalendar2CheckFill />, anyOf: ["hr.my_requests", "hr.company_requests"] },
+//   { title: "Emp password Request", icon: <BsCalendar2CheckFill />, required: "admin.users" },
+//   { title: "Emp Attendance", icon: <FaCalendarCheck />, required: "attendance.report" },
+//   { title: "Department", icon: <FaBuilding />, required: "employees.list" },
+//   { title: "Onboarding", icon: <MdDepartureBoard />, required: "employees.onboarding" },
+// ];
+
+// const HIRING_SUB = [
+//   { title: "Job Openings", icon: <FaBriefcase />, required: "employees.onboarding" },
+//   { title: "Applications", icon: <FaClipboardList />, required: "employees.list" },
+//   { title: "Automation", icon: <FaRobot />, required: "employees.broadcast_notification" },
+// ];
+
+// const REPORT_SUB = [
+//   { title: "Report Invoice", icon: <TbReportSearch />, required: "payroll.cash_report" },
+//   { title: "Report Expenses", icon: <GoChecklist />, required: "payroll.deductions_report" },
+// ];
+
+// const ACCOUNT_SUB = [
+//   { title: "Account Payment", icon: <RiSecurePaymentFill />, required: "payroll.cash_report" },
+//   { title: "Account Expenses", icon: <MdPayments />, required: "payroll.allowances_report" },
+//   { title: "Account Invoice", icon: <LiaFileInvoiceSolid />, required: "payroll.settlements" },
+// ];
+
+// const PAYROLL_SUB = [
+//   { title: "DashBoard", icon: <TbMoneybag />, anyOf: ["payroll.create", "payroll.summary"] },
+//   { title: "Run payroll", icon: <GiPayMoney />, required: "payroll.create" },
+//   { title: "Payroll Summary", icon: <MdOutlinePayment />, required: "payroll.summary" },
+//   { title: "Payroll settings", icon: <MdAdminPanelSettings />, required: "payroll.settings" },
+//   { title: "Payslips", icon: <RiMoneyRupeeCircleFill />, required: "payroll.payslips" },
+//   { title: "Settlements", icon: <FaMoneyBillTransfer />, required: "payroll.settlements" },
+//   { title: "Payroll Forms", icon: <GiTakeMyMoney />, required: "payroll.forms" },
+// ];
+
+// const AUTH_SUB = [
+//   { title: "Logout", link: "/login", icon: <IoLogOut /> },
+//   { title: "Register", link: "/register", icon: <FaCashRegister /> },
+//   { title: "Forgot Password", link: "/forget-password", icon: <RiLockPasswordFill /> },
+//   { title: "Page 404", link: "/404", icon: <TbError404 /> },
+// ];
+
+// /* ─────────────── ForHrSidebar ─────────────── */
+// const ForHrSidebar = ({
+//   isSidebarCollapsed, activeTab, setActiveTab,
+//   handleMouseOver, handleMouseOut, expandSidebar,
+// }) => {
+//   const navigate = useNavigate();
+//   const { loading, isFullAccess, permissions } = usePermissionsContext();
+
+//   const [showEmployeeOptions, setShowEmployeeOptions] = useState(false);
+//   const [showReportOptions, setShowReportOptions] = useState(false);
+//   const [showPayrollOptions, setShowPayrollOptions] = useState(false);
+//   const [showAccountOptions, setShowAccountOptions] = useState(false);
+//   const [showAuthOptions, setShowAuthOptions] = useState(false);
+//   const [showHrManagementOptions, setShowHrManagementOptions] = useState(false);
+//   const [showHiringOptions, setShowHiringOptions] = useState(false);
+
+//   const groupMap = {
+//     "HR Management": [showHrManagementOptions, setShowHrManagementOptions],
+//     Hiring: [showHiringOptions, setShowHiringOptions],
+//     PayRoll: [showPayrollOptions, setShowPayrollOptions],
+//     Reports: [showReportOptions, setShowReportOptions],
+//     Accounts: [showAccountOptions, setShowAccountOptions],
+//     Authentication: [showAuthOptions, setShowAuthOptions],
+//   };
+
+//   /* Permission helpers */
+//   const allowed = (item) => {
+//     if (!item) return true;
+//     if (item.title === "Authentication") return true; // always visible
+//     if (isFullAccess) return true;
+//     if (item.required) return !!permissions[item.required];
+//     if (item.anyOf) return item.anyOf.some((k) => permissions[k]);
+//     return true;
+//   };
+
+//   const visible = (items) => items.filter(allowed);
+
+//   const handleOptionClick = (option) => {
+//     if (option.hasSubOptions) {
+//       if (isSidebarCollapsed && expandSidebar) expandSidebar();
+//       const [open, setOpen] = groupMap[option.title] || [];
+//       if (setOpen) setOpen(!open);
+//     } else {
+//       setActiveTab(option.title);
+//     }
+//   };
+
+//   const handleLogout = async () => {
+//     try { await AuthService.logout(); }
+//     catch (e) { console.error("Logout error:", e); }
+//     finally { navigate("/login"); }
+//   };
+
+//   const handleAuthClick = (authOption) => {
+//     if (authOption.title === "Logout") handleLogout();
+//     else navigate(authOption.link);
+//   };
+
+//   const renderGroup = (items, isOpen) => {
+//     const rows = visible(items);
+//     if (!isOpen || rows.length === 0) return null;
+//     return (
+//       <ul className="relative">
+//         {!isSidebarCollapsed && (
+//           <span className="absolute left-[22px] top-1 bottom-1 w-px bg-white/15" aria-hidden />
+//         )}
+//         {rows.map((item) => (
+//           <NavItem
+//             key={item.title}
+//             title={item.title}
+//             icon={item.icon}
+//             isActive={activeTab === item.title}
+//             isCollapsed={isSidebarCollapsed}
+//             depth={1}
+//             onClick={() => setActiveTab(item.title)}
+//             onMouseOver={(e) => handleMouseOver(e, item.title)}
+//             onMouseOut={handleMouseOut}
+//           />
+//         ))}
+//       </ul>
+//     );
+//   };
+
+//   if (loading) {
+//     return (
+//       <div className="px-3 py-4 text-[12px] text-white/60 text-center">
+//         Loading…
+//       </div>
+//     );
+//   }
+
+//   const visibleTop = visible(HR_TOP);
+
+//   return (
+//     <div className="pb-4">
+//       <ul className="pt-1">
+//         {visibleTop.map((option) => {
+//           const [isOpen] = groupMap[option.title] || [false];
+//           return (
+//             <React.Fragment key={option.title}>
+//               <NavItem
+//                 title={option.title}
+//                 icon={option.icon}
+//                 isActive={activeTab === option.title}
+//                 isCollapsed={isSidebarCollapsed}
+//                 hasSubOptions={option.hasSubOptions}
+//                 isOpen={isOpen}
+//                 onClick={() => handleOptionClick(option)}
+//                 onMouseOver={(e) => handleMouseOver(e, option.title)}
+//                 onMouseOut={handleMouseOut}
+//               />
+
+//               {option.title === "HR Management" && renderGroup(EMPLOYEE_SUB, showHrManagementOptions)}
+//               {option.title === "Hiring"        && renderGroup(HIRING_SUB, showHiringOptions)}
+//               {option.title === "PayRoll"       && renderGroup(PAYROLL_SUB, showPayrollOptions)}
+//               {option.title === "Reports"       && renderGroup(REPORT_SUB, showReportOptions)}
+//               {option.title === "Accounts"      && renderGroup(ACCOUNT_SUB, showAccountOptions)}
+
+//               {option.title === "Authentication" && showAuthOptions && (
+//                 <ul className="relative">
+//                   {!isSidebarCollapsed && (
+//                     <span className="absolute left-[22px] top-1 bottom-1 w-px bg-white/15" aria-hidden />
+//                   )}
+//                   {AUTH_SUB.map((authOption) => (
+//                     <NavItem
+//                       key={authOption.title}
+//                       title={authOption.title}
+//                       icon={authOption.icon}
+//                       isActive={false}
+//                       isCollapsed={isSidebarCollapsed}
+//                       depth={1}
+//                       onClick={() => handleAuthClick(authOption)}
+//                       onMouseOver={(e) => handleMouseOver(e, authOption.title)}
+//                       onMouseOut={handleMouseOut}
+//                     />
+//                   ))}
+//                 </ul>
+//               )}
+//             </React.Fragment>
+//           );
+//         })}
+//       </ul>
+//     </div>
+//   );
+// };
+
+// export default ForHrSidebar;
+
+
+
 /* eslint-disable react/prop-types */
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+// src/components/ForHrSidebar.jsx
+import React from "react";
 import {
   FaTachometerAlt, FaCalendarAlt, FaCalendarCheck, FaTasks,
   FaUserFriends, FaMoneyCheckAlt, FaFileAlt, FaLock,
-  FaChevronRight, FaUsers, FaBuilding, FaNewspaper,
-  FaUserPlus, FaBriefcase, FaClipboardList, FaRobot,
+  FaNewspaper, FaUserPlus, FaUsers, FaBuilding, FaUserCircle,
+  FaEnvelopeOpenText, FaShieldAlt, FaClock, FaPlaneDeparture,
+  FaRegCalendarAlt, FaHourglassHalf, FaMoneyBillWave, FaReceipt,
+  FaHandHoldingUsd, FaUserGraduate,
 } from "react-icons/fa";
-import { GiPayMoney, GiTakeMyMoney } from "react-icons/gi";
-import {
-  MdOutlinePayment, MdAdminPanelSettings, MdDepartureBoard,
-  MdPayments, MdOutlineSocialDistance,
-} from "react-icons/md";
-import {
-  RiMoneyRupeeCircleFill, RiSecurePaymentFill, RiLockPasswordFill,
-} from "react-icons/ri";
-import { FaMoneyBillTransfer, FaMoneyCheck } from "react-icons/fa6";
-import { TbMoneybag, TbReportSearch, TbError404 } from "react-icons/tb";
-import { SiReadthedocs } from "react-icons/si";
-import { IoDocumentAttach, IoLogOut } from "react-icons/io5";
-import { BsCalendar2CheckFill } from "react-icons/bs";
-import { GoChecklist } from "react-icons/go";
-import { LiaFileInvoiceSolid } from "react-icons/lia";
-import { FaCashRegister } from "react-icons/fa";
-
-import AuthService from "../services/authService";
+import { MdOutlineSocialDistance } from "react-icons/md";
+import { usePermissionsContext } from "../context/PermissionsContext";
 
 const NavItem = ({
-  title, icon, isActive, onClick, isCollapsed,
-  hasSubOptions, isOpen, depth = 0, onMouseOver, onMouseOut,
-}) => {
-  const paddingLeft = isCollapsed
-    ? "px-0 justify-center"
-    : depth === 0 ? "pl-3 pr-2" : depth === 1 ? "pl-5 pr-2" : "pl-7 pr-2";
-
-  return (
-    <li
-      onClick={onClick}
-      onMouseOver={onMouseOver}
-      onMouseOut={onMouseOut}
-      className={`group mx-2 my-0.5 flex items-center gap-2.5 cursor-pointer rounded-lg transition-all duration-150 py-2 border ${paddingLeft} ${
-        isActive
-          ? "bg-white/25 text-white font-semibold shadow-lg shadow-black/20 border-white/40 backdrop-blur-md"
-          : "text-white/80 hover:bg-white/10 hover:text-white border-transparent hover:border-white/20"
-      } ${depth === 0 ? "text-[13.5px]" : "text-[13px]"}`}
+  title, icon, isActive, onClick, isCollapsed, onMouseOver, onMouseOut,
+}) => (
+  <li
+    onClick={onClick}
+    onMouseOver={onMouseOver}
+    onMouseOut={onMouseOut}
+    className={`group mx-2 my-0.5 flex items-center gap-3 cursor-pointer rounded-xl transition-all duration-200 py-2.5 border ${
+      isCollapsed ? "px-0 justify-center" : "pl-3 pr-2"
+    }`}
+    style={{
+      background: isActive ? "var(--glass-active)" : "transparent",
+      borderColor: isActive ? "rgba(var(--primary-rgb), 0.3)" : "transparent",
+      color: isActive ? "var(--primary)" : "var(--glass-text)",
+    }}
+    onMouseEnter={(e) => {
+      if (!isActive) e.currentTarget.style.background = "var(--glass-hover)";
+    }}
+    onMouseLeave={(e) => {
+      if (!isActive) e.currentTarget.style.background = "transparent";
+    }}
+  >
+    <span
+      className="flex-shrink-0 text-[15px] transition-colors"
+      style={{ color: isActive ? "var(--primary)" : "var(--glass-text-muted)" }}
     >
-      <span className={`flex-shrink-0 text-[15px] ${isActive ? "text-white" : "text-white/70 group-hover:text-white"}`}>
-        {icon}
-      </span>
-      {!isCollapsed && (
-        <>
-          <span className="flex-1 truncate">{title}</span>
-          {hasSubOptions && (
-            <FaChevronRight
-              size={10}
-              className={`flex-shrink-0 opacity-70 transition-transform duration-200 ${
-                isOpen ? "rotate-90" : ""
-              }`}
-            />
-          )}
-        </>
-      )}
-    </li>
+      {icon}
+    </span>
+    {!isCollapsed && <span className="flex-1 truncate text-[13.5px] font-medium">{title}</span>}
+  </li>
+);
+
+const SectionLabel = ({ children, collapsed }) => {
+  if (collapsed) return <div className="my-4 h-px mx-4" style={{ background: "var(--glass-border)" }} />;
+  return (
+    <div className="mt-6 mb-2 px-5 text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: "var(--glass-text-muted)" }}>
+      {children}
+    </div>
   );
 };
+
+const MENU_SECTIONS = [
+  {
+    label: "Overview",
+    items: [
+      { title: "Hr Dashboard", icon: <FaTachometerAlt /> },
+    ],
+  },
+  {
+    label: "Core HR",
+    items: [
+      { title: "Onboarding",       icon: <FaUserGraduate />,       required: "employees.onboarding" },
+      { title: "All Employees",    icon: <FaUsers />,              required: "employees.list" },
+      { title: "Company Profile",  icon: <FaBuilding />,           required: "employees.list" },
+      { title: "My Profile",       icon: <FaUserCircle />,         always: true },
+      { title: "Leaves",           icon: <FaEnvelopeOpenText />,   anyOf: ["hr.my_requests", "hr.company_requests"] },
+      { title: "Insurance",        icon: <FaShieldAlt />,          always: true },
+    ],
+  },
+  {
+    label: "Time & Attendance",
+    items: [
+      { title: "Emp Attendance",   icon: <FaClock />,              required: "attendance.report" },
+      { title: "Leave",            icon: <FaPlaneDeparture />,     anyOf: ["hr.my_requests", "hr.company_requests"] },
+      { title: "Holiday Calendar", icon: <FaRegCalendarAlt />,     always: true },
+      { title: "Timesheet",        icon: <FaHourglassHalf />,      required: "attendance.report" },
+    ],
+  },
+  {
+    label: "Payroll & Expenses",
+    items: [
+      {
+        title: "Payroll",
+        icon: <FaMoneyBillWave />,
+        hasSubOptions: true,
+        anyOf: [
+          "payroll.create", "payroll.summary", "payroll.settings",
+          "payroll.payslips", "payroll.settlements",
+        ],
+      },
+      { title: "Expense",          icon: <FaReceipt />,            anyOf: ["payroll.allowances_report", "payroll.cash_report"] },
+      { title: "Loans",            icon: <FaHandHoldingUsd />,     required: "payroll.advances_loans" },
+    ],
+  },
+  {
+    label: "Talent",
+    items: [
+      {
+        title: "Hiring",
+        icon: <FaUserPlus />,
+        hasSubOptions: true,
+        anyOf: ["employees.onboarding", "employees.list"],
+      },
+      { title: "HR Management",    icon: <FaUserFriends />,        hasSubOptions: true, anyOf: ["employees.list", "employees.create", "employees.import"] },
+      { title: "Posts",            icon: <FaNewspaper />,          always: true },
+      { title: "HR Social",        icon: <MdOutlineSocialDistance />, always: true },
+      { title: "Activities",       icon: <FaTasks />,              always: true },
+      { title: "Events",           icon: <FaCalendarCheck />,      always: true },
+    ],
+  },
+  {
+    label: "Reports & Accounts",
+    items: [
+      { title: "Reports",          icon: <FaFileAlt />,            hasSubOptions: true, anyOf: ["payroll.cash_report", "payroll.allowances_report", "payroll.deductions_report"] },
+      { title: "Accounts",         icon: <FaMoneyBillWave />,      hasSubOptions: true, anyOf: ["payroll.advances_loans", "payroll.settlements", "payroll.cash_report"] },
+    ],
+  },
+  {
+    label: "System",
+    items: [
+      { title: "Authentication",   icon: <FaLock />,               hasSubOptions: true, always: true },
+    ],
+  },
+];
 
 const ForHrSidebar = ({
   isSidebarCollapsed, activeTab, setActiveTab,
   handleMouseOver, handleMouseOut, expandSidebar,
+  onSelectGroup,
 }) => {
-  const navigate = useNavigate();
-  const [showEmployeeOptions, setShowEmployeeOptions] = useState(false);
-  const [showReportOptions, setShowReportOptions] = useState(false);
-  const [showPayrollOptions, setShowPayrollOptions] = useState(false);
-  const [showAccountOptions, setShowAccountOptions] = useState(false);
-  const [showAuthOptions, setShowAuthOptions] = useState(false);
-  const [showHrManagementOptions, setShowHrManagementOptions] = useState(false);
-  const [showHiringOptions, setShowHiringOptions] = useState(false);
+  const { loading, isFullAccess, permissions } = usePermissionsContext();
 
-  const options = [
-    { title: "Hr Dashboard", icon: <FaTachometerAlt /> },
-    { title: "Holiday", icon: <FaCalendarAlt /> },
-    { title: "Events", icon: <FaCalendarCheck /> },
-    { title: "Activities", icon: <FaTasks /> },
-    { title: "Posts", icon: <FaNewspaper /> },
-    { title: "HR Social", icon: <MdOutlineSocialDistance /> },
-    { title: "HR Management", icon: <FaUserFriends />, hasSubOptions: true },
-    { title: "Hiring", icon: <FaUserPlus />, hasSubOptions: true },
-    { title: "PayRoll", icon: <FaMoneyCheckAlt />, hasSubOptions: true },
-    { title: "Reports", icon: <FaFileAlt />, hasSubOptions: true },
-    { title: "Accounts", icon: <FaMoneyCheck />, hasSubOptions: true },
-    { title: "Authentication", icon: <FaLock />, hasSubOptions: true },
-  ];
-
-  const employeeOptions = [
-    { title: "All Employees", icon: <FaUsers /> },
-    { title: "Compensation", icon: <SiReadthedocs /> },
-    { title: "IT Declarations", icon: <IoDocumentAttach /> },
-    { title: "Leaves", icon: <BsCalendar2CheckFill /> },
-    { title: "Emp password Request", icon: <BsCalendar2CheckFill /> },
-    { title: "Emp Attendance", icon: <FaCalendarCheck /> },
-    { title: "Department", icon: <FaBuilding /> },
-    { title: "Onboarding", icon: <MdDepartureBoard /> },
-  ];
-
-  const hiringOptions = [
-    { title: "Job Openings", icon: <FaBriefcase /> },
-    { title: "Applications", icon: <FaClipboardList /> },
-    { title: "Automation", icon: <FaRobot /> },
-  ];
-
-  const reportOptions = [
-    { title: "Report Invoice", icon: <TbReportSearch /> },
-    { title: "Report Expenses", icon: <GoChecklist /> },
-  ];
-
-  const accountOptions = [
-    { title: "Account Payment", icon: <RiSecurePaymentFill /> },
-    { title: "Account Expenses", icon: <MdPayments /> },
-    { title: "Account Invoice", icon: <LiaFileInvoiceSolid /> },
-  ];
-
-  const payrollOptions = [
-    { title: "DashBoard", icon: <TbMoneybag /> },
-    { title: "Run payroll", icon: <GiPayMoney /> },
-    { title: "Payroll Summary", icon: <MdOutlinePayment /> },
-    { title: "Payroll settings", icon: <MdAdminPanelSettings /> },
-    { title: "Payslips", icon: <RiMoneyRupeeCircleFill /> },
-    { title: "Settlements", icon: <FaMoneyBillTransfer /> },
-    { title: "Payroll Forms", icon: <GiTakeMyMoney /> },
-  ];
-
-  const authOptions = [
-    { title: "Logout", link: "/login", icon: <IoLogOut /> },
-    { title: "Register", link: "/register", icon: <FaCashRegister /> },
-    { title: "Forgot Password", link: "/forget-password", icon: <RiLockPasswordFill /> },
-    { title: "Page 404", link: "/404", icon: <TbError404 /> },
-  ];
-
-  const groupMap = {
-    "HR Management": [showHrManagementOptions, setShowHrManagementOptions],
-    Hiring: [showHiringOptions, setShowHiringOptions],
-    PayRoll: [showPayrollOptions, setShowPayrollOptions],
-    Reports: [showReportOptions, setShowReportOptions],
-    Accounts: [showAccountOptions, setShowAccountOptions],
-    Authentication: [showAuthOptions, setShowAuthOptions],
+  const allowed = (item) => {
+    if (item.always) return true;
+    if (item.title === "Authentication") return true;
+    if (isFullAccess) return true;
+    if (item.required) return !!permissions[item.required];
+    if (item.anyOf) return item.anyOf.some((k) => permissions[k]);
+    return true;
   };
 
-  const handleOptionClick = (option) => {
+  const handleRowClick = (option) => {
     if (option.hasSubOptions) {
       if (isSidebarCollapsed && expandSidebar) expandSidebar();
-      const [open, setOpen] = groupMap[option.title] || [];
-      if (setOpen) setOpen(!open);
+      onSelectGroup?.(option.title);
     } else {
       setActiveTab(option.title);
     }
   };
 
-  const handleLogout = async () => {
-    try { await AuthService.logout(); }
-    catch (e) { console.error("Logout error:", e); }
-    finally { navigate("/login"); }
-  };
-
-  const handleAuthClick = (authOption) => {
-    if (authOption.title === "Logout") handleLogout();
-    else navigate(authOption.link);
-  };
-
-  const renderGroup = (items, isOpen) =>
-    isOpen && (
-      <ul className="relative">
-        {!isSidebarCollapsed && (
-          <span className="absolute left-[22px] top-1 bottom-1 w-px bg-white/15" aria-hidden />
-        )}
-        {items.map((item) => (
-          <NavItem
-            key={item.title}
-            title={item.title}
-            icon={item.icon}
-            isActive={activeTab === item.title}
-            isCollapsed={isSidebarCollapsed}
-            depth={1}
-            onClick={() => setActiveTab(item.title)}
-            onMouseOver={(e) => handleMouseOver(e, item.title)}
-            onMouseOut={handleMouseOut}
-          />
-        ))}
-      </ul>
+  if (loading) {
+    return (
+      <div className="px-3 py-6 flex flex-col items-center gap-2">
+        <div className="h-4 w-4 animate-spin rounded-full border-2 border-t-transparent" style={{ borderColor: "var(--glass-text-muted)", borderTopColor: "transparent" }} />
+        <span className="text-[11px]" style={{ color: "var(--glass-text-muted)" }}>Loading…</span>
+      </div>
     );
+  }
 
   return (
-    <div className="pb-4">
-      <ul className="pt-1">
-        {options.map((option) => {
-          const [isOpen] = groupMap[option.title] || [false];
-          return (
-            <React.Fragment key={option.title}>
-              <NavItem
-                title={option.title}
-                icon={option.icon}
-                isActive={activeTab === option.title}
-                isCollapsed={isSidebarCollapsed}
-                hasSubOptions={option.hasSubOptions}
-                isOpen={isOpen}
-                onClick={() => handleOptionClick(option)}
-                onMouseOver={(e) => handleMouseOver(e, option.title)}
-                onMouseOut={handleMouseOut}
-              />
+    <div className="pb-6">
+      {MENU_SECTIONS.map((section) => {
+        const rows = section.items.filter(allowed);
+        if (rows.length === 0) return null;
 
-              {option.title === "HR Management" && renderGroup(employeeOptions, showHrManagementOptions)}
-              {option.title === "Hiring" && renderGroup(hiringOptions, showHiringOptions)}
-              {option.title === "PayRoll" && renderGroup(payrollOptions, showPayrollOptions)}
-              {option.title === "Reports" && renderGroup(reportOptions, showReportOptions)}
-              {option.title === "Accounts" && renderGroup(accountOptions, showAccountOptions)}
-
-              {option.title === "Authentication" && showAuthOptions && (
-                <ul className="relative">
-                  {!isSidebarCollapsed && (
-                    <span className="absolute left-[22px] top-1 bottom-1 w-px bg-white/15" aria-hidden />
-                  )}
-                  {authOptions.map((authOption) => (
-                    <NavItem
-                      key={authOption.title}
-                      title={authOption.title}
-                      icon={authOption.icon}
-                      isActive={false}
-                      isCollapsed={isSidebarCollapsed}
-                      depth={1}
-                      onClick={() => handleAuthClick(authOption)}
-                      onMouseOver={(e) => handleMouseOver(e, authOption.title)}
-                      onMouseOut={handleMouseOut}
-                    />
-                  ))}
-                </ul>
-              )}
-            </React.Fragment>
-          );
-        })}
-      </ul>
+        return (
+          <React.Fragment key={section.label}>
+            <SectionLabel collapsed={isSidebarCollapsed}>{section.label}</SectionLabel>
+            <ul>
+              {rows.map((option) => (
+                <NavItem
+                  key={option.title}
+                  title={option.title}
+                  icon={option.icon}
+                  isActive={activeTab === option.title}
+                  isCollapsed={isSidebarCollapsed}
+                  onClick={() => handleRowClick(option)}
+                  onMouseOver={(e) => handleMouseOver(e, option.title)}
+                  onMouseOut={handleMouseOut}
+                />
+              ))}
+            </ul>
+          </React.Fragment>
+        );
+      })}
     </div>
   );
 };

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Rubic HRMS</string>
+    <string name="title_activity_main">Rubic HRMS</string>
+    <string name="package_name">com.spydtech.hrms</string>
+    <string name="custom_url_scheme">com.spydtech.hrms</string>
+</resources>

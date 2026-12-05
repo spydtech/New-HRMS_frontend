@@ -812,77 +812,475 @@
 
 
 
-import React, { useEffect, useState } from "react";
-import { FiCalendar, FiPlay } from "react-icons/fi";
+// import React, { useEffect, useState } from "react";
+// import { FiCalendar, FiPlay } from "react-icons/fi";
+// import { toast } from "react-toastify";
+// import PayrollSummary from "../payrollSummary/PayrollSummary";
+// import { payrollAPI } from "../../../../services/api";
+
+// const toISO = (d) => d.toISOString().split('T')[0];
+// const monthPeriod = (offset = 0) => { const now = new Date(); return { start: toISO(new Date(now.getFullYear(), now.getMonth() + offset, 1)), end: toISO(new Date(now.getFullYear(), now.getMonth() + offset + 1, 0)) }; };
+// const fmtLabel = (s, e) => (!s || !e) ? "—" : `${new Date(s).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} to ${new Date(e).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`;
+
+// const RunPayroll = () => {
+//   const [batches, setBatches] = useState([]);
+//   const [selectedBatchId, setSelectedBatchId] = useState("");
+//   const [batchDetails, setBatchDetails] = useState(null);
+//   const [periodStart, setPeriodStart] = useState("");
+//   const [periodEnd, setPeriodEnd] = useState("");
+//   const [starting, setStarting] = useState(false);
+//   const [activeRunId, setActiveRunId] = useState(() => { const s = localStorage.getItem("HR_PAYROLL_ACTIVE_RUN"); return s ? Number(s) : null; });
+
+//   useEffect(() => { if (activeRunId != null) localStorage.setItem("HR_PAYROLL_ACTIVE_RUN", String(activeRunId)); else localStorage.removeItem("HR_PAYROLL_ACTIVE_RUN"); }, [activeRunId]);
+//   useEffect(() => { const p = monthPeriod(0); setPeriodStart(p.start); setPeriodEnd(p.end); }, []);
+//   useEffect(() => { (async () => { try { const res = await payrollAPI.listBatches(); setBatches(Array.isArray(res.data) ? res.data : []); } catch { toast.error("Failed to load batches"); } })(); }, []);
+
+//   const handleBatchChange = async (e) => { const id = e.target.value; setSelectedBatchId(id); if (!id) return setBatchDetails(null); try { const res = await payrollAPI.getBatch(id); setBatchDetails(res.data); } catch { toast.error("Failed"); } };
+
+//   const handleStartPayroll = async () => {
+//     if (!selectedBatchId || !batchDetails?.member_count) return toast.error("Invalid batch or no members");
+//     setStarting(true);
+//     try {
+//       const res = await payrollAPI.createRun({ batchId: Number(selectedBatchId), payPeriodStart: periodStart, payPeriodEnd: periodEnd, payrollType: batchDetails.payrollType || "Monthly", notes: null });
+//       if (!res?.data?.id) return toast.error("No run ID returned");
+//       toast.success("Payroll started"); setActiveRunId(Number(res.data.id));
+//     } catch (err) { toast.error(err?.response?.data?.detail || "Failed"); } finally { setStarting(false); }
+//   };
+
+//   if (activeRunId != null) return <PayrollSummary runId={activeRunId} onBack={() => setActiveRunId(null)} />;
+
+//   return (
+//     <div className="max-w-4xl mx-auto space-y-6">
+//       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+//         <h2 className="text-xl font-bold text-slate-800 mb-6">Run Payroll</h2>
+//         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+//           <div>
+//             <label className="block text-xs font-bold text-slate-700 mb-2">Select Batch</label>
+//             <select value={selectedBatchId} onChange={handleBatchChange} className="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none">
+//               <option value="">Choose a batch...</option>
+//               {batches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.member_count})</option>)}
+//             </select>
+//           </div>
+//           <div>
+//             <label className="block text-xs font-bold text-slate-700 mb-2">Pay Period</label>
+//             <div className="flex items-center gap-2">
+//               <input type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} className="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none" />
+//               <span className="text-slate-400">to</span>
+//               <input type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} className="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none" />
+//             </div>
+//           </div>
+//         </div>
+//         {batchDetails && (
+//           <div className="mt-6 pt-6 border-t border-slate-100 flex justify-between items-center">
+//             <div>
+//               <p className="text-sm font-bold text-slate-800">{batchDetails.name}</p>
+//               <p className="text-xs text-slate-500">{fmtLabel(periodStart, periodEnd)} · {batchDetails.member_count} Employees</p>
+//             </div>
+//             <button onClick={handleStartPayroll} disabled={starting} className="flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground px-6 py-3 rounded-xl text-sm font-bold shadow-md shadow-primary disabled:opacity-50 transition-colors">
+//               {starting ? "Starting..." : <><FiPlay /> Start Payroll</>}
+//             </button>
+//           </div>
+//         )}
+//       </div>
+//     </div>
+//   );
+// };
+// export default RunPayroll;
+
+
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  FiPlay, FiCheckCircle, FiRefreshCw, FiChevronDown, FiChevronRight,
+  FiDollarSign, FiUsers, FiTrendingDown, FiAward, FiInfo, FiLock,
+} from "react-icons/fi";
+import { FaIndianRupeeSign } from "react-icons/fa6";
 import { toast } from "react-toastify";
-import PayrollSummary from "../payrollSummary/PayrollSummary";
 import { payrollAPI } from "../../../../services/api";
 
-const toISO = (d) => d.toISOString().split('T')[0];
-const monthPeriod = (offset = 0) => { const now = new Date(); return { start: toISO(new Date(now.getFullYear(), now.getMonth() + offset, 1)), end: toISO(new Date(now.getFullYear(), now.getMonth() + offset + 1, 0)) }; };
-const fmtLabel = (s, e) => (!s || !e) ? "—" : `${new Date(s).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} to ${new Date(e).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`;
+const MONTHS = [
+  "January","February","March","April","May","June",
+  "July","August","September","October","November","December",
+];
 
-const RunPayroll = () => {
-  const [batches, setBatches] = useState([]);
-  const [selectedBatchId, setSelectedBatchId] = useState("");
-  const [batchDetails, setBatchDetails] = useState(null);
-  const [periodStart, setPeriodStart] = useState("");
-  const [periodEnd, setPeriodEnd] = useState("");
-  const [starting, setStarting] = useState(false);
-  const [activeRunId, setActiveRunId] = useState(() => { const s = localStorage.getItem("HR_PAYROLL_ACTIVE_RUN"); return s ? Number(s) : null; });
+const fmt = (n) =>
+  Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 });
 
-  useEffect(() => { if (activeRunId != null) localStorage.setItem("HR_PAYROLL_ACTIVE_RUN", String(activeRunId)); else localStorage.removeItem("HR_PAYROLL_ACTIVE_RUN"); }, [activeRunId]);
-  useEffect(() => { const p = monthPeriod(0); setPeriodStart(p.start); setPeriodEnd(p.end); }, []);
-  useEffect(() => { (async () => { try { const res = await payrollAPI.listBatches(); setBatches(Array.isArray(res.data) ? res.data : []); } catch { toast.error("Failed to load batches"); } })(); }, []);
-
-  const handleBatchChange = async (e) => { const id = e.target.value; setSelectedBatchId(id); if (!id) return setBatchDetails(null); try { const res = await payrollAPI.getBatch(id); setBatchDetails(res.data); } catch { toast.error("Failed"); } };
-
-  const handleStartPayroll = async () => {
-    if (!selectedBatchId || !batchDetails?.member_count) return toast.error("Invalid batch or no members");
-    setStarting(true);
-    try {
-      const res = await payrollAPI.createRun({ batchId: Number(selectedBatchId), payPeriodStart: periodStart, payPeriodEnd: periodEnd, payrollType: batchDetails.payrollType || "Monthly", notes: null });
-      if (!res?.data?.id) return toast.error("No run ID returned");
-      toast.success("Payroll started"); setActiveRunId(Number(res.data.id));
-    } catch (err) { toast.error(err?.response?.data?.detail || "Failed"); } finally { setStarting(false); }
+const StatusBadge = ({ status }) => {
+  const map = {
+    DRAFT: "bg-slate-100 text-slate-600 border-slate-200",
+    PREVIEWED: "bg-amber-50 text-amber-700 border-amber-200",
+    CALCULATED: "bg-blue-50 text-blue-700 border-blue-200",
+    APPROVED: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    PAID: "bg-purple-50 text-purple-700 border-purple-200",
+    CANCELLED: "bg-rose-50 text-rose-700 border-rose-200",
   };
-
-  if (activeRunId != null) return <PayrollSummary runId={activeRunId} onBack={() => setActiveRunId(null)} />;
-
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-        <h2 className="text-xl font-bold text-slate-800 mb-6">Run Payroll</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-2">Select Batch</label>
-            <select value={selectedBatchId} onChange={handleBatchChange} className="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none">
-              <option value="">Choose a batch...</option>
-              {batches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.member_count})</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-2">Pay Period</label>
-            <div className="flex items-center gap-2">
-              <input type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} className="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none" />
-              <span className="text-slate-400">to</span>
-              <input type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} className="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none" />
-            </div>
-          </div>
-        </div>
-        {batchDetails && (
-          <div className="mt-6 pt-6 border-t border-slate-100 flex justify-between items-center">
-            <div>
-              <p className="text-sm font-bold text-slate-800">{batchDetails.name}</p>
-              <p className="text-xs text-slate-500">{fmtLabel(periodStart, periodEnd)} · {batchDetails.member_count} Employees</p>
-            </div>
-            <button onClick={handleStartPayroll} disabled={starting} className="flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground px-6 py-3 rounded-xl text-sm font-bold shadow-md shadow-primary disabled:opacity-50 transition-colors">
-              {starting ? "Starting..." : <><FiPlay /> Start Payroll</>}
-            </button>
-          </div>
-        )}
+    <span className={`px-2.5 py-0.5 text-[11px] font-bold rounded-full border ${map[status] || map.DRAFT}`}>
+      {status}
+    </span>
+  );
+};
+
+/* ─────────────── Stat Card ─────────────── */
+const StatCard = ({ label, value, icon: Icon, tone = "primary", note }) => {
+  const tones = {
+    primary: "bg-primary-soft text-primary",
+    emerald: "bg-emerald-50 text-emerald-600",
+    rose: "bg-rose-50 text-rose-600",
+    amber: "bg-amber-50 text-amber-600",
+  };
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center justify-between">
+      <div>
+        <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{label}</p>
+        <p className="text-xl font-bold text-slate-900 mt-1.5 flex items-center gap-1">
+          <FaIndianRupeeSign size={14} className="text-slate-400" />
+          {value}
+        </p>
+        {note && <p className="text-[11px] text-slate-400 mt-1">{note}</p>}
+      </div>
+      <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${tones[tone]}`}>
+        <Icon size={20} />
       </div>
     </div>
   );
 };
-export default RunPayroll;
+
+/* ─────────────── Expandable Preview Row ─────────────── */
+const PreviewRow = ({ row }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <tr
+        className="hover:bg-slate-50/70 cursor-pointer transition-colors"
+        onClick={() => setOpen(o => !o)}
+      >
+        <td className="py-2.5 px-3 w-8">
+          {open ? <FiChevronDown size={14} /> : <FiChevronRight size={14} />}
+        </td>
+        <td className="py-2.5 px-3">
+          <div className="font-semibold text-slate-800">{row.employee_name}</div>
+          <div className="text-[11px] text-slate-500">
+            {row.employee_id} {row.designation ? `· ${row.designation}` : ""}
+          </div>
+        </td>
+        <td className="py-2.5 px-3 text-center text-slate-600">
+          {Number(row.present_days)} / {Number(row.lop_days)}
+        </td>
+        <td className="py-2.5 px-3 text-center text-slate-600">
+          {Number(row.overtime_hours).toFixed(1)}
+        </td>
+        <td className="py-2.5 px-3 text-right text-slate-700">₹{fmt(row.gross)}</td>
+        <td className="py-2.5 px-3 text-right text-rose-600">-{fmt(row.deductions)}</td>
+        <td className="py-2.5 px-3 text-right font-bold text-emerald-700">₹{fmt(row.net)}</td>
+      </tr>
+      {open && (
+        <tr className="bg-slate-50/50">
+          <td colSpan={7} className="px-6 py-3">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-2 text-xs">
+              <Detail label="PF (EE)"        value={row.pf_employee} />
+              <Detail label="PF (ER)"        value={row.pf_employer} />
+              <Detail label="ESI (EE)"       value={row.esi_employee} />
+              <Detail label="ESI (ER)"       value={row.esi_employer} />
+              <Detail label="Professional Tax" value={row.professional_tax} />
+              <Detail label="TDS"            value={row.tds} />
+              <Detail label="Late Marks"     value={row.late_marks} raw />
+              <Detail label="Paid Days"      value={row.paid_days} raw />
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+};
+
+const Detail = ({ label, value, raw }) => (
+  <div className="flex justify-between border-b border-slate-200 py-1">
+    <span className="text-slate-500">{label}</span>
+    <span className="font-semibold text-slate-700">
+      {raw ? value : `₹${fmt(value)}`}
+    </span>
+  </div>
+);
+
+/* ══════════════════════════════════════════════════════════
+   MAIN COMPONENT
+   ══════════════════════════════════════════════════════════ */
+export default function RunPayroll() {
+  const now = new Date();
+  const [month, setMonth] = useState(now.getMonth() + 1);
+  const [year, setYear] = useState(now.getFullYear());
+
+  const [preview, setPreview] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [executing, setExecuting] = useState(false);
+
+  const [runs, setRuns] = useState([]);
+  const [runsLoading, setRunsLoading] = useState(true);
+  const [actionId, setActionId] = useState(null);
+
+  /* ── Load existing runs ── */
+  const loadRuns = async () => {
+    setRunsLoading(true);
+    try {
+      setRuns(await payrollAPI.listRuns());
+    } catch {
+      toast.error("Failed to load payroll runs");
+    } finally {
+      setRunsLoading(false);
+    }
+  };
+  useEffect(() => { loadRuns(); }, []);
+
+  /* ── Preview (dry run) ── */
+  const handlePreview = async () => {
+    setPreviewLoading(true);
+    setPreview(null);
+    try {
+      const data = await payrollAPI.previewRun(month, year);
+      setPreview(data);
+      if (data.employee_count === 0) {
+        toast.warn("No employees with active salary structures found");
+      } else {
+        toast.success(`Preview ready: ${data.employee_count} employees`);
+      }
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Preview failed");
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  /* ── Execute ── */
+  const handleExecute = async () => {
+    if (!preview) return toast.warn("Run preview first");
+    setExecuting(true);
+    try {
+      const run = await payrollAPI.executeRun(month, year);
+      toast.success(`Payroll run created (#${run.id})`);
+      setPreview(null);
+      await loadRuns();
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Execution failed");
+    } finally {
+      setExecuting(false);
+    }
+  };
+
+  /* ── Approve / Paid / Recalculate ── */
+  const runAction = async (id, action) => {
+    setActionId(id);
+    try {
+      if (action === "approve") await payrollAPI.approveRun(id);
+      if (action === "paid") await payrollAPI.markRunPaid(id);
+      if (action === "recalc") await payrollAPI.recalculateRun(id);
+      toast.success(`${action === "recalc" ? "Recalculated" : action === "approve" ? "Approved" : "Marked paid"}`);
+      await loadRuns();
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Action failed");
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const busyAny = previewLoading || executing || !!actionId;
+
+  /* ══════════ RENDER ══════════ */
+  return (
+    <div className="p-4 mt-4 min-h-screen max-w-[1500px] mx-auto pb-20 space-y-6">
+
+      {/* ── Header ── */}
+      <div className="flex flex-wrap justify-between items-end gap-3">
+        <div>
+          <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+            Payroll · Run Payroll
+          </p>
+          <h1 className="text-2xl font-bold text-slate-900 mt-1">Run Payroll</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Attendance-driven automation with statutory compliance.
+          </p>
+        </div>
+        <button
+          onClick={loadRuns}
+          disabled={runsLoading}
+          className="flex items-center gap-2 bg-white border border-slate-200 px-4 py-2.5 rounded-lg text-sm font-semibold hover:border-primary hover:text-primary transition"
+        >
+          <FiRefreshCw size={14} className={runsLoading ? "animate-spin" : ""} /> Refresh
+        </button>
+      </div>
+
+      {/* ── Step 1: Configure + Preview ── */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm">
+        <div className="flex items-center gap-3 p-5 border-b border-slate-100">
+          <div className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">1</div>
+          <h2 className="text-[15px] font-bold text-slate-900">Configure & Preview</h2>
+        </div>
+        <div className="p-5 space-y-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Month</label>
+              <select
+                value={month}
+                onChange={e => setMonth(+e.target.value)}
+                className="h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm font-semibold min-w-[140px] focus:border-primary outline-none"
+              >
+                {MONTHS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Year</label>
+              <input
+                type="number"
+                value={year}
+                onChange={e => setYear(+e.target.value)}
+                className="h-10 px-3 w-28 bg-slate-50 border border-slate-200 rounded-lg text-sm font-semibold focus:border-primary outline-none"
+              />
+            </div>
+            <button
+              onClick={handlePreview}
+              disabled={busyAny}
+              className="h-10 px-5 bg-primary hover:bg-primary-hover text-primary-foreground rounded-lg text-sm font-bold flex items-center gap-2 disabled:opacity-50"
+            >
+              {previewLoading ? (
+                <><FiRefreshCw size={14} className="animate-spin" /> Calculating…</>
+              ) : (
+                <><FiPlay size={14} /> Preview Payroll</>
+              )}
+            </button>
+            <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <FiInfo size={12} />
+              Preview does not save anything. Review before committing.
+            </div>
+          </div>
+
+          {preview && (
+            <>
+              {/* KPI cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-2">
+                <StatCard label="Employees"      value={preview.employee_count}                     icon={FiUsers} />
+                <StatCard label="Gross"          value={`₹${fmt(preview.total_gross)}`}              icon={FiDollarSign} tone="primary" />
+                <StatCard label="Deductions"     value={`₹${fmt(preview.total_deductions)}`}         icon={FiTrendingDown} tone="rose" />
+                <StatCard label="Net Payout"     value={`₹${fmt(preview.total_net)}`}                icon={FiAward} tone="emerald" />
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Working days: <b>{preview.working_days}</b> · Statutory rates applied per company policy
+              </p>
+
+              {/* Preview table */}
+              <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                <table className="w-full text-sm text-left whitespace-nowrap">
+                  <thead className="bg-slate-50 border-b border-slate-200">
+                    <tr>
+                      {["","Employee","Present / LOP","OT (hrs)","Gross","Deductions","Net Pay"].map((h, i) => (
+                        <th key={i} className={`py-2.5 px-3 text-[11px] font-bold uppercase text-slate-500 tracking-wider ${
+                          ["Gross","Deductions","Net Pay"].includes(h) ? "text-right" : h === "Present / LOP" || h === "OT (hrs)" ? "text-center" : ""
+                        }`}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {preview.rows.map(r => <PreviewRow key={r.user_id} row={r} />)}
+                    {preview.rows.length === 0 && (
+                      <tr><td colSpan={7} className="py-8 text-center text-slate-500">No employees to process.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Execute button */}
+              <div className="flex justify-end pt-3 border-t border-slate-100">
+                <button
+                  onClick={handleExecute}
+                  disabled={executing}
+                  className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold flex items-center gap-2 disabled:opacity-50"
+                >
+                  {executing ? <><FiRefreshCw size={14} className="animate-spin" /> Executing…</> : <><FiCheckCircle size={14} /> Execute Payroll</>}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* ── Step 2: Existing Runs ── */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm">
+        <div className="flex items-center gap-3 p-5 border-b border-slate-100">
+          <div className="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold">2</div>
+          <h2 className="text-[15px] font-bold text-slate-900">Payroll Runs</h2>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm whitespace-nowrap">
+            <thead className="bg-slate-50 border-b border-slate-200">
+              <tr>
+                {["Period","Status","Employees","Gross","Deductions","Net","Actions"].map((h, i) => (
+                  <th key={i} className={`py-3 px-4 text-[11px] font-bold uppercase text-slate-500 tracking-wider ${
+                    i >= 3 && i <= 5 ? "text-right" : ""
+                  }`}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {runsLoading && (
+                <tr><td colSpan={7} className="py-8 text-center text-slate-500">Loading…</td></tr>
+              )}
+              {!runsLoading && runs.length === 0 && (
+                <tr><td colSpan={7} className="py-10 text-center text-slate-500">
+                  No payroll runs yet. Preview and execute your first run above.
+                </td></tr>
+              )}
+              {runs.map(r => (
+                <tr key={r.id} className="hover:bg-slate-50/70">
+                  <td className="py-3 px-4 font-semibold text-slate-800">
+                    {MONTHS[r.month - 1]} {r.year}
+                  </td>
+                  <td className="py-3 px-4"><StatusBadge status={r.status} /></td>
+                  <td className="py-3 px-4 text-slate-600">{r.employee_count}</td>
+                  <td className="py-3 px-4 text-right text-slate-700">₹{fmt(r.total_gross)}</td>
+                  <td className="py-3 px-4 text-right text-rose-600">₹{fmt(r.total_deductions)}</td>
+                  <td className="py-3 px-4 text-right font-bold text-emerald-700">₹{fmt(r.total_net)}</td>
+                  <td className="py-3 px-4">
+                    <div className="flex gap-2">
+                      {(r.status === "CALCULATED" || r.status === "DRAFT") && (
+                        <button
+                          onClick={() => runAction(r.id, "recalc")}
+                          disabled={busyAny}
+                          className="text-xs px-2.5 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold disabled:opacity-50"
+                        >
+                          Recalculate
+                        </button>
+                      )}
+                      {r.status === "CALCULATED" && (
+                        <button
+                          onClick={() => runAction(r.id, "approve")}
+                          disabled={busyAny}
+                          className="text-xs px-2.5 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold disabled:opacity-50 flex items-center gap-1"
+                        >
+                          {actionId === r.id ? <FiRefreshCw size={11} className="animate-spin" /> : <FiLock size={11} />}
+                          Approve
+                        </button>
+                      )}
+                      {r.status === "APPROVED" && (
+                        <button
+                          onClick={() => runAction(r.id, "paid")}
+                          disabled={busyAny}
+                          className="text-xs px-2.5 py-1.5 rounded-md bg-purple-600 hover:bg-purple-700 text-white font-semibold disabled:opacity-50"
+                        >
+                          Mark Paid
+                        </button>
+                      )}
+                      {r.status === "PAID" && (
+                        <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1">
+                          <FiCheckCircle size={12} /> Paid
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

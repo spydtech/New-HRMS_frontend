@@ -23,10 +23,10 @@ const EMPTY_FORM = {
   employeeID: "",
 };
 
-// Reusable Form Field Component — MOVED OUTSIDE to keep focus stable while typing
+// Reusable Form Field Component
 const FormField = ({ label, name, type = "text", value, onChange, options, required = true, placeholder }) => (
   <div>
-    <label className="block text-xs font-semibold text-slate-700 mb-1">
+    <label className="block text-xs font-semibold mb-1" style={{ color: "var(--glass-text)" }}>
       {label} {required && <span className="text-rose-500">*</span>}
     </label>
     {options ? (
@@ -35,11 +35,24 @@ const FormField = ({ label, name, type = "text", value, onChange, options, requi
         value={value}
         onChange={onChange}
         required={required}
-        className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.25)] outline-none transition-all cursor-pointer"
+        className="w-full h-10 px-3 rounded-lg text-sm outline-none transition-all cursor-pointer backdrop-blur-md"
+        style={{
+          background: "var(--glass-bg)",
+          borderColor: "var(--glass-border)",
+          color: "var(--glass-text)",
+        }}
+        onFocus={(e) => {
+          e.target.style.borderColor = "var(--primary)";
+          e.target.style.boxShadow = "0 0 0 3px rgba(var(--primary-rgb), 0.15)";
+        }}
+        onBlur={(e) => {
+          e.target.style.borderColor = "var(--glass-border)";
+          e.target.style.boxShadow = "none";
+        }}
       >
-        <option value="" disabled>— Select {label} —</option>
+        <option value="" disabled style={{ color: "#64748b" }}>— Select {label} —</option>
         {options.map((o) => (
-          <option key={o.value} value={o.value}>{o.label}</option>
+          <option key={o.value} value={o.value} style={{ color: "#0f172a" }}>{o.label}</option>
         ))}
       </select>
     ) : (
@@ -50,7 +63,20 @@ const FormField = ({ label, name, type = "text", value, onChange, options, requi
         onChange={onChange}
         required={required}
         placeholder={placeholder}
-        className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[rgba(var(--primary-rgb),0.25)] outline-none transition-all"
+        className="w-full h-10 px-3 rounded-lg text-sm placeholder:text-slate-400 outline-none transition-all backdrop-blur-md"
+        style={{
+          background: "var(--glass-bg)",
+          borderColor: "var(--glass-border)",
+          color: "var(--glass-text)",
+        }}
+        onFocus={(e) => {
+          e.target.style.borderColor = "var(--primary)";
+          e.target.style.boxShadow = "0 0 0 3px rgba(var(--primary-rgb), 0.15)";
+        }}
+        onBlur={(e) => {
+          e.target.style.borderColor = "var(--glass-border)";
+          e.target.style.boxShadow = "none";
+        }}
       />
     )}
   </div>
@@ -128,31 +154,31 @@ const OnBoarding = () => {
       {/* ─── Page Header ─── */}
       <div className="flex flex-wrap justify-between items-end gap-3 mb-6">
         <div>
-          <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
+          <p className="text-[11px] uppercase tracking-widest font-semibold" style={{ color: "var(--glass-text-muted)" }}>
             HR · Management
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">Employee Onboarding</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h1 className="text-2xl font-bold mt-1" style={{ color: "var(--glass-text)" }}>Employee Onboarding</h1>
+          <p className="text-sm mt-0.5" style={{ color: "var(--glass-text-muted)" }}>
             Complete this form for new employees who are not currently on Spyd Technology.
           </p>
         </div>
         <button
           onClick={() => { setFormData(EMPTY_FORM); setEditIndex(null); setNewModal(true); }}
-          className="flex items-center gap-2 bg-brand-gradient text-white px-4 py-2.5 rounded-lg text-sm font-semibold shadow-md shadow-[var(--primary-rgb)]/30 hover:shadow-lg transition-all"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg bg-gradient-to-r from-[var(--primary)] to-[var(--primary-hover)] text-white"
         >
           <FiUserPlus size={16} /> Onboarding Request
         </button>
       </div>
 
       {/* ─── Table Card ─── */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div className="rounded-2xl shadow-sm overflow-hidden backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
         {savedData.length === 0 ? (
-          <div className="py-20 flex flex-col items-center justify-center text-slate-400">
-            <div className="w-16 h-16 rounded-full bg-brand-gradient-soft flex items-center justify-center mb-4">
-              <FiUserPlus size={28} className="text-brand" />
+          <div className="py-20 flex flex-col items-center justify-center">
+            <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4" style={{ background: "rgba(var(--primary-rgb), 0.1)", color: "var(--primary)" }}>
+              <FiUserPlus size={28} />
             </div>
-            <h3 className="text-base font-semibold text-slate-700">No onboarding records yet</h3>
-            <p className="text-sm text-slate-500 mt-1 max-w-sm text-center">
+            <h3 className="text-base font-semibold" style={{ color: "var(--glass-text)" }}>No onboarding records yet</h3>
+            <p className="text-sm mt-1 max-w-sm text-center" style={{ color: "var(--glass-text-muted)" }}>
               Click "Onboarding Request" to start adding new employees.
             </p>
           </div>
@@ -160,7 +186,7 @@ const OnBoarding = () => {
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left whitespace-nowrap">
-                <thead className="bg-slate-50 border-b border-slate-200">
+                <thead className="border-b" style={{ background: "rgba(0,0,0,0.05)", borderColor: "var(--glass-border)" }}>
                   <tr>
                     {[
                       "First Name", "Last Name", "Personal Email", "Company Email",
@@ -171,38 +197,39 @@ const OnBoarding = () => {
                     ].map((h) => (
                       <th
                         key={h}
-                        className={`py-3 px-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider ${
+                        className={`py-3 px-4 text-[11px] font-bold uppercase tracking-wider ${
                           h === "Actions" ? "text-right" : ""
                         }`}
+                        style={{ color: "var(--glass-text-muted)" }}
                       >
                         {h}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y" style={{ borderColor: "var(--glass-border)" }}>
                   {currentRecords.map((record, localIdx) => {
                     const globalIdx = indexOfFirstRecord + localIdx;
                     return (
-                      <tr key={globalIdx} className="hover:bg-slate-50/70 transition-colors group">
-                        <td className="py-3 px-4 font-semibold text-slate-800">{record.firstName || "—"}</td>
-                        <td className="py-3 px-4 text-slate-700">{record.lastName || "—"}</td>
-                        <td className="py-3 px-4 text-slate-600">{record.personalEmail || "—"}</td>
-                        <td className="py-3 px-4 text-slate-600">{record.companyEmail || "—"}</td>
-                        <td className="py-3 px-4 text-slate-600">{record.estStartDate || "—"}</td>
-                        <td className="py-3 px-4 text-slate-600 capitalize">{record.department || "—"}</td>
-                        <td className="py-3 px-4 text-slate-600 capitalize">{record.workLocation || "—"}</td>
-                        <td className="py-3 px-4 text-slate-600 capitalize">{record.employeeType || "—"}</td>
-                        <td className="py-3 px-4 text-slate-600 capitalize">{record.shift || "—"}</td>
-                        <td className="py-3 px-4 text-slate-600 capitalize">{record.workSchedulePolicy || "—"}</td>
-                        <td className="py-3 px-4 text-slate-600 capitalize">{record.holidayPolicy || "—"}</td>
-                        <td className="py-3 px-4 text-slate-600 capitalize">{record.attendanceSource || "—"}</td>
-                        <td className="py-3 px-4 text-slate-600">{record.jobTitle || "—"}</td>
-                        <td className="py-3 px-4 font-semibold text-slate-800">{record.ctc ? `₹${Number(record.ctc).toLocaleString()}` : "—"}</td>
-                        <td className="py-3 px-4 text-slate-600 max-w-[200px] truncate" title={record.jobDescription}>{record.jobDescription || "—"}</td>
-                        <td className="py-3 px-4 text-slate-600 max-w-[200px] truncate" title={record.assetDescription}>{record.assetDescription || "—"}</td>
+                      <tr key={globalIdx} className="transition-colors hover:bg-black/5">
+                        <td className="py-3 px-4 font-semibold" style={{ color: "var(--glass-text)" }}>{record.firstName || "—"}</td>
+                        <td className="py-3 px-4" style={{ color: "var(--glass-text)" }}>{record.lastName || "—"}</td>
+                        <td className="py-3 px-4 opacity-80" style={{ color: "var(--glass-text)" }}>{record.personalEmail || "—"}</td>
+                        <td className="py-3 px-4 opacity-80" style={{ color: "var(--glass-text)" }}>{record.companyEmail || "—"}</td>
+                        <td className="py-3 px-4 opacity-80" style={{ color: "var(--glass-text)" }}>{record.estStartDate || "—"}</td>
+                        <td className="py-3 px-4 capitalize opacity-80" style={{ color: "var(--glass-text)" }}>{record.department || "—"}</td>
+                        <td className="py-3 px-4 capitalize opacity-80" style={{ color: "var(--glass-text)" }}>{record.workLocation || "—"}</td>
+                        <td className="py-3 px-4 capitalize opacity-80" style={{ color: "var(--glass-text)" }}>{record.employeeType || "—"}</td>
+                        <td className="py-3 px-4 capitalize opacity-80" style={{ color: "var(--glass-text)" }}>{record.shift || "—"}</td>
+                        <td className="py-3 px-4 capitalize opacity-80" style={{ color: "var(--glass-text)" }}>{record.workSchedulePolicy || "—"}</td>
+                        <td className="py-3 px-4 capitalize opacity-80" style={{ color: "var(--glass-text)" }}>{record.holidayPolicy || "—"}</td>
+                        <td className="py-3 px-4 capitalize opacity-80" style={{ color: "var(--glass-text)" }}>{record.attendanceSource || "—"}</td>
+                        <td className="py-3 px-4 opacity-80" style={{ color: "var(--glass-text)" }}>{record.jobTitle || "—"}</td>
+                        <td className="py-3 px-4 font-semibold" style={{ color: "var(--glass-text)" }}>{record.ctc ? `₹${Number(record.ctc).toLocaleString()}` : "—"}</td>
+                        <td className="py-3 px-4 max-w-[200px] truncate" title={record.jobDescription} style={{ color: "var(--glass-text-muted)" }}>{record.jobDescription || "—"}</td>
+                        <td className="py-3 px-4 max-w-[200px] truncate" title={record.assetDescription} style={{ color: "var(--glass-text-muted)" }}>{record.assetDescription || "—"}</td>
                         <td className="py-3 px-4">
-                          <span className="inline-flex px-2 py-0.5 rounded text-xs font-semibold bg-brand-gradient-soft text-brand">
+                          <span className="inline-flex px-2 py-0.5 rounded text-xs font-semibold" style={{ background: "rgba(var(--primary-rgb), 0.1)", color: "var(--primary)" }}>
                             {record.employeeID || "—"}
                           </span>
                         </td>
@@ -210,14 +237,16 @@ const OnBoarding = () => {
                           <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                             <button
                               onClick={() => openEditModal(globalIdx)}
-                              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--primary)] hover:bg-[rgba(var(--primary-rgb),0.1)] transition-colors"
+                              className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-[rgba(var(--primary-rgb),0.1)]"
+                              style={{ color: "var(--primary)" }}
                               title="Edit"
                             >
                               <FiEdit2 size={15} />
                             </button>
                             <button
                               onClick={() => openDeleteModal(globalIdx)}
-                              className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-600 hover:bg-rose-50 transition-colors"
+                              className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-rose-50/50"
+                              style={{ color: "#e11d48" }}
                               title="Delete"
                             >
                               <FiTrash2 size={15} />
@@ -232,25 +261,27 @@ const OnBoarding = () => {
             </div>
 
             {/* ─── Pagination ─── */}
-            <div className="px-5 py-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/40">
-              <div className="text-xs font-semibold text-slate-500">
-                Total: <span className="text-slate-900">{savedData.length}</span> records
+            <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-3" style={{ background: "rgba(0,0,0,0.02)", borderColor: "var(--glass-border)" }}>
+              <div className="text-xs font-semibold" style={{ color: "var(--glass-text-muted)" }}>
+                Total: <span style={{ color: "var(--glass-text)" }}>{savedData.length}</span> records
               </div>
-              <div className="text-xs font-semibold text-slate-500">
+              <div className="text-xs font-semibold" style={{ color: "var(--glass-text-muted)" }}>
                 Page {currentPage} of {totalPages}
               </div>
               <div className="flex gap-2">
                 <button
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}
                 >
                   <FaAngleLeft />
                 </button>
                 <button
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}
                 >
                   <FaAngleRight />
                 </button>
@@ -263,21 +294,22 @@ const OnBoarding = () => {
       {/* ─── Add/Edit Modal ─── */}
       {newModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity">
-          <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-200">
+          <div className="w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-200 backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
             {/* Header */}
-            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex-shrink-0">
+            <div className="flex justify-between items-center px-6 py-4 border-b flex-shrink-0" style={{ borderColor: "var(--glass-border)" }}>
               <div>
-                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <FiUserPlus className="text-brand" />
+                <h2 className="text-lg font-bold flex items-center gap-2" style={{ color: "var(--glass-text)" }}>
+                  <FiUserPlus style={{ color: "var(--primary)" }} />
                   {editIndex !== null ? "Edit Onboarding Record" : "New Onboarding Record"}
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs mt-0.5" style={{ color: "var(--glass-text-muted)" }}>
                   Fill in the following information to proceed with onboarding
                 </p>
               </div>
               <button
                 onClick={handleCancel}
-                className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors flex-shrink-0"
+                className="w-8 h-8 flex items-center justify-center rounded-lg transition-colors flex-shrink-0 hover:bg-black/5"
+                style={{ color: "var(--glass-text-muted)" }}
               >
                 <FiX size={18} />
               </button>
@@ -336,17 +368,18 @@ const OnBoarding = () => {
               </div>
 
               {/* Footer */}
-              <div className="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex-shrink-0">
+              <div className="flex justify-end gap-2 px-6 py-4 border-t flex-shrink-0" style={{ borderColor: "var(--glass-border)", background: "rgba(0,0,0,0.02)" }}>
                 <button
                   type="button"
                   onClick={handleCancel}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-200 transition-colors"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold transition-colors hover:bg-black/5"
+                  style={{ color: "var(--glass-text)" }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 rounded-lg text-sm font-semibold text-white bg-brand-gradient shadow-md shadow-[var(--primary-rgb)]/30 hover:shadow-lg transition-all"
+                  className="px-6 py-2 rounded-lg text-sm font-semibold text-white shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg bg-gradient-to-r from-[var(--primary)] to-[var(--primary-hover)]"
                 >
                   {editIndex !== null ? "Save Changes" : "Add Record"}
                 </button>
@@ -359,16 +392,17 @@ const OnBoarding = () => {
       {/* ─── Delete Modal ─── */}
       {isDeleteModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity">
-          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+          <div className="w-full max-w-sm rounded-2xl shadow-2xl p-6 text-center animate-in fade-in zoom-in-95 duration-200 backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
+            <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: "rgba(225,29,72,0.1)", color: "#e11d48" }}>
               <FiTrash2 size={24} />
             </div>
-            <h2 className="text-xl font-bold text-slate-900 mb-2">Delete Record</h2>
-            <p className="text-sm text-slate-500 mb-6">Are you sure you want to delete this onboarding record? This cannot be undone.</p>
+            <h2 className="text-xl font-bold mb-2" style={{ color: "var(--glass-text)" }}>Delete Record</h2>
+            <p className="text-sm mb-6" style={{ color: "var(--glass-text-muted)" }}>Are you sure you want to delete this onboarding record? This cannot be undone.</p>
             <div className="flex gap-3 justify-center">
               <button
                 onClick={() => setIsDeleteModalOpen(false)}
-                className="flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
+                className="flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors hover:bg-black/5"
+                style={{ color: "var(--glass-text)", background: "rgba(0,0,0,0.05)" }}
               >
                 Cancel
               </button>
@@ -386,10 +420,10 @@ const OnBoarding = () => {
       {/* ─── Success Toast ─── */}
       {successMsg && (
         <div className="fixed bottom-6 right-6 z-[60] animate-in slide-in-from-bottom-5 duration-200">
-          <div className="flex items-center gap-3 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl">
-            <FiCheckCircle className="text-emerald-400" size={18} />
+          <div className="flex items-center gap-3 px-5 py-3 rounded-xl shadow-2xl backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}>
+            <FiCheckCircle className="text-emerald-500" size={18} />
             <span className="text-sm font-semibold">{successMsg}</span>
-            <button onClick={() => setSuccessMsg("")} className="ml-2 text-white/60 hover:text-white transition-colors">
+            <button onClick={() => setSuccessMsg("")} className="ml-2 opacity-60 hover:opacity-100 transition-colors">
               <FiX size={16} />
             </button>
           </div>

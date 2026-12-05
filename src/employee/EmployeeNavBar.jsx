@@ -1376,7 +1376,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { ImProfile } from "react-icons/im";
 import {
   FaBars, FaSignOutAlt, FaClipboardList,
-  FaCalendarAlt, FaCalendarCheck, FaPalette, FaCheck,
+  FaCalendarAlt, FaCalendarCheck, FaCheck,
 } from "react-icons/fa";
 import { IoChatbubblesOutline, IoNewspaperOutline } from "react-icons/io5";
 import { useDispatch } from "react-redux";
@@ -1384,6 +1384,7 @@ import { useNavigate } from "react-router-dom";
 import { logoutUser } from "../store/slices/authSlice";
 import NotificationBell from "./NotificationBell";
 import { useTheme } from "../context/ThemeContext";
+import CloudMoodIcon from "../components/common/CloudMoodIcon";
 
 // ─────────────────────────────────────────────────────────────────
 // ✨ ThemePickerPanel — HOISTED OUT of EmployeeNavBar to keep
@@ -1427,7 +1428,7 @@ function ThemePickerPanel({ onClose }) {
   return (
     <>
       <div className="px-1 py-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-[0.12em]">
-        Select Theme
+        Choose a cloud mood
       </div>
 
       {/* Presets grid — glass-tinted tiles with glow on active */}
@@ -1438,21 +1439,27 @@ function ThemePickerPanel({ onClose }) {
             <button
               key={key}
               onClick={() => handlePresetClick(key)}
-              className={`relative h-10 rounded-xl border transition-all duration-200 flex items-center justify-center overflow-hidden ${
+              className={`relative h-12 rounded-xl border transition-all duration-200 flex flex-col items-center justify-center gap-0.5 overflow-hidden ${
                 theme === key
                   ? "border-slate-800 scale-105 shadow-lg shadow-black/20"
                   : "border-white/40 hover:border-slate-300 hover:scale-105 hover:shadow-md"
               }`}
               style={{
-                backgroundColor: t.primary,
+                background: buildGradient(t.stops || [t.primary, t.hover]),
                 boxShadow: theme === key
                   ? `0 6px 20px ${t.primary}60, inset 0 1px 0 rgba(255,255,255,0.3)`
                   : `inset 0 1px 0 rgba(255,255,255,0.2)`,
               }}
               title={t.name}
+              aria-label={`Apply ${t.name} cloud mood`}
+              aria-pressed={theme === key}
             >
+              <CloudMoodIcon mood={t.icon} size={16} style={{ color: "#334155" }} />
+              <span className="max-w-full truncate px-1 text-[8px] font-semibold leading-none text-slate-800">
+                {t.name}
+              </span>
               {theme === key && (
-                <FaCheck size={14} className="text-white drop-shadow-lg relative z-10" />
+                <FaCheck size={9} className="absolute right-1 top-1 z-10 text-slate-800 drop-shadow-lg" />
               )}
             </button>
           ))}
@@ -1695,6 +1702,14 @@ function EmployeeNavBar({ onIconClick, options }) {
         <div className="flex items-center gap-2 md:hidden z-50 mr-2">
           <NotificationBell iconColor="var(--primary)" accentColor="var(--primary)" />
           <button
+            onClick={() => setDropdownOpen((open) => !open)}
+            className="w-10 h-10 rounded-xl flex items-center justify-center backdrop-blur-md bg-white/60 border border-white/60 shadow-md shadow-primary/10 text-primary hover:bg-white/80 active:scale-95 transition-all duration-150"
+            aria-label="Open cloud moods"
+            title="Open cloud moods"
+          >
+            <CloudMoodIcon size={18} />
+          </button>
+          <button
             onClick={toggleDropdown}
             className="w-10 h-10 rounded-xl flex items-center justify-center
                        backdrop-blur-md bg-white/60 border border-white/60
@@ -1776,9 +1791,10 @@ function EmployeeNavBar({ onIconClick, options }) {
                          shadow-md shadow-primary/10 text-primary
                          hover:bg-white/80 hover:shadow-primary/20 active:scale-95
                          transition-all duration-200"
-              title="Change Theme"
+              title="Choose cloud mood"
+              aria-label="Choose cloud mood"
             >
-              <FaPalette size={18} />
+              <CloudMoodIcon size={19} />
             </button>
             {themeMenuOpen && (
               <div

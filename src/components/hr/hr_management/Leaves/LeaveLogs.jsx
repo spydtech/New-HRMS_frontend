@@ -478,6 +478,7 @@
 
 
 
+
 import React, { useState, useEffect } from "react";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
@@ -551,30 +552,33 @@ const LeaveLogs = ({ leaveType }) => {
   );
 
   const getStatusBadge = (status) => {
+    const base = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border backdrop-blur-md";
     switch (status) {
-      case "approved": return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><FiCheck size={12}/> Approved</span>;
-      case "rejected": return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200"><FiX size={12}/> Rejected</span>;
-      case "cancelled": return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">Cancelled</span>;
-      default: return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200"><FiClock size={12}/> Pending</span>;
+      case "approved": return <span className={`${base} bg-emerald-500/10 text-emerald-500 border-emerald-500/20`}><FiCheck size={12}/> Approved</span>;
+      case "rejected": return <span className={`${base} bg-rose-500/10 text-rose-500 border-rose-500/20`}><FiX size={12}/> Rejected</span>;
+      case "cancelled": return <span className={`${base} bg-slate-500/10 text-slate-500 border-slate-500/20`}>Cancelled</span>;
+      default: return <span className={`${base} bg-amber-500/10 text-amber-500 border-amber-500/20`}><FiClock size={12}/> Pending</span>;
     }
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-      <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-3">
+    <div className="rounded-2xl border shadow-sm overflow-hidden backdrop-blur-xl" style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)" }}>
+      <div className="p-4 border-b flex flex-col sm:flex-row justify-between items-center gap-3" style={{ borderColor: "var(--glass-border)" }}>
         <div className="relative w-full sm:max-w-xs">
-          <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+          <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 opacity-50" size={16} style={{ color: "var(--glass-text)" }} />
           <input
             type="text"
             placeholder="Search employee..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full h-10 pl-9 pr-4 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring transition-all"
+            className="w-full h-10 pl-9 pr-4 rounded-lg text-sm outline-none transition-all focus:ring-2 focus:ring-[var(--primary)] backdrop-blur-md"
+            style={{ background: "rgba(0,0,0,0.03)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}
           />
         </div>
         <button
           onClick={exportToExcel}
-          className="flex items-center justify-center gap-2 w-full sm:w-auto bg-white border border-slate-200 hover:border-primary text-slate-700 hover:text-primary px-4 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm"
+          className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm hover:bg-black/5"
+          style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}
         >
           <FiDownload size={16} /> Export
         </button>
@@ -582,63 +586,68 @@ const LeaveLogs = ({ leaveType }) => {
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm text-left whitespace-nowrap">
-          <thead className="bg-slate-50 border-b border-slate-200">
+          <thead className="border-b" style={{ background: "rgba(0,0,0,0.03)", borderColor: "var(--glass-border)" }}>
             <tr>
-              <th className="py-3 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Employee</th>
-              <th className="py-3 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Duration</th>
-              <th className="py-3 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center">Days</th>
-              <th className="py-3 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center">Type</th>
-              <th className="py-3 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Reason</th>
-              <th className="py-3 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Status</th>
-              <th className="py-3 px-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Action</th>
+              {["Employee", "Duration", "Days", "Type", "Reason", "Status"].map((h) => (
+                <th key={h} className={`py-3 px-5 text-[11px] font-bold uppercase tracking-wider ${h === "Days" || h === "Type" ? "text-center" : ""}`} style={{ color: "var(--glass-text-muted)" }}>
+                  {h}
+                </th>
+              ))}
+              <th className="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-right" style={{ color: "var(--glass-text-muted)" }}>
+                Action
+              </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y" style={{ borderColor: "var(--glass-border)" }}>
             {loading ? (
               <tr><td colSpan={7} className="py-16 text-center">
-                <div className="flex flex-col items-center justify-center text-slate-400">
-                  <div className="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin mb-3"></div>
-                  <p className="text-sm font-medium">Loading requests...</p>
+                <div className="flex flex-col items-center justify-center">
+                  <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin mb-3"></div>
+                  <p className="text-sm font-medium" style={{ color: "var(--glass-text-muted)" }}>Loading requests...</p>
                 </div>
               </td></tr>
             ) : filteredEmployees.length === 0 ? (
               <tr><td colSpan={7} className="py-16 text-center">
-                <div className="flex flex-col items-center justify-center text-slate-400">
+                <div className="flex flex-col items-center justify-center" style={{ color: "var(--glass-text-muted)" }}>
                   <FiInbox size={32} className="mb-3 opacity-30" />
                   <p className="text-sm font-medium">No leave requests found.</p>
                 </div>
               </td></tr>
             ) : (
               filteredEmployees.map((leave) => (
-                <tr key={leave.id} className="hover:bg-slate-50/80 transition-colors group">
+                <tr key={leave.id} className="hover:bg-black/5 transition-colors group">
                   <td className="py-3 px-5">
                     <div className="flex items-center gap-3">
-                      <img src={avatarUrl(leave.employeeName)} alt="" className="w-9 h-9 rounded-full border border-slate-200" />
-                      <span className="font-semibold text-slate-800">{leave.employeeName}</span>
+                      <img src={avatarUrl(leave.employeeName)} alt="" className="w-9 h-9 rounded-full border border-white/50 shadow-sm" />
+                      <span className="font-semibold" style={{ color: "var(--glass-text)" }}>{leave.employeeName}</span>
                     </div>
                   </td>
-                  <td className="py-3 px-5 text-slate-600 font-medium">
+                  <td className="py-3 px-5 font-medium" style={{ color: "var(--glass-text)" }}>
                     {dayjs(leave.fromDate).format("DD MMM")} - {dayjs(leave.toDate).format("DD MMM, YYYY")}
                   </td>
                   <td className="py-3 px-5 text-center">
-                    <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-primary-soft text-primary font-bold text-xs">{leave.totalDays}</span>
+                    <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-xs font-bold"
+                          style={{ background: "rgba(var(--primary-rgb), 0.1)", color: "var(--primary)" }}>
+                      {leave.totalDays}
+                    </span>
                   </td>
-                  <td className="py-3 px-5 text-center text-slate-500 text-xs font-medium">{leave.halfDay || "Full Day"}</td>
-                  <td className="py-3 px-5 text-slate-600 max-w-[200px] truncate" title={leave.reason}>{leave.reason || "—"}</td>
+                  <td className="py-3 px-5 text-center text-xs font-medium opacity-80" style={{ color: "var(--glass-text)" }}>{leave.halfDay || "Full Day"}</td>
+                  <td className="py-3 px-5 max-w-[200px] truncate opacity-80" title={leave.reason} style={{ color: "var(--glass-text)" }}>{leave.reason || "—"}</td>
                   <td className="py-3 px-5">{getStatusBadge(leave.status)}</td>
                   <td className="py-3 px-5 text-right">
                     {leave.status === "pending" ? (
                       <select
                         onChange={(e) => handleStatusChange(leave.id, e.target.value)}
                         defaultValue="pending"
-                        className="bg-white border border-slate-200 text-slate-700 text-xs font-bold rounded-lg px-3 py-1.5 outline-none focus:border-primary focus:ring-1 focus:ring-primary cursor-pointer shadow-sm hover:border-primary transition-all"
+                        className="text-xs font-bold rounded-lg px-3 py-1.5 outline-none cursor-pointer transition-all focus:ring-2 focus:ring-[var(--primary)]"
+                        style={{ background: "var(--glass-bg)", borderColor: "var(--glass-border)", color: "var(--glass-text)" }}
                       >
                         <option value="pending" disabled>Take Action</option>
                         <option value="approved" className="text-emerald-600">Approve</option>
                         <option value="rejected" className="text-rose-600">Reject</option>
                       </select>
                     ) : (
-                      <span className="text-xs text-slate-400 font-medium italic">Processed</span>
+                      <span className="text-xs font-medium italic opacity-60" style={{ color: "var(--glass-text)" }}>Processed</span>
                     )}
                   </td>
                 </tr>

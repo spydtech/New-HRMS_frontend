@@ -2,12 +2,14 @@
 import React from "react";
 import { FaCheck } from "react-icons/fa";
 import { useTheme } from "../context/ThemeContext";
+import CloudMoodIcon from "../components/common/CloudMoodIcon";
 
 export default function ThemePickerPanel({ onClose }) {
   const {
     theme, setTheme, themes,
     customColors, setCustomColors,
     buildGradient, darken,
+    isDark, toggle,
   } = useTheme();
 
   const handlePresetClick = (key) => {
@@ -39,11 +41,18 @@ export default function ThemePickerPanel({ onClose }) {
 
   return (
     <>
-      <div className="px-2 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-        Select Theme
+      <div className="px-2 py-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+        Choose a cloud mood
       </div>
 
-      {/* 12 preset grid */}
+      <button
+        onClick={toggle}
+        className="mx-1 mb-2 w-[calc(100%-0.5rem)] rounded-lg border border-slate-200 px-2 py-1.5 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50"
+      >
+        {isDark ? "Switch to light mode" : "Switch to dark mode"}
+      </button>
+
+      {/* Weather-inspired theme presets */}
       <div className="grid grid-cols-4 gap-2 p-1">
         {Object.entries(themes)
           .filter(([k]) => k !== "custom")
@@ -51,16 +60,22 @@ export default function ThemePickerPanel({ onClose }) {
             <button
               key={key}
               onClick={() => handlePresetClick(key)}
-              className={`h-9 rounded-lg border-2 transition-all flex items-center justify-center ${
+              className={`group relative h-12 overflow-hidden rounded-xl border-2 transition-all flex flex-col items-center justify-center gap-0.5 ${
                 theme === key
-                  ? "border-slate-800"
-                  : "border-transparent hover:border-slate-300"
+                  ? "border-slate-700 shadow-md shadow-primary/20"
+                  : "border-white/60 hover:border-white"
               }`}
-              style={{ backgroundColor: t.primary }}
+              style={{ background: buildGradient(t.stops || [t.primary, t.hover]) }}
               title={t.name}
+              aria-label={`Apply ${t.name} cloud mood`}
+              aria-pressed={theme === key}
             >
+              <CloudMoodIcon mood={t.icon} size={16} style={{ color: "#334155" }} />
+              <span className="max-w-full truncate px-1 text-[8px] font-semibold leading-none text-slate-800">
+                {t.name}
+              </span>
               {theme === key && (
-                <FaCheck size={14} className="text-white drop-shadow-md" />
+                <FaCheck size={9} className="absolute right-1 top-1 text-white drop-shadow-md" />
               )}
             </button>
           ))}

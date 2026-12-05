@@ -325,8 +325,7 @@
 
 
 // src/admin/options/accountdetailes/OtherServices.jsx
-import React, { useEffect, useState } from "react";
-import { FiX, FiUserPlus, FiBriefcase } from "react-icons/fi";
+import { FiUserPlus, FiBriefcase } from "react-icons/fi";
 
 const SERVICES = [
   {
@@ -344,21 +343,9 @@ const SERVICES = [
 const T = {
   primary: "var(--primary, #E65F2B)",
   primarySoft: "var(--primary-soft, #fff3ec)",
-  primaryRing: "var(--primary-ring, rgba(230,95,43,0.5))",
-  gradient:
-    "linear-gradient(135deg, var(--primary, #E65F2B), var(--primary-hover, #FFC252))",
 };
 
 const OtherServices = () => {
-  const [requestService, setRequestService] = useState(null);
-
-  useEffect(() => {
-    if (!requestService) return;
-    const onKey = (e) => e.key === "Escape" && setRequestService(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [requestService]);
-
   return (
     <div className="space-y-4">
       <div>
@@ -366,7 +353,7 @@ const OtherServices = () => {
           HRMS Services <span className="text-slate-400">(optional)</span>
         </h2>
         <p className="text-xs text-slate-500">
-          Request specialised help from our team.
+          These specialist services are informational. Requests are not currently available here.
         </p>
       </div>
 
@@ -390,96 +377,13 @@ const OtherServices = () => {
             <p className="mt-3 text-[13px] leading-relaxed text-slate-600">
               {description}
             </p>
-            <button
-              type="button"
-              onClick={() => setRequestService(name)}
-              className="mt-5 self-start rounded-full px-4 py-2 text-[12.5px] font-semibold text-white transition-all hover:brightness-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ring)]"
-              style={{ background: T.gradient }}
-            >
-              Request Service
-            </button>
+            <p className="mt-5 text-xs font-medium text-slate-500">
+              Contact your Super Admin for availability.
+            </p>
           </div>
         ))}
       </div>
 
-      {requestService && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-md"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="service-modal-title"
-          onMouseDown={(e) =>
-            e.target === e.currentTarget && setRequestService(null)
-          }
-        >
-          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <div>
-                <h3
-                  id="service-modal-title"
-                  className="text-base font-bold text-slate-900"
-                >
-                  Service Request
-                </h3>
-                <p className="text-xs text-slate-500">{requestService}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRequestService(null)}
-                aria-label="Close"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-              >
-                <FiX size={16} />
-              </button>
-            </div>
-
-            <div className="space-y-3 p-5">
-              {[
-                { label: "Name", type: "text", placeholder: "Enter name" },
-                {
-                  label: "Contact Email",
-                  type: "email",
-                  placeholder: "Enter email address",
-                },
-                {
-                  label: "Contact Phone",
-                  type: "tel",
-                  placeholder: "Enter phone number",
-                },
-              ].map((f) => (
-                <div key={f.label}>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-600">
-                    {f.label}
-                  </label>
-                  <input
-                    type={f.type}
-                    placeholder={f.placeholder}
-                    className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-700 outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-ring)]"
-                  />
-                </div>
-              ))}
-            </div>
-
-            <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
-              <button
-                type="button"
-                onClick={() => setRequestService(null)}
-                className="rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => setRequestService(null)}
-                className="rounded-lg px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110"
-                style={{ background: T.gradient }}
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

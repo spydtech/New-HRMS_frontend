@@ -2549,10 +2549,11 @@
 
 
 // src/admin/options/tickets/Tickets.jsx
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import PropTypes from "prop-types";
 import {
   FaTicketAlt, FaFolderOpen, FaCheckDouble, FaClock, FaComment,
-  FaCalendarAlt, FaPlus, FaSearch, FaTimes, FaUser, FaSyncAlt,
+  FaPlus, FaSearch, FaTimes, FaSyncAlt,
   FaPaperPlane, FaArrowLeft, FaUserCheck, FaCheck, FaExclamationCircle,
   FaInbox,
 } from "react-icons/fa";
@@ -2629,12 +2630,19 @@ const Pill = ({ tone, children, dotClass, small }) => (
   </span>
 );
 
+Pill.propTypes = {
+  tone: PropTypes.string.isRequired,
+  children: PropTypes.node.isRequired,
+  dotClass: PropTypes.string,
+  small: PropTypes.bool,
+};
+
 const fieldClass =
   "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-ring)]";
 const miniSelect =
   "h-8 rounded-md border border-slate-200 bg-white px-2 text-[11.5px] text-slate-700 outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-ring)]";
 
-function TicketManagement() {
+function TicketManagement({ initialCategory = "All" }) {
   const [tickets, setTickets] = useState([]);
   const [stats, setStats] = useState({
     total: 0, pending: 0, in_progress: 0, resolved: 0, rejected: 0, closed: 0,
@@ -2643,6 +2651,7 @@ function TicketManagement() {
 
   const [priorityFilter, setPriorityFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [categoryFilter, setCategoryFilter] = useState(initialCategory);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
 
@@ -2699,6 +2708,7 @@ function TicketManagement() {
       const params = { limit: 200 };
       if (priorityFilter !== "All") params.priority = priorityFilter;
       if (statusFilter !== "All") params.status = statusFilter;
+      if (categoryFilter !== "All") params.category = categoryFilter;
       if (search.trim()) params.search = search.trim();
 
       const [listRes, statsRes] = await Promise.all([
@@ -2713,7 +2723,7 @@ function TicketManagement() {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [priorityFilter, statusFilter, search]);
+  }, [priorityFilter, statusFilter, categoryFilter, search]);
 
   useEffect(() => { loadTickets(); }, [loadTickets]);
 
@@ -3310,9 +3320,16 @@ function TicketManagement() {
           </h2>
           <div className="flex flex-wrap gap-2">
             {categories.map((c) => (
-              <span
+              <button
+                type="button"
                 key={c}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11.5px] font-medium text-slate-700"
+                onClick={() => setCategoryFilter(categoryFilter === c ? "All" : c)}
+                aria-pressed={categoryFilter === c}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium ${
+                  categoryFilter === c
+                    ? "border-blue-300 bg-blue-50 text-blue-800"
+                    : "border-slate-200 bg-slate-50 text-slate-700"
+                }`}
               >
                 {c}
                 <span
@@ -3320,8 +3337,8 @@ function TicketManagement() {
                   style={{ backgroundColor: T.primarySoft, color: T.primary }}
                 >
                   {categoryCount(c)}
-                </span>
               </span>
+              </button>
             ))}
           </div>
         </div>
@@ -3541,5 +3558,9 @@ function TicketManagement() {
     </div>
   );
 }
+
+TicketManagement.propTypes = {
+  initialCategory: PropTypes.string,
+};
 
 export default TicketManagement;

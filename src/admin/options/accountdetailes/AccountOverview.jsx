@@ -814,7 +814,7 @@
 import React, { useEffect, useState } from "react";
 import { FiTrendingUp, FiUsers, FiCreditCard } from "react-icons/fi";
 import { toast } from "react-toastify";
-import { billingAPI, platformAPI } from "../../../services/api";
+import { billingAPI, paymentsAPI, platformAPI } from "../../../services/api";
 import { openRazorpayCheckout } from "../../../lib/razorpay";
 
 const T = {
@@ -865,6 +865,7 @@ const AccountOverview = () => {
   const [subscription, setSubscription] = useState(null);
   const [invoices, setInvoices] = useState([]);
   const [payingInvoiceId, setPayingInvoiceId] = useState(null);
+  const [renewing, setRenewing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -981,6 +982,41 @@ const AccountOverview = () => {
     }
   };
 
+  const handleRenew = async () => {
+    setRenewing(true);
+    try {
+      const { data } = await paymentsAPI.renew();
+      await openRazorpayCheckout({
+        keyId: data.key_id,
+        orderId: data.order_id,
+        amount: data.amount,
+        currency: data.currency,
+        name: "HRMS Subscription",
+        description: "Renewal",
+        onSuccess: async (response) => {
+          try {
+            await paymentsAPI.verify(response);
+            toast.success("Subscription renewed!");
+            await loadData();
+          } catch (err) {
+            toast.error(err?.response?.data?.detail || err?.message || "Renewal verification failed.");
+          } finally {
+            setRenewing(false);
+          }
+        },
+        onFailure: (err) => {
+          if (err?.message !== "Checkout closed") {
+            toast.error(err?.message || "Renewal payment failed.");
+          }
+          setRenewing(false);
+        },
+      });
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || err?.message || "Renewal failed.");
+      setRenewing(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {error && (
@@ -1038,6 +1074,9 @@ const AccountOverview = () => {
             <FiCreditCard className="text-sm" style={{ color: T.primary }} />
             <span className="text-[13px] font-semibold text-slate-900">Subscription details</span>
           </div>
+          <button onClick={handleRenew} disabled={renewing} className="rounded-lg px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60" style={{ background: T.gradient }}>
+            {renewing ? "Opening checkout…" : "Renew"}
+          </button>
         </div>
 
         <dl className="divide-y divide-slate-100">

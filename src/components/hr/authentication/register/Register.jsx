@@ -2551,6 +2551,11 @@ function Register() {
     }
   }, [reduxUser]);
 
+  // ─────────────────────────────────────────────────────────────
+  // Role configuration — matches backend UserRole enum member names:
+  //   super_admin, company_admin, admin, hr, hr_admin, manager, employee
+  // roleHierarchy defines WHO can assign WHOM (backend member names).
+  // ─────────────────────────────────────────────────────────────
   const roleHierarchy = {
     super_admin: ["company_admin", "admin", "hr_admin", "hr", "manager", "employee"],
     company_admin: ["admin", "hr_admin", "hr", "manager", "employee"],

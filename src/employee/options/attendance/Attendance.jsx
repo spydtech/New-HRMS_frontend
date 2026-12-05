@@ -3320,6 +3320,7 @@ export default function EmployeeAttendance() {
 
   useEffect(() => { dispatch(fetchAttendance()); }, [dispatch]);
 
+  // ✅ FIX: Only load from localStorage ONCE when employeeId becomes available.
   useEffect(() => {
     let active = true;
     locationsAPI.getConsent()

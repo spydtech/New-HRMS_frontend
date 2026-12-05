@@ -24,6 +24,9 @@ app bundle, so do not put credentials or secrets in it. The sync command
 validates the URL, builds the web app, and copies it into the Android project.
 Repeat it after frontend or configuration changes. Vite production `.env` files
 may also supply `VITE_API_URL`.
+The incoming frontend branch used `https://api.rubichr.com/api/v1`; set
+`VITE_API_URL` explicitly when that is the intended deployment. Without an
+override, the web frontend continues to use the local development API.
 
 Configure the backend's `CORS_ORIGINS` to include `https://localhost`, the
 default Capacitor Android WebView origin, **in addition to** existing allowed

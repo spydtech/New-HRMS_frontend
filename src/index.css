@@ -526,6 +526,27 @@ a {
 }
 
 /* ═══════════════════════════════════════════════════════════════
+   GLASS VARIABLES (Managed by ThemeContext)
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --glass-bg: rgba(255, 255, 255, 0.65);
+  --glass-border: rgba(255, 255, 255, 0.8);
+  --glass-text: #0F172A;
+  --glass-text-muted: #64748B;
+  --glass-hover: rgba(0, 0, 0, 0.04);
+  --glass-active: rgba(var(--primary-rgb), 0.12);
+}
+
+.dark-theme {
+  --glass-bg: rgba(15, 23, 42, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-text: #F8FAFC;
+  --glass-text-muted: #94A3B8;
+  --glass-hover: rgba(255, 255, 255, 0.08);
+  --glass-active: rgba(99, 102, 241, 0.25);
+}
+
+/* ═══════════════════════════════════════════════════════════════
    SCROLLBAR
    ═══════════════════════════════════════════════════════════════ */
 .scrollbar-thin {

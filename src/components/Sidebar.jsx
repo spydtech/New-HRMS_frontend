@@ -7973,7 +7973,7 @@ import Leaves from "../components/hr/hr_management/Leaves/Leaves";
 import Attendance from "./hr/hr_management/employeAttandance/Attendance";
 import Compensation from "./hr/hr_management/compensation/Compensation";
 import ITDeclarations from "./hr/hr_management/it_Declarations/ITDeclarations";
-// import Department from "./hr/hr_management/department/DepartmentList";
+import Department from "./hr/hr_management/department/DepartmentList";
 import OrgManagement from "./hr/hr_management/org/OrgManagement";
 import EmployeePasswordReq from "./hr/hr_management/employePasswordReq/EmployeePasswordReq";
 import OnBoarding from "./hr/hr_management/onBoarding/OnBoarding";
@@ -8124,7 +8124,7 @@ const SECTIONS = [
       { title: "Leaves", icon: <FaEnvelopeOpenText />, anyOf: ["hr.my_requests", "hr.company_requests"] },
       { title: "Emp Attendance", icon: <FaClock />, required: "attendance.report", service: "attendance" },
       { title: "Employee Locations", icon: <FaMapMarkerAlt />, required: "attendance.report", service: "attendance" },
-      // { title: "Department", icon: <FaBuilding />, required: "employees.list" },
+      { title: "Department", icon: <FaBuilding />, required: "employees.list" },
       { title: "Organization", icon: <FaSitemap />, required: "employees.list" },
       { title: "Emp password Request", icon: <FaLock />, required: "admin.users" },
     ],
@@ -8555,6 +8555,7 @@ const SideBar = () => {
         case "Complaint Management": return <TicketManagement key="complaints" initialCategory="Complaint" />;
         case "Compensation": return <Compensation />;
         case "IT Declarations": return <ITDeclarations />;
+        case "Department": return <Department />;
         case "Organization": return <OrgManagement />;
         case "Emp password Request": return <EmployeePasswordReq />;
         case "Onboarding": return <OnBoarding />;

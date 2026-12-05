@@ -1,8 +1,6 @@
 import axios from "axios";
 
 export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1").replace(/\/+$/, "");
-//const API_URL = "https://www.api.hrms.spydtech.com";
-// const API_URL = "https://api.hrms.spydtech.com/api/v1";
 export const WS_CHAT_URL = API_URL.replace(/^http/, "ws") + "/chat";
 
 // Do NOT set a default Content-Type. Axios picks the right one automatically:
@@ -733,8 +731,6 @@ export const orgService = {
 };
 
 // src/services/api.jsx (Append this to the bottom)
-
-// ---------- Company Settings ----------
 
 // ---------- Company Settings ----------
 export const companySettingsAPI = {

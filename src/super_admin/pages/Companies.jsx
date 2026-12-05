@@ -1928,7 +1928,7 @@ export default function Companies() {
 
       {/* Create Modal */}
       <Modal open={open} onClose={() => setOpen(false)} title="Onboard New Company">
-        <form onSubmit={handleCreate} className="space-y-6">
+        <form onSubmit={handleCreate} className="max-h-[80vh] space-y-6 overflow-y-auto pr-2">
           
           {/* Company Info */}
           <div className="space-y-3">

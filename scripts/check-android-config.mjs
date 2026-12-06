@@ -1,7 +1,8 @@
 import { loadEnv } from "vite";
 import process from "node:process";
+import { PRODUCTION_API_URL } from "../src/services/productionApi.mjs";
 
-const value = loadEnv("production", process.cwd(), "VITE_").VITE_API_URL;
+const value = loadEnv("production", process.cwd(), "VITE_").VITE_API_URL || PRODUCTION_API_URL;
 let apiUrl;
 try {
   apiUrl = new URL(value);

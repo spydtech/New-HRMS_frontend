@@ -14,24 +14,26 @@ From the frontend directory in PowerShell:
 
 ```powershell
 npm install --legacy-peer-deps
-$env:VITE_API_URL = "https://your-backend.example.com/api/v1"
 npm run android:sync
 npm run android:open
 ```
 
-Replace the example URL with your own backend URL. The URL is included in the
-app bundle, so do not put credentials or secrets in it. The sync command
+Production builds use `https://api.hrms.spydtech.com/api/v1` by default.
+Set `VITE_API_URL` before building to override it, for example when using a
+staging backend. The URL is included in the app bundle, so do not put
+credentials or secrets in it. The sync command
 validates the URL, builds the web app, and copies it into the Android project.
 Repeat it after frontend or configuration changes. Vite production `.env` files
 may also supply `VITE_API_URL`.
-The incoming frontend branch used `https://api.rubichr.com/api/v1`; set
-`VITE_API_URL` explicitly when that is the intended deployment. Without an
-override, the web frontend continues to use the local development API.
+Development builds without an override continue to use the local API at
+`http://localhost:8000/api/v1`.
 
-Configure the backend's `CORS_ORIGINS` to include `https://localhost`, the
-default Capacitor Android WebView origin, **in addition to** existing allowed
-origins. Apply the setting to the deployed backend and restart it. HTTPS must
-use a certificate trusted by the device.
+Configure the deployed backend's `CORS_ORIGINS` to include both
+`https://www.rubichr.com` and `https://localhost` (the default Capacitor Android
+WebView origin), **in addition to** any other required origins. Set the
+backend environment value to a JSON array, for example
+`["https://www.rubichr.com","https://localhost"]`, and restart the backend.
+HTTPS must use a certificate trusted by the device.
 
 Build a debug APK in Android Studio, or from PowerShell:
 

@@ -1,6 +1,10 @@
 import axios from "axios";
+import { PRODUCTION_API_URL } from "./productionApi.mjs";
 
-export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1").replace(/\/+$/, "");
+export const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? PRODUCTION_API_URL : "http://localhost:8000/api/v1")
+).replace(/\/+$/, "");
 export const WS_CHAT_URL = API_URL.replace(/^http/, "ws") + "/chat";
 
 // Do NOT set a default Content-Type. Axios picks the right one automatically:

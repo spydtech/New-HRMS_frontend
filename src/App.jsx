@@ -831,6 +831,7 @@ import SuperAdminSubscriptions from "./super_admin/pages/Subscriptions";
 import SuperAdminInvoices from "./super_admin/pages/Invoices";
 import SuperAdminPayments from "./super_admin/pages/Payments";
 import SuperAdminOffers from "./super_admin/pages/Offers";
+import SuperAdminSupport from "./super_admin/pages/Support";
 import { ToastProvider } from "./super_admin/ui/Toast";
 
 const qc = new QueryClient({
@@ -915,6 +916,7 @@ function ThemedRoutes() {
           <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
           <Route path="invoices" element={<SuperAdminInvoices />} />
           <Route path="payments" element={<SuperAdminPayments />} />
+          <Route path="support" element={<SuperAdminSupport />} />
         </Route>
 
         <Route path="/*" element={<NotFoundPage />} />

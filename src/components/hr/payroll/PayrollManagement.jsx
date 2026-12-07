@@ -13,6 +13,7 @@ import EmployeeSalary from "./EmployeeSalary";
 import PayrollSettings from "./PayrollSettings";
 import Adjustments from "./Adjustments";
 import PayrollReports from "./PayrollReports";
+import ProvidentFundAccounts from "./ProvidentFundAccounts";
 
 const TABS = [
   { key: "dashboard",  label: "Dashboard",       icon: <FaTachometerAlt />,      component: PayrollDashboard },
@@ -21,6 +22,7 @@ const TABS = [
   { key: "batches",    label: "Pay Groups",      icon: <FaLayerGroup />,         component: Batches },
   { key: "components", label: "Components",      icon: <FaPuzzlePiece />,        component: SalaryComponents },
   { key: "employees",  label: "Employee Salary", icon: <FaUserTie />,            component: EmployeeSalary },
+  { key: "pf",         label: "PF Contributions", icon: <FaFileInvoiceDollar />, component: ProvidentFundAccounts },
   { key: "adjust",     label: "Adjustments",     icon: <FaAdjust />,             component: Adjustments },
   { key: "settings",   label: "Settings",        icon: <FaSlidersH />,           component: PayrollSettings },
   { key: "reports",    label: "Reports",         icon: <FaChartPie />,           component: PayrollReports },

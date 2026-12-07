@@ -1558,6 +1558,7 @@ const employeeDetailsFor = (slip, bankAccount) => {
       ["Bank Account No.:", bankAccount?.accountNumber || "—"],
       ["Branch / City:", [bankAccount?.branchName, bankAccount?.city].filter(Boolean).join(", ") || "—"],
       ["Effective Work Days:", Number(slip.total_working_days || 0).toFixed(1)],
+      ["UAN:", user.uan || "—"],
     ],
     right: [
       ["Employee ID:", user.employee_id || user.employeeId || "—"],
@@ -1566,6 +1567,7 @@ const employeeDetailsFor = (slip, bankAccount) => {
       ["IFSC Code:", bankAccount?.ifscCode || "—"],
       ["PAN No.:", user.pan_number || "—"],
       ["Paid Days / LOP:", `${Number(slip.paid_days || 0).toFixed(1)} / ${Number(slip.lop_days || 0).toFixed(1)}`],
+      ["PF A/C No.:", user.pf_account_number || "—"],
     ],
   };
 };

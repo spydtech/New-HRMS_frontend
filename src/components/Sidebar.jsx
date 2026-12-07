@@ -8006,6 +8006,9 @@ import Inbox from "./project/inbox/Inbox";
 // ── Employee modules ──────────────────────────────────────
 import EmployeDashboard from "../employee/options/employe_dashboard/EmployeDashboard";
 import Profile from "../employee/options/profile/Profile";
+import MyIdCard from "../employee/options/profile/MyIdCard";
+import SupportCenter from "./support/SupportCenter";
+import AppreciationCenter from "./support/AppreciationCenter";
 import CompanyInfo from "../employee/company_info/CompanyInfo"; // ✅ new
 import ApplyLeave from "../employee/options/applyLeave/ApplyLeave";
 import EmployeePayslips from "../employee/options/payslips/Main";
@@ -8030,7 +8033,6 @@ import CompanySettingsNavigation from "../admin/options/company_settings/Company
 import AdminUsers from "../admin/options/users/User";
 import Roles from "../admin/options/roles/Roles";
 import AccountDetails from "../admin/options/accountdetailes/AccountDetails";
-import Support from "../admin/options/support/Support";
 import TicketManagement from "../admin/options/tickets/Tickets";
 import Assets from "../admin/options/tickets/Assets";
 import AdminChat from "../admin/options/chat/Chat";
@@ -8081,6 +8083,7 @@ const SECTIONS = [
     roles: ["employee"],
     items: [
       { title: "My Profile", icon: <ImProfile />, always: true },
+      { title: "My ID Card", icon: <ImProfile />, always: true },
       { title: "Company Info", icon: <FaInfoCircle />, always: true },
       // ✅ FIX: Apply Leave is a core employee feature — do not permission-gate it.
       //    The whole "My Workspace" section is already restricted to employee roles,
@@ -8097,6 +8100,13 @@ const SECTIONS = [
       { title: "Tickets", icon: <FaTicketAlt />, always: true },
       { title: "Organization", icon: <FaSitemap />, always: true },
       { title: "My Performance", icon: <FaTachometerAlt />, always: true },
+    ],
+  },
+  {
+    label: "Recognition",
+    roles: ["employee", "manager", "hr", "hr_admin", "admin", "company_admin", "super_admin"],
+    items: [
+      { title: "Appreciation", icon: <ImProfile />, always: true },
     ],
   },
   {
@@ -8206,10 +8216,10 @@ const SECTIONS = [
   },
   {
     label: "Support",
-    roles: ["admin", "company_admin", "super_admin"],
+    roles: ["admin", "company_admin", "hr_admin"],
     items: [
-      { title: "Ticket Management", icon: <FaTicketAlt />, always: true },
-      { title: "Assets", icon: <FaTicketAlt />, always: true },
+      { title: "Ticket Management", icon: <FaTicketAlt />, roles: ["admin", "company_admin"], always: true },
+      { title: "Assets", icon: <FaTicketAlt />, roles: ["admin", "company_admin"], always: true },
       { title: "Support", icon: <FaInbox />, always: true },
     ],
   },
@@ -8509,6 +8519,9 @@ const SideBar = () => {
       );
     }
 
+    if (activeTab === "Appreciation") return <AppreciationCenter />;
+    if (activeTab === "Support") return <SupportCenter />;
+
     const hrOrAdmin = ["hr", "hr_admin", "admin", "company_admin", "super_admin"].includes(role);
     const adminOnly = ["admin", "company_admin", "super_admin", "hr_admin"].includes(role);
     const employee = role === "employee" || (isFullAccess && activeView === "employee");
@@ -8517,6 +8530,7 @@ const SideBar = () => {
       switch (activeTab) {
         case "Dashboard": return <EmployeDashboard onOpenNotification={handleNotificationOpen} onViewNotifications={() => handleItemClick("Notifications")} />;
         case "My Profile": return <Profile />;
+        case "My ID Card": return <MyIdCard />;
         case "Company Info": return <CompanyInfo />;
         case "Apply Leave": return <ApplyLeave />;
         case "Attendance": return <EmployeeAttendance />;
@@ -8605,7 +8619,6 @@ const SideBar = () => {
         case "Roles": return <Roles />;
         case "User Management": return <AdminUsers />;
         case "Ticket Management": return <TicketManagement />;
-        case "Support": return <Support />;
         case "Register User": return <Register />;
         default: break;
       }
@@ -8811,6 +8824,7 @@ const SideBar = () => {
       {canUseAssistant && (
         <AIAssistant
           canManageDocuments={["hr", "hr_admin", "admin", "company_admin"].includes(role)}
+          canManageSupport={["hr_admin", "admin", "company_admin"].includes(role)}
         />
       )}
 

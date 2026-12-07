@@ -11,7 +11,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { aiAssistantAPI } from "../../services/api";
+import { aiAssistantAPI, supportAPI } from "../../services/api";
 
 const POLICY_PROMPTS = [
   "What is our annual leave policy?",
@@ -35,7 +35,7 @@ const errorMessage = (error) =>
   error?.message ||
   "The assistant could not complete this request.";
 
-export default function AIAssistant({ canManageDocuments = false }) {
+export default function AIAssistant({ canManageDocuments = false, canManageSupport = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState("workspace");
   const [messages, setMessages] = useState([]);
@@ -46,6 +46,7 @@ export default function AIAssistant({ canManageDocuments = false }) {
   const [uploading, setUploading] = useState(false);
   const [documentError, setDocumentError] = useState("");
   const [chatError, setChatError] = useState("");
+  const [supportDraft, setSupportDraft] = useState(null);
   const fileInputRef = useRef(null);
   const scrollRef = useRef(null);
   const showLibrary = canManageDocuments && mode === "policy";
@@ -94,6 +95,18 @@ export default function AIAssistant({ canManageDocuments = false }) {
       ...current,
       { id: crypto.randomUUID(), role: "user", text },
     ]);
+    if (mode === "workspace" && canManageSupport && /^create support ticket\s*:/i.test(text)) {
+      setSupportDraft(null);
+      const parts = text.replace(/^create support ticket\s*:/i, "").split("|");
+      const subject = (parts.shift() || "").trim();
+      const description = parts.join("|").trim();
+      if (subject.length < 3 || subject.length > 200 || description.length < 5 || description.length > 5000) {
+        setChatError("Use: Create support ticket: subject | description. Subject must be 3–200 characters and description 5–5000 characters.");
+        return;
+      }
+      setSupportDraft({ subject, description, category: "service_issue", priority: "medium" });
+      return;
+    }
     setAsking(true);
     try {
       const { data } = await aiAssistantAPI.ask(text, mode);
@@ -106,6 +119,24 @@ export default function AIAssistant({ canManageDocuments = false }) {
           sources: data.sources || [],
         },
       ]);
+    } catch (error) {
+      setChatError(errorMessage(error));
+    } finally {
+      setAsking(false);
+    }
+  };
+
+  const submitSupportDraft = async () => {
+    if (!supportDraft || asking) return;
+    setAsking(true);
+    setChatError("");
+    try {
+      const { data } = await supportAPI.createTicket(supportDraft);
+      setMessages((current) => [
+        ...current,
+        { id: crypto.randomUUID(), role: "assistant", text: `Support ticket #${data.id} created. Open Support to follow up.`, sources: [] },
+      ]);
+      setSupportDraft(null);
     } catch (error) {
       setChatError(errorMessage(error));
     } finally {
@@ -173,9 +204,9 @@ export default function AIAssistant({ canManageDocuments = false }) {
           id="ai-assistant-panel"
           role="dialog"
           aria-labelledby="ai-assistant-title"
-          className="fixed bottom-24 right-4 z-[100] flex h-[min(720px,calc(100dvh-7rem))] w-[min(820px,calc(100vw-2rem))] flex-col gap-3 overflow-hidden rounded-3xl border border-white/60 bg-slate-100/95 p-3 shadow-2xl backdrop-blur-2xl sm:right-6 sm:p-4"
+          className="fixed inset-0 z-[100] flex h-[100dvh] w-full flex-col gap-2 overflow-hidden bg-slate-100/95 p-2 shadow-2xl backdrop-blur-2xl sm:inset-auto sm:bottom-24 sm:right-6 sm:h-[min(720px,calc(100dvh-7rem))] sm:w-[min(820px,calc(100vw-2rem))] sm:gap-3 sm:rounded-3xl sm:border sm:border-white/60 sm:p-4"
         >
-      <header className="shrink-0 overflow-hidden rounded-3xl border border-white/70 bg-white/70 p-4 shadow-sm backdrop-blur-xl sm:p-5">
+      <header className="shrink-0 overflow-hidden rounded-2xl border border-white/70 bg-white/70 p-3 shadow-sm backdrop-blur-xl sm:rounded-3xl sm:p-5">
         <div className="flex items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--primary)] to-[var(--primary-hover)] text-white shadow-lg">
             <Sparkles size={22} />
@@ -187,7 +218,7 @@ export default function AIAssistant({ canManageDocuments = false }) {
             <h1 id="ai-assistant-title" className="mt-1 text-xl font-bold text-slate-900">
               AI HR Assistant
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+            <p className="mt-2 hidden max-w-2xl text-sm leading-6 text-slate-600 sm:block">
               Get help with your workspace, your records, and company policies.
             </p>
           </div>
@@ -211,11 +242,11 @@ export default function AIAssistant({ canManageDocuments = false }) {
       <div
         className={`grid gap-5 ${
           showLibrary
-            ? "min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_300px] lg:overflow-hidden"
+            ? "min-h-0 flex-1 auto-rows-[minmax(0,1fr)_auto] overflow-y-auto lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-1 lg:overflow-hidden"
             : "min-h-0 flex-1 grid-cols-1"
         }`}
       >
-        <div className="flex min-h-[320px] flex-col overflow-hidden rounded-3xl border border-white/70 bg-white/80 shadow-sm backdrop-blur-xl lg:min-h-0">
+        <div className="flex min-h-0 flex-col overflow-hidden rounded-3xl border border-white/70 bg-white/80 shadow-sm backdrop-blur-xl">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">
@@ -260,7 +291,7 @@ export default function AIAssistant({ canManageDocuments = false }) {
                         : "rounded-bl-md border border-slate-100 bg-slate-50 text-slate-800"
                     }`}
                   >
-                    <p className="whitespace-pre-wrap text-sm leading-6">{message.text}</p>
+                    <p className="whitespace-pre-wrap break-words text-sm leading-6">{message.text}</p>
                     {!!message.sources?.length && (
                       <div className="mt-3 border-t border-slate-200/80 pt-2">
                         <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
@@ -325,7 +356,9 @@ export default function AIAssistant({ canManageDocuments = false }) {
               ))}
             </div>
             <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
-              {(mode === "workspace" ? WORKSPACE_PROMPTS : POLICY_PROMPTS).map((prompt) => (
+              {(mode === "workspace"
+                ? [...WORKSPACE_PROMPTS, ...(canManageSupport ? ["Support ticket status", "Create support ticket"] : [])]
+                : POLICY_PROMPTS).map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
@@ -339,6 +372,18 @@ export default function AIAssistant({ canManageDocuments = false }) {
             </div>
           </div>
 
+          {supportDraft && (
+            <div className="shrink-0 border-t border-slate-200 bg-white p-3 text-sm">
+              <p className="font-semibold">Confirm support ticket</p>
+              <p className="break-words">{supportDraft.subject}</p>
+              <p className="max-h-20 overflow-y-auto whitespace-pre-wrap break-words">{supportDraft.description}</p>
+              <p className="text-xs text-slate-500">Category: service issue · Priority: medium</p>
+              <div className="mt-2 flex gap-2">
+                <button type="button" disabled={asking} onClick={submitSupportDraft} className="rounded bg-indigo-600 px-3 py-1 text-white disabled:opacity-50">Create ticket</button>
+                <button type="button" disabled={asking} onClick={() => setSupportDraft(null)} className="rounded border px-3 py-1">Cancel</button>
+              </div>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="shrink-0 border-t border-slate-100 p-3 sm:p-4">
             <div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-white p-2 focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/10">
               <textarea
@@ -487,7 +532,7 @@ export default function AIAssistant({ canManageDocuments = false }) {
         aria-expanded={isOpen}
         aria-controls="ai-assistant-panel"
         aria-label={isOpen ? "Close AI HR Assistant" : "Open AI HR Assistant"}
-        className="fixed bottom-4 right-4 z-[101] inline-flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[var(--primary)] to-[var(--primary-hover)] text-sm font-semibold text-white shadow-xl shadow-[var(--primary)]/25 transition hover:-translate-y-0.5 hover:shadow-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--primary)]/30 sm:bottom-5 sm:right-5 sm:h-14 sm:w-auto sm:px-5"
+        className={`fixed bottom-4 right-4 z-[101] ${isOpen ? "hidden sm:inline-flex" : "inline-flex"} h-12 w-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[var(--primary)] to-[var(--primary-hover)] text-sm font-semibold text-white shadow-xl shadow-[var(--primary)]/25 transition hover:-translate-y-0.5 hover:shadow-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--primary)]/30 sm:bottom-5 sm:right-5 sm:h-14 sm:w-auto sm:px-5`}
       >
         {isOpen ? <X size={19} /> : <Sparkles size={19} />}
         <span className="hidden sm:inline">{isOpen ? "Close" : "AI Assistant"}</span>
@@ -498,4 +543,5 @@ export default function AIAssistant({ canManageDocuments = false }) {
 
 AIAssistant.propTypes = {
   canManageDocuments: PropTypes.bool,
+  canManageSupport: PropTypes.bool,
 };

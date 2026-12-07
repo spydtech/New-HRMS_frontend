@@ -151,6 +151,7 @@ import { TiMessages } from "react-icons/ti";
 import { AiOutlineTags, AiOutlineIdcard } from "react-icons/ai";
 import Types from "./Types";
 import IDGeneration from "./IDgeneration";
+import { companySettingsAPI } from "../../../../services/api";
 
 // Theme tokens matching Company.jsx & CompanySettingsNavigation.jsx
 const T = {
@@ -196,9 +197,31 @@ const EmployeeNavigation = () => {
     safeReadStorage("activities")
   );
 
+  const [serverLogs, setServerLogs] = useState([]);
+
   const refreshActivities = useCallback(() => {
     setStoredData(safeReadStorage("generatedEmployeeIDs"));
     setActivities(safeReadStorage("activities"));
+    Promise.all(
+      ["employee_type", "id_card_setting"].map((entity_type) =>
+        companySettingsAPI
+          .getActivityLogs({ entity_type, limit: 50 })
+          .then((r) => (Array.isArray(r.data) ? r.data : []))
+          .catch(() => [])
+      )
+    ).then((lists) =>
+      setServerLogs(
+        lists.flat().map((l) => ({
+          admin: l.diff?.actor_name || `User #${l.actor_id ?? "?"}`,
+          action: l.diff?.title || l.action,
+          details: l.diff?.description || "",
+          timestamp: l.created_at
+            ? new Date(l.created_at).toLocaleString()
+            : "",
+          _ts: l.created_at,
+        }))
+      )
+    );
   }, []);
 
   useEffect(() => {
@@ -212,10 +235,11 @@ const EmployeeNavigation = () => {
   const ActiveIcon = activeNav.Icon;
 
   const combinedData = useMemo(() => {
-    return [...storedData, ...activities].sort(
-      (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
+    const ts = (x) => new Date(x._ts || x.timestamp).getTime() || 0;
+    return [...storedData, ...activities, ...serverLogs].sort(
+      (a, b) => ts(b) - ts(a)
     );
-  }, [storedData, activities]);
+  }, [storedData, activities, serverLogs]);
 
   return (
     <div className="w-full">

@@ -18,7 +18,7 @@ npm run android:sync
 npm run android:open
 ```
 
-Production builds use `https://api.hrms.spydtech.com/api/v1` by default.
+Production builds use the URL in `src/services/productionApi.mjs` by default.
 Set `VITE_API_URL` before building to override it, for example when using a
 staging backend. The URL is included in the app bundle, so do not put
 credentials or secrets in it. The sync command
@@ -28,12 +28,16 @@ may also supply `VITE_API_URL`.
 Development builds without an override continue to use the local API at
 `http://localhost:8000/api/v1`.
 
-Configure the deployed backend's `CORS_ORIGINS` to include both
-`https://www.rubichr.com` and `https://localhost` (the default Capacitor Android
-WebView origin), **in addition to** any other required origins. Set the
-backend environment value to a JSON array, for example
-`["https://www.rubichr.com","https://localhost"]`, and restart the backend.
+The backend includes `https://www.rubichr.com` and `https://localhost` (the
+default Capacitor Android WebView origin) in its CORS allowlist. Add other
+required origins using `CORS_ORIGINS` and redeploy the backend after changes.
 HTTPS must use a certificate trusted by the device.
+
+Company administrators and HR administrators can use Support. In the workspace
+assistant, choose "Support ticket status" or "Create support ticket"; the latter
+accepts `Create support ticket: subject | description` and requires confirmation.
+Employees can view appreciation; HR, administrators and managers can give it.
+Employee of the Month awards remain restricted to HR and administrators.
 
 Build a debug APK in Android Studio, or from PowerShell:
 
@@ -59,6 +63,10 @@ Direct and group chat notifications open their conversation; project
 notifications open the project details for HR/admin users and the project list
 for employees. View all notifications provides a paginated history. Unsupported
 links and modules unavailable to the user's account are reported in the app.
+
+The payroll workspace's PF Contributions tab lists employee and employer PF
+amounts from finalized or paid payslips. These figures are payroll calculations,
+not an EPFO balance or confirmation that contributions were deposited.
 
 ### USB-only local debugging
 

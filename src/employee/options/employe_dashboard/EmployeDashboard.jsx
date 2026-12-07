@@ -1891,6 +1891,7 @@
 
 /* eslint-disable react/prop-types */
 import { useRef, useState, useEffect, useCallback, useMemo } from "react";
+import { appreciationAPI } from "../../../services/api";
 import { Link } from "react-router-dom";
 import importantprofilepic from "../../../assets/hr/employee/profile/profile.jpg";
 import { GoArrowUpRight } from "react-icons/go";
@@ -2136,6 +2137,10 @@ const ProgressRing = ({ value, max, size = 90, stroke = 8, color = "var(--primar
 // ---------- component ----------
 function EmployeDashboard({ onViewProfile, onLeave, onHoliday, onOpenNotification, onViewNotifications }) {
   const dispatch = useDispatch();
+  const [eom, setEom] = useState(null);
+  useEffect(() => {
+    appreciationAPI.current().then((r) => setEom(r.data || null)).catch(() => setEom(null));
+  }, []);
   const auth = useSelector((state) => state.auth);
   const u = auth.user || {};
   const employeeId = u.employeeId || u.employee_id || "";
@@ -3023,7 +3028,7 @@ function EmployeDashboard({ onViewProfile, onLeave, onHoliday, onOpenNotificatio
       {/* ═══════════════════════════════════════════════════════════
           Employee of the Month
           ═══════════════════════════════════════════════════════════ */}
-      <div className="emp-enter emp-hover-lift mt-5 mb-4" style={{ animationDelay: "480ms" }}>
+      {eom && (<div className="emp-enter emp-hover-lift mt-5 mb-4" style={{ animationDelay: "480ms" }}>
         <div
           className="backdrop-blur-xl border border-white/20 rounded-2xl p-6 md:p-7 relative overflow-hidden"
           style={{
@@ -3050,7 +3055,7 @@ function EmployeDashboard({ onViewProfile, onLeave, onHoliday, onOpenNotificatio
             </div>
             <div>
               <h2 className="text-white text-lg md:text-xl font-bold drop-shadow-sm tracking-tight">
-                priya
+                {eom?.recipient_name}
               </h2>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <FaTrophy className="text-yellow-300 text-[10px]" />
@@ -3062,11 +3067,10 @@ function EmployeDashboard({ onViewProfile, onLeave, onHoliday, onOpenNotificatio
           </div>
 
           <p className="relative text-white/90 text-sm md:text-base leading-relaxed mt-3">
-            We are really proud of the difference you have made which gives
-            everybody the reason to applaud & appreciate. 🌟
+            {eom?.message}
           </p>
         </div>
-      </div>
+      </div>)}
     </div>
   );
 }

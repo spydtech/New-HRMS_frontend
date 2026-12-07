@@ -1056,13 +1056,13 @@
 
 
 // src/admin/options/company_settings/employee/IDgeneration.jsx
-import React, { useEffect, useRef, useState } from "react";
-import { IoMdCheckmarkCircleOutline } from "react-icons/io";
+import { useEffect, useRef, useState } from "react";
+import PropTypes from "prop-types";
 import {
-  AiOutlineIdcard, AiOutlinePrinter, AiOutlineUpload, AiOutlineClose, AiOutlineBgColors,
+  AiOutlineIdcard, AiOutlinePrinter, AiOutlineUpload, AiOutlineBgColors,
 } from "react-icons/ai";
 import { toast } from "react-toastify";
-import { companySettingsAPI } from "../../../../services/api";
+import { companyInfoAPI, companySettingsAPI, employeesAPI, orgService } from "../../../../services/api";
 
 const T = {
   primary: "var(--primary, #E65F2B)",
@@ -1078,22 +1078,22 @@ const ID_CARD_TEMPLATES = [
   { id: "executive", name: "Executive Dark", description: "Dark slate card" },
 ];
 
-const COLOR_PRESETS = [
-  { name: "Sunset", primary: "#E65F2B", secondary: "#FFC252", text: "#FFFFFF" },
-  { name: "Indigo", primary: "#4F46E5", secondary: "#818CF8", text: "#FFFFFF" },
-  { name: "Emerald", primary: "#059669", secondary: "#34D399", text: "#FFFFFF" },
-  { name: "Rose", primary: "#E11D48", secondary: "#FB7185", text: "#FFFFFF" },
-];
-
 function IDgeneration({ onActivityLogged }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [settingsError, setSettingsError] = useState("");
   
   const [autoGenerate, setAutoGenerate] = useState(true);
   const [prefix, setPrefix] = useState("EMP");
   const [employeeId, setEmployeeId] = useState("1001"); // Temp preview
   const [suffix, setSuffix] = useState("");
-  const [startingNumber, setStartingNumber] = useState(1001);
+  const [employees, setEmployees] = useState([]);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
+  const [employeeLoadError, setEmployeeLoadError] = useState("");
+  const [orgLoadError, setOrgLoadError] = useState("");
+  const [companyLoadError, setCompanyLoadError] = useState("");
+  const [orgEmployees, setOrgEmployees] = useState([]);
+  const [employeesLoading, setEmployeesLoading] = useState(true);
   
   const [selectedTemplate, setSelectedTemplate] = useState("classic");
   const [cardColors, setCardColors] = useState({ primary: "#E65F2B", secondary: "#FFC252", text: "#FFFFFF" });
@@ -1103,14 +1103,19 @@ function IDgeneration({ onActivityLogged }) {
 
   // Load existing settings
   useEffect(() => {
+    let active = true;
     (async () => {
-      try {
-        const { data } = await companySettingsAPI.getIdCardSettings();
+      const [settingsResult, companyResult] = await Promise.allSettled([
+        companySettingsAPI.getIdCardSettings(),
+        companyInfoAPI.get(),
+      ]);
+      if (!active) return;
+      if (settingsResult.status === "fulfilled") {
+        const { data } = settingsResult.value;
         if (data) {
           setAutoGenerate(data.auto_generate);
           setPrefix(data.prefix || "EMP");
           setSuffix(data.suffix || "");
-          setStartingNumber(data.starting_number || 1001);
           setEmployeeId(String(data.starting_number || 1001));
           setSelectedTemplate(data.template_id || "classic");
           setCardColors({
@@ -1118,24 +1123,66 @@ function IDgeneration({ onActivityLogged }) {
             secondary: data.secondary_color || "#FFC252",
             text: data.text_color || "#FFFFFF",
           });
-          setCardDetails((prev) => ({
-            ...prev,
-            companyName: data.company_name || "",
-            bloodGroup: data.blood_group || "",
-          }));
         }
-      } catch (err) {
-        console.error("Failed to load ID settings");
-      } finally {
-        setLoading(false);
+      } else {
+        setSettingsError("Failed to load ID settings.");
       }
+      if (companyResult.status === "rejected") setCompanyLoadError("Unable to load company information. Enter the company name manually.");
+      const settings = settingsResult.status === "fulfilled" ? settingsResult.value.data : null;
+      const company = companyResult.status === "fulfilled" ? companyResult.value.data : null;
+      setCardDetails((prev) => ({
+        ...prev,
+        companyName: settings?.company_name?.trim() || company?.companyName || company?.name || "",
+        bloodGroup: settings?.blood_group || "",
+      }));
+      setLoading(false);
     })();
+    return () => { active = false; };
   }, []);
 
-  const combinedId = `${prefix}${employeeId}${suffix}` || "EMP1001";
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const [employeeResult, orgResult] = await Promise.allSettled([employeesAPI.getAll(), orgService.getFlat()]);
+      if (!active) return;
+      if (employeeResult.status === "fulfilled" && Array.isArray(employeeResult.value.data)) {
+        setEmployees(employeeResult.value.data);
+      } else {
+        setEmployeeLoadError("Failed to load employees. Reload the page and try again.");
+      }
+      if (orgResult.status === "fulfilled" && Array.isArray(orgResult.value)) {
+        setOrgEmployees(orgResult.value);
+      } else {
+        setOrgLoadError("Unable to load organization assignments. Department and designation may be unavailable.");
+      }
+      setEmployeesLoading(false);
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const selectedEmployee = employees.find((employee) => String(employee.id) === selectedEmployeeId);
+  const selectedOrgEmployee = selectedEmployee && orgEmployees.find((item) => String(item.user_id) === String(selectedEmployee.id));
+  const combinedId = selectedEmployee
+    ? selectedEmployee.employeeId || selectedEmployee.ID || "Not assigned"
+    : `${prefix}${employeeId}${suffix}` || "EMP1001";
+
+  const handleEmployeeChange = (event) => {
+    const id = event.target.value;
+    setSelectedEmployeeId(id);
+    const employee = employees.find((item) => String(item.id) === id);
+    const orgEmployee = employee && orgEmployees.find((item) => String(item.user_id) === String(employee.id));
+    setCardDetails((current) => ({
+      ...current,
+      employeeName: employee?.name || employee?.Name || "",
+      designation: orgEmployee?.designation || employee?.designation || employee?.Designation || "",
+      department: orgEmployee?.department || employee?.department || "",
+      photoUrl: employee?.profileImage || "",
+    }));
+  };
 
   const handleSave = async (e) => {
     e?.preventDefault();
+    if (settingsError) return;
     setSaving(true);
     try {
       await companySettingsAPI.updateIdCardSettings({
@@ -1170,14 +1217,17 @@ function IDgeneration({ onActivityLogged }) {
   const handlePrintCard = () => {
     if (!cardPreviewRef.current) return;
     const printWin = window.open("", "_blank", "width=500,height=650");
-    printWin.document.write(`
-      <html><head><title>Employee ID Card</title><script src="https://cdn.tailwindcss.com"></script></head>
-      <body class="flex min-h-screen items-center justify-center bg-slate-100 p-6">
-        ${cardPreviewRef.current.outerHTML}
-        <script>setTimeout(() => { window.print(); }, 400);</script>
-      </body></html>
-    `);
-    printWin.document.close();
+    if (!printWin) {
+      toast.error("Allow pop-ups to print the ID card.");
+      return;
+    }
+    printWin.document.title = "Employee ID Card";
+    document.querySelectorAll('style, link[rel="stylesheet"]').forEach((style) => {
+      printWin.document.head.appendChild(style.cloneNode(true));
+    });
+    printWin.document.body.className = "flex min-h-screen items-center justify-center bg-slate-100 p-6";
+    printWin.document.body.appendChild(cardPreviewRef.current.cloneNode(true));
+    printWin.setTimeout(() => printWin.print(), 500);
   };
 
   const initials = (cardDetails.employeeName || "E").split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
@@ -1187,6 +1237,12 @@ function IDgeneration({ onActivityLogged }) {
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
+      {settingsError && (
+        <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
+          {settingsError} Reload the page before changing company settings.
+        </p>
+      )}
+      {companyLoadError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{companyLoadError}</p>}
       {/* ID Numbering Mode */}
       <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:p-5">
         <h3 className="text-sm font-semibold text-slate-900">Employee ID Numbering</h3>
@@ -1262,6 +1318,19 @@ function IDgeneration({ onActivityLogged }) {
           {/* Card Holder Details (Preview Only) */}
           <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:p-5">
             <h3 className="text-sm font-semibold text-slate-900 mb-3">Preview Card Details</h3>
+            <label htmlFor="id-card-employee" className="mb-1 block text-xs font-semibold text-slate-700">Select employee</label>
+            <select id="id-card-employee" value={selectedEmployeeId} onChange={handleEmployeeChange} disabled={employeesLoading} className="mb-3 w-full rounded-xl border bg-white px-3 py-2 text-sm">
+              <option value="">{employeesLoading ? "Loading employees..." : "Sample preview"}</option>
+              {employees.map((employee) => (
+                <option key={employee.id} value={employee.id}>
+                  {employee.name || employee.Name} {employee.employeeId ? `(${employee.employeeId})` : ""}
+                </option>
+              ))}
+            </select>
+            {employeeLoadError && <p role="alert" className="mb-3 text-xs text-rose-700">{employeeLoadError}</p>}
+            {orgLoadError && <p role="alert" className="mb-3 text-xs text-rose-700">{orgLoadError}</p>}
+            {selectedEmployee && !orgLoadError && !selectedOrgEmployee?.department && !selectedEmployee.department && <p className="mb-3 text-xs text-slate-500">No department is assigned to this employee.</p>}
+            <p className="mb-3 text-xs text-slate-500">Preview only. Saving updates company template settings; it does not issue a card.</p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <input type="text" placeholder="Company Name" value={cardDetails.companyName} onChange={(e) => setCardDetails({ ...cardDetails, companyName: e.target.value })} className="rounded-xl border px-3 py-2 text-sm outline-none" />
               <input type="text" placeholder="Employee Name" value={cardDetails.employeeName} onChange={(e) => setCardDetails({ ...cardDetails, employeeName: e.target.value })} className="rounded-xl border px-3 py-2 text-sm outline-none" />
@@ -1282,9 +1351,8 @@ function IDgeneration({ onActivityLogged }) {
           <span className="text-xs font-semibold uppercase text-slate-400 mb-4">Live Preview</span>
           
           <div className="my-5 flex w-full items-center justify-center" ref={cardPreviewRef}>
-            {/* Simplified Classic Template for preview */}
-            <div className="w-full max-w-[300px] overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-slate-200">
-              <div className="px-5 pb-12 pt-5 text-center" style={{ background: headerGradient, color: cardColors.text }}>
+            <div className={`w-full max-w-[300px] overflow-hidden rounded-2xl shadow-lg ring-1 ring-slate-200 ${selectedTemplate === "executive" ? "bg-slate-900" : "bg-white"}`} style={selectedTemplate === "modern" ? { borderLeft: `10px solid ${cardColors.primary}` } : selectedTemplate === "minimal" ? { border: `2px solid ${cardColors.primary}` } : undefined}>
+              <div className="px-5 pb-12 pt-5 text-center" style={{ background: selectedTemplate === "minimal" ? "white" : headerGradient, color: selectedTemplate === "minimal" ? cardColors.primary : cardColors.text }}>
                 <p className="text-xs font-bold uppercase">{cardDetails.companyName || "COMPANY"}</p>
                 <p className="text-[10px] uppercase opacity-75">Employee Identity Card</p>
               </div>
@@ -1296,11 +1364,11 @@ function IDgeneration({ onActivityLogged }) {
                     {initials}
                   </div>
                 )}
-                <h4 className="mt-3 text-base font-bold text-slate-900">{cardDetails.employeeName || "Employee Name"}</h4>
+                <h4 className={`mt-3 text-base font-bold ${selectedTemplate === "executive" ? "text-white" : "text-slate-900"}`}>{cardDetails.employeeName || "Employee Name"}</h4>
                 <p className="text-xs font-semibold" style={{ color: cardColors.primary }}>{cardDetails.designation || "Designation"}</p>
                 <div className="mt-4 w-full space-y-2 border-t pt-3 text-xs">
-                  <div className="flex justify-between"><span className="text-slate-400">ID Number</span><span className="font-mono font-bold text-slate-900">{combinedId}</span></div>
-                  <div className="flex justify-between"><span className="text-slate-400">Department</span><span className="font-medium text-slate-700">{cardDetails.department || "—"}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-400">ID Number</span><span className={`font-mono font-bold ${selectedTemplate === "executive" ? "text-white" : "text-slate-900"}`}>{combinedId}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-400">Department</span><span className={`font-medium ${selectedTemplate === "executive" ? "text-slate-200" : "text-slate-700"}`}>{cardDetails.department || "—"}</span></div>
                 </div>
               </div>
             </div>
@@ -1310,7 +1378,7 @@ function IDgeneration({ onActivityLogged }) {
             <button type="button" onClick={handlePrintCard} className="inline-flex items-center gap-1.5 rounded-xl border bg-white px-4 py-2 text-xs font-semibold text-slate-700">
               <AiOutlinePrinter /> Print / Export PDF
             </button>
-            <button type="submit" disabled={saving} className="rounded-xl px-5 py-2 text-xs font-semibold text-white disabled:opacity-50" style={{ background: T.gradient }}>
+            <button type="submit" disabled={saving || Boolean(settingsError)} className="rounded-xl px-5 py-2 text-xs font-semibold text-white disabled:opacity-50" style={{ background: T.gradient }}>
               {saving ? "Saving..." : "Save Settings"}
             </button>
           </div>
@@ -1319,5 +1387,9 @@ function IDgeneration({ onActivityLogged }) {
     </form>
   );
 }
+
+IDgeneration.propTypes = {
+  onActivityLogged: PropTypes.func,
+};
 
 export default IDgeneration;

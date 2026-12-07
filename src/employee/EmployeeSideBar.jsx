@@ -2706,6 +2706,7 @@ import PostsFeed from "./options/postfeed/PostsFeed";
 import Rules from "./options/rules/Rules";
 import ProjectList from "./options/projectList/ProjectList";
 import Profile from "./options/profile/Profile";
+import MyIdCard from "./options/profile/MyIdCard";
 import Tickets from "./options/tickets/Tickets";
 import { useDispatch, useSelector } from "react-redux";
 import EmployeDashboard from "./options/employe_dashboard/EmployeDashboard";
@@ -2820,6 +2821,7 @@ const EmployeeSideBar = ({ isImpersonating }) => {
       showAlways: false,
     },
     { title: "Profile", icon: <ImProfile /> },
+    { title: "My ID Card", icon: <ImProfile /> },
     { title: "Projects", icon: <FaProjectDiagram /> },
     { title: "Events", icon: <BsCalendarEvent /> },
     { title: "Chat", icon: <FaRegCommentDots /> },
@@ -3029,6 +3031,7 @@ const EmployeeSideBar = ({ isImpersonating }) => {
         {activeTab === "Activities" && <Activities />}
         {activeTab === "Posts" && <PostsFeed />}
         {activeTab === "Profile" && <Profile />}
+        {activeTab === "My ID Card" && <MyIdCard />}
         {activeTab === "Projects" && <ProjectList />}
         {activeTab === "Inbox" && <Inbox />}
         {activeTab === "Chat" && <Chat />}

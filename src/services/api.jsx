@@ -314,6 +314,9 @@ export const payrollAPI = {
 
   // Payslips
   listPayslips: (params = {}) => api.get("/payroll/payslips", { params }),
+  listPfAccounts: () => api.get("/payroll/pf-accounts"),
+  getMyPfAccount: () => api.get("/payroll/pf-accounts/me"),
+  savePfAccount: (userId, data) => api.put(`/payroll/pf-accounts/${userId}`, data),
   getPayslip: (id) => api.get(`/payroll/payslips/${id}`),
   markPaid: (id, reference) =>
     api.post(`/payroll/payslips/${id}/mark-paid`, null, { params: { reference } }),
@@ -667,6 +670,24 @@ export const careersAPI = {
 // };
 
 // src/services/orgService.js
+export const appreciationAPI = {
+  people: () => api.get("/appreciation/people"),
+  feed: (params) => api.get("/appreciation", { params }),
+  current: () => api.get("/appreciation/current"),
+  give: (data) => api.post("/appreciation", data),
+  remove: (id) => api.delete(`/appreciation/${id}`),
+};
+
+export const supportAPI = {
+  createTicket: (data) => api.post("/support/tickets", data),
+  myTickets: (params) => api.get("/support/tickets", { params }),
+  getTicket: (id) => api.get(`/support/tickets/${id}`),
+  reply: (id, body) => api.post(`/support/tickets/${id}/messages`, { body }),
+  adminTickets: (params) => api.get("/support/admin/tickets", { params }),
+  adminSummary: () => api.get("/support/admin/summary"),
+  adminUpdate: (id, data) => api.patch(`/support/admin/tickets/${id}`, data),
+};
+
 export const platformAPI = {
   getStats: () => api.get("/platform/stats"),
 
@@ -742,6 +763,9 @@ export const companySettingsAPI = {
   getTypes: () => api.get("/company-settings/types"),
   createType: (data) => api.post("/company-settings/types", data),
   toggleType: (id) => api.put(`/company-settings/types/${id}/toggle`),
+
+  getActivityLogs: (params) =>
+    api.get("/company-settings/activity-logs", { params }),
 
   // ID Card
   getIdCardSettings: () => api.get("/company-settings/id-card"),

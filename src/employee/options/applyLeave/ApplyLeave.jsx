@@ -2043,6 +2043,7 @@ function ApplyLeave() {
     totalPending: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -2057,6 +2058,7 @@ function ApplyLeave() {
 
   const fetchData = async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const [balanceRes, leavesRes] = await Promise.all([
         leavesAPI.myBalance(),
@@ -2066,7 +2068,9 @@ function ApplyLeave() {
       setLeaves(Array.isArray(leavesRes.data) ? leavesRes.data : []);
     } catch (err) {
       const detail = err?.response?.data?.detail;
-      toast.error(typeof detail === "string" ? detail : "Failed to load leave data");
+      const message = typeof detail === "string" ? detail : "Failed to load leave data";
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -2232,6 +2236,7 @@ function ApplyLeave() {
 
         <button
           onClick={() => setIsModalOpen(true)}
+          disabled={loading || Boolean(loadError)}
           className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl
                      bg-[var(--primary)] text-white font-bold text-[13px]
                      ring-1 ring-inset ring-white/25
@@ -2245,12 +2250,17 @@ function ApplyLeave() {
       </div>
 
       {/* ─── Balance cards ─── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      {loadError ? (
+        <div role="alert" className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+          {loadError} <button type="button" onClick={fetchData} className="font-semibold underline">Retry</button>
+        </div>
+      ) : <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         {balanceCards.map((card) => {
           const available = leaveCount[card.key] ?? 0;
           const pending   = leaveCount[`${card.key}Pending`] ?? 0;
           const used      = leaveCount[`${card.key}Used`] ?? 0;
           const allocated = leaveCount[`${card.key}Allocated`] ?? 0;
+          const accrued = leaveCount[`${card.key}Accrued`];
 
           return (
             <div
@@ -2276,9 +2286,10 @@ function ApplyLeave() {
                       {available}
                     </p>
                     <p className="text-[11px] font-semibold text-slate-500">
-                      / {allocated} available
+                      / {allocated} annual allocation
                     </p>
                   </div>
+                  {accrued != null && <p className="relative mb-2 text-xs text-slate-500">Credited so far: {accrued} days</p>}
                 </div>
 
                 <div className="relative flex-shrink-0">
@@ -2314,7 +2325,7 @@ function ApplyLeave() {
             </div>
           );
         })}
-      </div>
+      </div>}
 
       {/* ─── Leaves table card ─── */}
       <div className={`relative overflow-hidden rounded-2xl ${glass}`}>

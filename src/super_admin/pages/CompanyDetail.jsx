@@ -667,8 +667,11 @@ export default function CompanyDetail() {
 
   const invoiceCreate = useMutation({
     mutationFn: () => platformAPI.generateInvoice(companyId).then((res) => res.data),
-    onSuccess: () => {
+    onSuccess: (result) => {
       toast.success("Invoice generated");
+      if (result.data?.invoice_email && !result.data.invoice_email.sent) {
+        toast.warn(result.data.invoice_email.reason);
+      }
       qc.invalidateQueries({ queryKey: ["invoices", companyId] });
     },
     onError: (e) => toast.error(extractError(e)),

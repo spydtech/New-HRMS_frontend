@@ -143,16 +143,23 @@
 //   );
 // }
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   FiRefreshCw, FiPlayCircle, FiPauseCircle, FiMail,
   FiGlobe, FiAlertCircle, FiCpu
 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import { automationAPI } from "../../../services/api";
+import { useSelector } from "react-redux";
 
 export default function AutomationSettings() {
+  const role = String(useSelector((state) => state.auth.user?.role) || "").toLowerCase();
+  const canManageN8n = ["super_admin", "company_admin", "admin", "hr_admin"].includes(role);
   const [settings, setSettings] = useState(null);
+  const [n8n, setN8n] = useState(null);
+  const [n8nError, setN8nError] = useState("");
+  const [n8nSaving, setN8nSaving] = useState(false);
+  const [n8nRefresh, setN8nRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -171,6 +178,30 @@ export default function AutomationSettings() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!canManageN8n) return;
+    let active = true;
+    setN8n(null);
+    setN8nError("");
+    automationAPI.getN8nOnboarding()
+      .then(({ data }) => { if (active) setN8n(data); })
+      .catch((err) => { if (active) setN8nError(err?.response?.data?.detail || "Could not load n8n settings"); });
+    return () => { active = false; };
+  }, [canManageN8n, n8nRefresh]);
+
+  const toggleN8n = async () => {
+    setN8nSaving(true);
+    setN8nError("");
+    try {
+      const { data } = await automationAPI.updateN8nOnboarding(!n8n.enabled);
+      setN8n(data);
+    } catch (err) {
+      setN8nError(err?.response?.data?.detail || "Could not update n8n settings");
+    } finally {
+      setN8nSaving(false);
+    }
+  };
 
   const toggle = async () => {
     if (!settings || saving) return;
@@ -220,8 +251,8 @@ export default function AutomationSettings() {
           </p>
         </div>
         <button
-          onClick={load}
-          disabled={saving}
+          onClick={() => { load(); setN8nRefresh((value) => value + 1); }}
+          disabled={saving || n8nSaving}
           className="flex items-center gap-2 h-10 px-4 bg-white border border-slate-200 text-slate-700 hover:text-primary hover:border-primary rounded-lg text-sm font-semibold transition-colors shadow-sm disabled:opacity-50"
         >
           <FiRefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
@@ -235,6 +266,25 @@ export default function AutomationSettings() {
         </div>
       )}
 
+      {canManageN8n && (
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="font-bold text-slate-900">n8n employee onboarding</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Send new employee ID, name and email to the platform&apos;s configured n8n workflow.
+            Pausing holds undelivered events until resumed; it does not cancel them.
+          </p>
+          {n8nError && <p role="alert" className="mt-2 text-sm text-rose-700">{n8nError}</p>}
+          {n8n && (
+            <>
+              {!n8n.configured && <p className="mt-2 text-sm text-amber-700">The platform administrator must configure the n8n webhook and token first. Select Refresh after setup.</p>}
+              <button type="button" onClick={toggleN8n} disabled={n8nSaving || (!n8n.configured && !n8n.enabled)}
+                className="mt-3 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                {n8n.enabled ? "Pause n8n onboarding" : "Enable n8n onboarding"}
+              </button>
+            </>
+          )}
+        </section>
+      )}
       {/* ─── Main Settings Card ─── */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         {/* Header Area */}

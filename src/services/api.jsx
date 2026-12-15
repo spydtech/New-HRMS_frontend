@@ -27,7 +27,7 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && !error.config?.skipAuthRedirect) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
       localStorage.removeItem("lastLogin");
@@ -72,7 +72,7 @@ export const authAPI = {
     api.post("/auth/change-password", passwordData),
   forgotPassword: (email) => api.post("/auth/forgot-password", { email }),
   resetPassword: (data) => api.post("/auth/reset-password", data),
-  logout: () => api.post("/auth/logout"),
+  logout: () => api.post("/auth/logout", null, { timeout: 5000, skipAuthRedirect: true }),
 };
 
 export const themePreferencesAPI = {
@@ -317,6 +317,15 @@ export const payrollAPI = {
   listPfAccounts: () => api.get("/payroll/pf-accounts"),
   getMyPfAccount: () => api.get("/payroll/pf-accounts/me"),
   savePfAccount: (userId, data) => api.put(`/payroll/pf-accounts/${userId}`, data),
+  previewPfAllocation: (data) => api.post("/payroll/pf-allocation/preview", data),
+  listPfRules: () => api.get("/payroll/pf-rules"),
+  createPfRule: (data) => api.post("/payroll/pf-rules", data),
+  previewPfRule: (id, data) => api.post(`/payroll/pf-rules/${id}/preview`, data),
+  listPfMemberships: () => api.get("/payroll/pf-memberships"),
+  createPfMembership: (data) => api.post("/payroll/pf-memberships", data),
+  listEpfoPayments: () => api.get("/payroll/epfo-payments"),
+  createEpfoPayment: (data) => api.post("/payroll/epfo-payments", data),
+  voidEpfoPayment: (id, data) => api.post(`/payroll/epfo-payments/${id}/void`, data),
   getPayslip: (id) => api.get(`/payroll/payslips/${id}`),
   markPaid: (id, reference) =>
     api.post(`/payroll/payslips/${id}/mark-paid`, null, { params: { reference } }),
@@ -595,9 +604,20 @@ export const paymentsAPI = {
   myServices:  (payload) => api.put("/payments/my-services", payload),
 };
 
+export const accountsAPI = {
+  invoices: () => api.get("/accounts/invoices"),
+  createInvoice: (data) => api.post("/accounts/invoices", data),
+  expenses: () => api.get("/accounts/expenses"),
+  createExpense: (data) => api.post("/accounts/expenses", data),
+  payments: () => api.get("/accounts/payments"),
+  createPayment: (data) => api.post("/accounts/payments", data),
+};
+
 export const billingAPI = {
   invoices:       ()          => api.get("/billing/invoices"),
   invoice:        (id)        => api.get(`/billing/invoices/${id}`),
+  downloadInvoice: (id)       => api.get(`/billing/invoices/${id}/download`, { responseType: "blob" }),
+  emailInvoice:    (id)       => api.post(`/billing/invoices/${id}/email`),
   subscription:   ()          => api.get("/billing/subscription"),
   mySubscription: ()          => api.get("/billing/subscription"),
   createOrder:    (invoiceId) => api.post("/billing/razorpay/order", { invoice_id: invoiceId }),
@@ -607,6 +627,8 @@ export const billingAPI = {
 export const automationAPI = {
   getSettings:    ()     => api.get("/automation/settings"),
   updateSettings: (data) => api.patch("/automation/settings", data),
+  getN8nOnboarding: () => api.get("/automation/n8n/onboarding"),
+  updateN8nOnboarding: (enabled) => api.put("/automation/n8n/onboarding", { enabled }),
 };
 
 // ---------- Careers (public — no auth) ----------
@@ -698,6 +720,9 @@ export const platformAPI = {
 
   // ✅ Owner
   getCompanyOwner: (id) => api.get(`/platform/companies/${id}/owner`),
+  getPaymentDueCompanies: () => api.get("/platform/payment-due"),
+  suspendCompany: (id) => api.post(`/platform/companies/${id}/suspend`),
+  activateCompany: (id) => api.post(`/platform/companies/${id}/activate`),
   updateCompanyServices: (id, data) => api.put(`/platform/companies/${id}/services`, data),
   getCompanyModuleAccess: (id) => api.get(`/platform/companies/${id}/module-access`),
   reviewCompanyModuleAccess: (companyId, accessId, data) =>
@@ -720,6 +745,7 @@ export const platformAPI = {
   respondToOffer: (offerId, status) =>
     api.post(`/platform/my-offers/${offerId}/response`, { status }),
   getOffers: () => api.get("/platform/offers"),
+  getOfferResponses: (id) => api.get(`/platform/offers/${id}/responses`),
   createOffer: (data) => api.post("/platform/offers", data),
   updateOffer: (id, data) => api.patch(`/platform/offers/${id}`, data),
 
@@ -759,6 +785,8 @@ export const orgService = {
 
 // ---------- Company Settings ----------
 export const companySettingsAPI = {
+  getInboxSetting: () => api.get("/company-settings/inbox"),
+  updateInboxSetting: (enabled) => api.put("/company-settings/inbox", { enabled }),
   // Employee Types
   getTypes: () => api.get("/company-settings/types"),
   createType: (data) => api.post("/company-settings/types", data),

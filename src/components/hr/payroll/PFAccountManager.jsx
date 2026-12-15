@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { payrollAPI } from "../../../services/api";
 
 const money = (value) =>
-  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(Number(value) || 0);
+  value == null || value === "" || !Number.isFinite(Number(value))
+    ? "Unavailable"
+    : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(Number(value));
 
 const errorText = (err, fallback) => {
   const detail = err.response?.data?.detail;
@@ -29,11 +31,10 @@ export default function PFAccountManager() {
         setRows(data);
         setError("");
       })
-      .catch((err) => setError(errorText(err, "Unable to load PF accounts.")))
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load().catch((err) => setError(errorText(err, "Unable to load PF accounts."))); }, []);
 
   const select = (id) => {
     setSelectedId(id);
@@ -57,6 +58,10 @@ export default function PFAccountManager() {
     const balance = Number(form.opening_balance || 0);
     if (!Number.isFinite(balance) || balance < 0) {
       setError("Opening balance must be zero or a positive number.");
+      return;
+    }
+    if (balance > 0 && !form.opening_balance_as_of) {
+      setError("Enter the as-of date for the opening balance.");
       return;
     }
     setSaving(true);
@@ -85,8 +90,9 @@ export default function PFAccountManager() {
       <div>
         <h2 className="text-lg font-bold text-slate-900">PF &amp; UAN accounts</h2>
         <p className="mt-1 text-sm text-slate-600">
-          UAN and PF account number appear on payslips. Balance = opening balance you enter + finalized payroll
-          contributions; it is not fetched from EPFO.
+          UAN and PF account number appear on payslips. The estimate adds finalized payroll contributions
+          for periods after the opening balance date. Employer contributions include EPS where applicable;
+          this is not an EPFO balance or proof of deposit.
         </p>
       </div>
 
@@ -138,8 +144,8 @@ export default function PFAccountManager() {
           <thead className="text-slate-500">
             <tr>
               <th className="p-2">Employee</th><th className="p-2">UAN</th><th className="p-2">PF A/C</th>
-              <th className="p-2">Opening</th><th className="p-2">Employee PF</th>
-              <th className="p-2">Employer PF</th><th className="p-2">Total</th>
+              <th className="p-2">Opening</th><th className="p-2">Employee PF after opening</th>
+              <th className="p-2">Employer contribution after opening (includes EPS)</th><th className="p-2">Estimated combined total</th>
             </tr>
           </thead>
           <tbody>
@@ -152,7 +158,7 @@ export default function PFAccountManager() {
                 <td className="p-2">{money(r.opening_balance)}</td>
                 <td className="p-2">{money(r.employee_contribution)}</td>
                 <td className="p-2">{money(r.employer_contribution)}</td>
-                <td className="p-2 font-semibold">{money(r.total_balance)}</td>
+                <td className="p-2 font-semibold">{money(r.total_balance)}{r.balance_warning && <span className="block text-xs font-normal text-amber-700">{r.balance_warning}</span>}</td>
               </tr>
             ))}
             {!loading && rows.length === 0 && (

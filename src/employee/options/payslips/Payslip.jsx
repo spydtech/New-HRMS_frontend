@@ -1441,6 +1441,7 @@ import {
   companySettingsAPI,
   payrollAPI,
 } from "../../../services/api";
+import MyPFAccount from "./MyPFAccount";
 
 // ---------- Payslip helpers ----------
 const MONTHS = [
@@ -2005,6 +2006,7 @@ function Payslip() {
   if (!preview) {
     return (
       <div className="pb-6">
+        <MyPFAccount />
         {loading ? (
           <div className="bg-white rounded-2xl border border-slate-200/80 py-20 flex flex-col items-center justify-center">
             <div className="w-8 h-8 border-[3px] border-slate-200 border-t-primary rounded-full animate-spin mb-3" />

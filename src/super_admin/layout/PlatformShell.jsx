@@ -43,7 +43,7 @@ export function PlatformShell() {
   const handleLogout = async () => {
     await AuthService.logout();
     dispatch(logout());
-    navigate("/super_admin/login");
+    navigate("/login", { replace: true });
   };
 
   return (

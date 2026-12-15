@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { employeesAPI, payrollAPI } from "../../../services/api";
 import PFAccountManager from "./PFAccountManager";
+import PFAllocationPreview from "./PFAllocationPreview";
+import PFRuleManager from "./PFRuleManager";
+import EPFOPayments from "./EPFOPayments";
+import PFMembershipManager from "./PFMembershipManager";
 
 const formatAmount = (value) => {
   const amount = Number(value);
@@ -67,11 +71,16 @@ export default function ProvidentFundAccounts() {
   return (
     <div className="space-y-6">
     <PFAccountManager />
+    <PFRuleManager />
+    <PFMembershipManager />
+    <PFAllocationPreview />
+    <EPFOPayments />
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div>
         <h2 className="text-lg font-bold text-slate-900">PF contributions</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Finalized payroll amounts only. These are not an EPFO balance or proof of deposit.
+          Finalized payroll amounts only. Employer contributions include EPS where applicable.
+          These are not an EPFO balance or proof of deposit.
         </p>
       </div>
       <label className="block text-sm font-medium text-slate-700" htmlFor="pf-contribution-employee">
@@ -99,7 +108,7 @@ export default function ProvidentFundAccounts() {
           <>
           <div className="grid gap-3 sm:grid-cols-2">
             <p className="rounded-xl bg-slate-50 p-3 text-sm">Employee PF total: <strong>{total("pf_employee")}</strong></p>
-            <p className="rounded-xl bg-slate-50 p-3 text-sm">Employer PF total: <strong>{total("pf_employer")}</strong></p>
+            <p className="rounded-xl bg-slate-50 p-3 text-sm">Employer contribution total (includes EPS): <strong>{total("pf_employer")}</strong></p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[480px] text-left text-sm">

@@ -1623,7 +1623,7 @@ function EmployeeNavBar({ onIconClick, options }) {
       localStorage.removeItem("employeeJwt");
       localStorage.removeItem("employee");
       localStorage.removeItem("EMPLOYEE_ACTIVE_TAB");
-      navigate("/");
+      navigate("/login", { replace: true });
     }
   };
 

@@ -38,12 +38,15 @@ const PaymentButton = ({ planId, planName, amount, onSuccess }) => {
         handler: async function (response) {
           // ✅ CRITICAL: verify the signature and activate the subscription
           try {
-            await paymentsAPI.verify({
+            const verified = await paymentsAPI.verify({
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
             });
             toast.success("Payment successful! Subscription activated.");
+            if (verified.data.invoice_email && !verified.data.invoice_email.sent) {
+              toast.warn(`${verified.data.invoice_email.reason}. You can resend it from Billing History.`);
+            }
             if (onSuccess) onSuccess();
           } catch (err) {
             const msg =

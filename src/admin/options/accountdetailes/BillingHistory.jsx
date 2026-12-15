@@ -314,10 +314,10 @@
 
 
 // src/admin/options/accountdetailes/BillingHistory.jsx
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { FiInbox } from "react-icons/fi";
 import { toast } from "react-toastify";
-import { paymentsAPI } from "../../../services/api";
+import { billingAPI, paymentsAPI } from "../../../services/api";
 
 const COLUMNS = [
   { key: "paidOn",      label: "Paid On" },
@@ -345,6 +345,10 @@ const fmtDate = (d) => {
 const BillingHistory = () => {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [invoices, setInvoices] = useState([]);
+  const [invoiceLoading, setInvoiceLoading] = useState(true);
+  const [invoiceError, setInvoiceError] = useState("");
+  const [busy, setBusy] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -373,7 +377,67 @@ const BillingHistory = () => {
     return () => { cancelled = true; };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    billingAPI.invoices()
+      .then(({ data }) => { if (!cancelled) setInvoices(data.items || []); })
+      .catch(() => { if (!cancelled) setInvoiceError("Could not load subscription invoices."); })
+      .finally(() => { if (!cancelled) setInvoiceLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const invoiceAction = async (invoice, action) => {
+    setBusy(`${action}-${invoice.id}`);
+    try {
+      if (action === "download") {
+        const { data } = await billingAPI.downloadInvoice(invoice.id);
+        const url = URL.createObjectURL(data);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `invoice-${invoice.id}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+      } else {
+        const { data } = await billingAPI.emailInvoice(invoice.id);
+        toast.success(`Invoice sent to ${data.recipient}`);
+      }
+    } catch (err) {
+      let detail = err?.response?.data?.detail;
+      if (err?.response?.data instanceof Blob) {
+        try { detail = JSON.parse(await err.response.data.text()).detail; } catch { /* use fallback */ }
+      }
+      toast.error(typeof detail === "string" ? detail : "Invoice action failed.");
+    } finally {
+      setBusy("");
+    }
+  };
+
   return (
+    <div className="space-y-4">
+    <section className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/70">
+      <div className="border-b border-slate-100 px-5 py-4">
+        <h2 className="font-bold text-slate-900">Subscription invoices</h2>
+        <p className="text-xs text-slate-500">Download a PDF or send it to the company billing email.</p>
+      </div>
+      {invoiceLoading ? <p className="p-5 text-sm">Loading invoices…</p> :
+        invoiceError ? <p role="alert" className="p-5 text-sm text-red-700">{invoiceError}</p> :
+        !invoices.length ? <p className="p-5 text-sm text-slate-500">No subscription invoices yet.</p> :
+        <div className="overflow-x-auto"><table className="min-w-full text-sm text-left">
+          <thead><tr>{["Invoice", "Issued", "Status", "Total", "Balance", "Actions"].map((label) =>
+            <th key={label} className="px-4 py-3 whitespace-nowrap">{label}</th>)}</tr></thead>
+          <tbody>{invoices.map((invoice) => <tr key={invoice.id} className="border-t border-slate-100">
+            <td className="px-4 py-3">{invoice.number}</td>
+            <td className="px-4 py-3 whitespace-nowrap">{fmtDate(invoice.issued_at)}</td>
+            <td className="px-4 py-3">{invoice.status}</td>
+            <td className="px-4 py-3 whitespace-nowrap">{invoice.currency} {Number(invoice.total).toFixed(2)}</td>
+            <td className="px-4 py-3 whitespace-nowrap">{invoice.currency} {Number(invoice.balance).toFixed(2)}</td>
+            <td className="px-4 py-3 whitespace-nowrap space-x-3">
+              <button type="button" disabled={!!busy} onClick={() => invoiceAction(invoice, "download")} className="text-orange-700 underline disabled:opacity-50">Download PDF</button>
+              <button type="button" disabled={!!busy} onClick={() => invoiceAction(invoice, "email")} className="text-orange-700 underline disabled:opacity-50">Email invoice</button>
+            </td>
+          </tr>)}</tbody>
+        </table></div>}
+    </section>
     <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/70">
       <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
         <div>
@@ -425,6 +489,7 @@ const BillingHistory = () => {
           </table>
         </div>
       )}
+    </div>
     </div>
   );
 };

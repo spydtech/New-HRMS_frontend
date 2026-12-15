@@ -410,7 +410,7 @@
 
 
 // src/admin/options/company_settings/CompanySettingsNavigation.jsx
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Select from "react-select";
 import {
   AiOutlineBank,
@@ -430,6 +430,61 @@ import WorkSchedule from "./WorkShedule";
 import Notification from "../company_settings/notifications/NotificationNavigation";
 import TimeSheet from "./TimeSheet";
 import Company from "./company/Company";
+import { companySettingsAPI } from "../../../services/api";
+
+function InboxSettings() {
+  const [enabled, setEnabled] = useState(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const { data } = await companySettingsAPI.getInboxSetting();
+      setEnabled(data.enabled);
+    } catch (err) {
+      setError(err?.response?.data?.detail || "Could not load Inbox settings.");
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const save = async () => {
+    setSaving(true);
+    setError("");
+    try {
+      const { data } = await companySettingsAPI.updateInboxSetting(!enabled);
+      setEnabled(data.enabled);
+      window.dispatchEvent(new Event("hrms:inbox-settings-changed"));
+    } catch (err) {
+      setError(err?.response?.data?.detail || "Could not save Inbox settings.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 className="text-lg font-bold text-slate-900">Company Inbox</h2>
+      <p className="mt-2 text-sm text-slate-600">
+        Choose whether employees see the external mail Inbox link. Disabling it does not
+        delete mailboxes or revoke access at the mail provider.
+      </p>
+      {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
+      {enabled === null ? (
+        <button type="button" onClick={load} className="mt-4 text-sm font-semibold text-blue-700 underline">Reload settings</button>
+      ) : (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <span className="text-sm font-medium">{enabled ? "Enabled" : "Disabled"}</span>
+          <button type="button" onClick={save} disabled={saving}
+            className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            {saving ? "Saving..." : enabled ? "Disable Inbox" : "Enable Inbox"}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
 
 // Theme tokens with safe fallbacks
 const T = {
@@ -485,6 +540,12 @@ const TABS = [
     label: "TimeSheet",
     Icon: AiOutlineFieldTime,
     Component: TimeSheet,
+  },
+  {
+    value: "Inbox",
+    label: "Inbox",
+    Icon: AiOutlineBell,
+    Component: InboxSettings,
   },
 ];
 

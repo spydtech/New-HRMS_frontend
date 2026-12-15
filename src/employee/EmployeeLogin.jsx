@@ -243,10 +243,7 @@ function EmployeeLogin() {
                     </button>
                 </form>
                 <p className="text-center text-slate-600 mt-4">
-                    Don't have an account?{" "}
-                    <Link to="/register" className="font-semibold text-violet-700 hover:underline">
-                        Register
-                    </Link>
+                    Need an account? Contact your company administrator.
                 </p>
             </div>
         </div>

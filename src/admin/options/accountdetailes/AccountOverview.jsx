@@ -995,8 +995,11 @@ const AccountOverview = () => {
         description: "Renewal",
         onSuccess: async (response) => {
           try {
-            await paymentsAPI.verify(response);
+            const verified = await paymentsAPI.verify(response);
             toast.success("Subscription renewed!");
+            if (verified.data.invoice_email && !verified.data.invoice_email.sent) {
+              toast.warn(`${verified.data.invoice_email.reason}. You can resend it from Billing History.`);
+            }
             await loadData();
           } catch (err) {
             toast.error(err?.response?.data?.detail || err?.message || "Renewal verification failed.");

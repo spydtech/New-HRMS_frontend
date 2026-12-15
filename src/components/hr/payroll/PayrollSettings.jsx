@@ -28,7 +28,13 @@ export default function PayrollSettings() {
       const { id, ...rest } = s;
       await payrollAPI.updateSettings(rest);
       toast.success("Saved");
-    } catch { toast.error("Failed"); }
+    } catch (error) {
+      const detail = error.response?.data?.detail;
+      const message = Array.isArray(detail)
+        ? detail.map((item) => `${(item.loc || []).filter((part) => part !== "body").join(".")}: ${item.msg}`).join(" | ")
+        : typeof detail === "string" ? detail : "Failed to save payroll settings";
+      toast.error(message || "Failed to save payroll settings");
+    }
     finally { setBusy(false); }
   };
 
@@ -129,7 +135,7 @@ const Grid = ({ children }) => <div className="grid grid-cols-2 md:grid-cols-4 g
 const Num = ({ label, value, onChange }) => (
   <label className="block">
     <span className="text-xs font-semibold text-slate-500">{label}</span>
-    <input type="number" value={value} onChange={(e) => onChange(Number(e.target.value))}
+    <input type="number" value={value} onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))}
       className="w-full rounded-xl border border-slate-200 px-3 py-2 mt-1 text-sm" />
   </label>
 );

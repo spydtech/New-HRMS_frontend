@@ -5,6 +5,8 @@
 The Android app wraps the existing React application with Capacitor. It needs a
 reachable HTTPS HRMS backend; the web development fallback (`localhost:8000`)
 points to the phone itself and cannot be used for an Android build.
+Signed-out Android users start at the login screen; signed-in users continue to
+their role's workspace. The public website retains its landing page.
 
 Prerequisites: Node.js, Android Studio with Android SDK Platform 35, and JDK 21
 or newer compatible with Gradle 8.11. Configure the Android SDK in Android

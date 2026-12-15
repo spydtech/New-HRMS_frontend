@@ -280,12 +280,12 @@ const GROUP_ITEMS = {
     { title: "Payroll Forms",    icon: "📝", category: "Compliance",    description: "Statutory and tax forms ready for filing.", required: "payroll.forms" },
   ],
   Reports: [
-    { title: "Report Invoice",  icon: "🧾", category: "Finance", description: "Cash reports and payroll invoices.", required: "payroll.cash_report" },
-    { title: "Report Expenses", icon: "✅", category: "Finance", description: "Deduction and expense reports.", required: "payroll.deductions_report" },
+    { title: "Report Invoice",  icon: "🧾", category: "Finance", description: "Review client invoices and outstanding balances.", required: "payroll.cash_report" },
+    { title: "Report Expenses", icon: "✅", category: "Finance", description: "Review recorded company expenses.", required: "payroll.deductions_report" },
   ],
   Accounts: [
-    { title: "Account Payment",  icon: "💳", category: "Payments", description: "Record and reconcile outgoing payments.", required: "payroll.cash_report" },
-    { title: "Account Expenses", icon: "💵", category: "Expenses", description: "Track allowances and company expenses.", required: "payroll.allowances_report" },
+    { title: "Account Payment",  icon: "💳", category: "Payments", description: "Record payments received for client invoices.", required: "payroll.cash_report" },
+    { title: "Account Expenses", icon: "💵", category: "Expenses", description: "Record company expenses.", required: "payroll.allowances_report" },
     { title: "Account Invoice",  icon: "📑", category: "Invoices", description: "Issue and manage account invoices.", required: "payroll.settlements" },
   ],
   Authentication: [
@@ -401,18 +401,20 @@ function GlassBackButton({ onClick }) {
 }
 
 export default function HrGroupCards({ group, onBack, onSelect, onAction }) {
-  const { isFullAccess, permissions } = usePermissionsContext();
+  const { isFullAccess, permissions, role } = usePermissionsContext();
   const [query, setQuery] = useState("");
 
   const items = useMemo(() => {
     const all = GROUP_ITEMS[group] || [];
+    if (["Reports", "Accounts"].includes(group) &&
+        !["super_admin", "company_admin", "admin", "hr_admin"].includes(String(role || "").toLowerCase())) return [];
     if (isFullAccess) return all;
     return all.filter((it) => {
       if (it.required) return !!permissions[it.required];
       if (it.anyOf) return it.anyOf.some((k) => permissions[k]);
       return true;
     });
-  }, [group, isFullAccess, permissions]);
+  }, [group, isFullAccess, permissions, role]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

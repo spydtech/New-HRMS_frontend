@@ -7956,7 +7956,6 @@ import HomeDashboard from "./HomeDashboard";
 import ThemeToggle from "./common/ThemeToggle";
 import { usePermissionsContext } from "../context/PermissionsContext";
 import { getUser, logoutUser } from "../store/slices/authSlice";
-import AuthService from "../services/authService";
 
 // ── Auth modules ──────────────────────────────────────────
 import Register from "./hr/authentication/register/Register";
@@ -7985,11 +7984,7 @@ import PayrollManagement from "./hr/payroll/PayrollManagement";
 import EmployeeBankAccounts from "./hr/payroll/EmployeeBankAccounts";
 import EmployeeLocationMap from "./hr/locations/EmployeeLocationMap";
 import PerformanceReviews from "./hr/performance/PerformanceReviews";
-import ReportInvoice from "../components/hr/report/ReportInvoice";
-import ReportExpenses from "../components/hr/report/ReportExpenses";
-import AccountPayments from "../components/hr/account/AccountPayments";
-import AccountExpenses from "../components/hr/account/AccountExpenses";
-import AccountInvoice from "../components/hr/account/AccountInvoice";
+import AccountsPage from "../components/hr/account/AccountsPage";
 
 // ── Project modules ──────────────────────────────────────
 import ProjectDashboard from "../components/project/projectDashboard/Dashboard";
@@ -8033,6 +8028,7 @@ import CompanySettingsNavigation from "../admin/options/company_settings/Company
 import AdminUsers from "../admin/options/users/User";
 import Roles from "../admin/options/roles/Roles";
 import AccountDetails from "../admin/options/accountdetailes/AccountDetails";
+import SubscriptionHistory from "../admin/options/accountdetailes/SubscriptionHistory";
 import TicketManagement from "../admin/options/tickets/Tickets";
 import Assets from "../admin/options/tickets/Assets";
 import AdminChat from "../admin/options/chat/Chat";
@@ -8042,7 +8038,7 @@ import AdminPayrollSummary from "../admin/options/pay_roll/payrollSummary/Payrol
 import AdminPayrollSettings from "../admin/options/pay_roll/payroll_setting/PayrollSettings";
 import AdminPaySlips from "../admin/options/pay_roll/paySlips/PaySlips";
 import AdminSettlement from "../admin/options/pay_roll/settlement/Settlements";
-import { authAPI, notificationsAPI } from "../services/api";
+import { authAPI, companySettingsAPI, notificationsAPI, platformAPI } from "../services/api";
 import { resolveNotificationDestination } from "../services/notificationNavigation.mjs";
 import { useToast } from "../super_admin/ui/Toast";
 import NotificationsPage from "./NotificationsPage";
@@ -8166,7 +8162,7 @@ const SECTIONS = [
   },
   {
     label: "Reports & Accounts",
-    roles: ["hr", "hr_admin", "admin", "company_admin", "super_admin"],
+    roles: ["hr_admin", "admin", "company_admin", "super_admin"],
     items: [
       { title: "Report Invoice", icon: <FaFileAlt />, required: "payroll.cash_report" },
       { title: "Report Expenses", icon: <FaFileAlt />, required: "payroll.deductions_report" },
@@ -8209,6 +8205,8 @@ const SECTIONS = [
       { title: "Company Information", icon: <FaInfoCircle />, always: true },
       { title: "Company Settings", icon: <FaCog />, always: true },
       { title: "Account Details", icon: <MdManageAccounts />, always: true },
+      { title: "Upgrade Plan", icon: <MdOutlinePayment />, always: true, upgrade: true },
+      { title: "Automation Settings", icon: <FaCog />, always: true },
       { title: "Roles", icon: <FaUserFriends />, always: true },
       { title: "User Management", icon: <FaUserCircle />, always: true },
       { title: "Register User", icon: <FaUserPlus />, always: true },
@@ -8257,6 +8255,58 @@ const SideBar = () => {
   const user = useMemo(() => auth?.user || {}, [auth?.user]);
   const role = roleOf(user);
   const roleReady = Boolean(role);
+  const isPaymentAdminRole = ["admin", "company_admin", "hr_admin"].includes(role);
+  const [planState, setPlanState] = useState({ loading: true, subscription: null, error: false });
+  const [planRefresh, setPlanRefresh] = useState(0);
+  const [inboxEnabled, setInboxEnabled] = useState(false);
+  const canUpgradePlan = !planState.loading && !planState.error
+    ? planState.subscription?.plan?.code?.toLowerCase() !== "enterprise"
+    : Boolean(user.can_upgrade);
+
+  useEffect(() => {
+    if (!isPaymentAdminRole || !user.company_id) return undefined;
+    let active = true;
+    setPlanState({ loading: true, subscription: null, error: false });
+    platformAPI.getMySubscription()
+      .then(({ data }) => {
+        if (active) setPlanState({ loading: false, subscription: data?.data ?? null, error: false });
+      })
+      .catch(() => {
+        if (active) setPlanState({ loading: false, subscription: null, error: true });
+      });
+    return () => { active = false; };
+  }, [isPaymentAdminRole, user.company_id, planRefresh]);
+
+  useEffect(() => {
+    if (!user.company_id || user.company_suspended) {
+      setInboxEnabled(false);
+      return undefined;
+    }
+    let active = true;
+    let requestId = 0;
+    setInboxEnabled(false);
+    const loadInbox = async () => {
+      const currentRequest = ++requestId;
+      try {
+        const { data } = await companySettingsAPI.getInboxSetting();
+        if (active && currentRequest === requestId) setInboxEnabled(data.enabled === true);
+      } catch (error) {
+        if (active && currentRequest === requestId) {
+          setInboxEnabled(false);
+          console.error("Could not load company Inbox setting:", error);
+          toast.error("Could not load company Inbox settings.");
+        }
+      }
+    };
+    loadInbox();
+    window.addEventListener("hrms:inbox-settings-changed", loadInbox);
+    window.addEventListener("focus", loadInbox);
+    return () => {
+      active = false;
+      window.removeEventListener("hrms:inbox-settings-changed", loadInbox);
+      window.removeEventListener("focus", loadInbox);
+    };
+  }, [user.company_id, user.company_suspended, toast]);
 
   const isFullAccess = useMemo(() => FULL_ACCESS_ROLES_LOCAL.has(role), [role]);
 
@@ -8336,18 +8386,21 @@ const SideBar = () => {
   const handleMouseOut = () => setTooltip({ show: false, title: "", position: { x: 0, y: 0 } });
 
   const handleLogout = async () => {
-    try { await AuthService.logout(); } catch { /* ignore */ }
     try { await dispatch(logoutUser()).unwrap(); } catch { /* ignore */ }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     localStorage.removeItem("employeeJwt");
     localStorage.removeItem("view_mode");
     localStorage.removeItem(ACTIVE_TAB_KEY);
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
   const handleItemClick = (title) => {
     if (title === "Logout") return handleLogout();
+    if (title === "Inbox" && (!inboxEnabled || user.company_suspended)) {
+      toast.info("Inbox is not enabled for your company.");
+      return;
+    }
 
     // 🔗 External link (e.g. Inbox → mail login)
     const externalUrl = EXTERNAL_LINKS[title];
@@ -8402,6 +8455,11 @@ const SideBar = () => {
   };
 
   const allowed = (item) => {
+    if (user?.company_suspended) {
+      return item.title === "Account Details" || item.title === "Upgrade Plan";
+    }
+    if (item.title === "Inbox" && !inboxEnabled) return false;
+    if (item.upgrade && !canUpgradePlan) return false;
     if (item.service && !hasService(item.service)) return false;
     if (item.always) return true;
     if (item.roles && !item.roles.includes(role)) return false;
@@ -8412,6 +8470,7 @@ const SideBar = () => {
   };
 
   const sectionAllowed = (section) => {
+    if (user?.company_suspended) return section.label === "Administration";
     if (section.service && !hasService(section.service)) return false;
     if (!section.roles) return true;
     if (section.roles.includes(role)) return true;
@@ -8438,7 +8497,7 @@ const SideBar = () => {
       }))
       .filter((s) => s.items.length > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role, roleReady, isFullAccess, activeServices, activeView]);
+  }, [role, roleReady, isFullAccess, activeServices, activeView, canUpgradePlan, inboxEnabled, user?.company_suspended]);
 
   const flatOptions = useMemo(
     () => visibleSections.flatMap((s) => s.items),
@@ -8484,10 +8543,11 @@ const SideBar = () => {
   };
 
   useEffect(() => {
-    if (roleReady && activeTab !== "Home" && !flatOptions.some((item) => item.title === activeTab)) {
-      setActiveTab("Home");
+    const fallback = user?.company_suspended ? "Account Details" : "Home";
+    if (roleReady && activeTab !== fallback && !flatOptions.some((item) => item.title === activeTab)) {
+      setActiveTab(fallback);
     }
-  }, [activeTab, flatOptions, roleReady]);
+  }, [activeTab, flatOptions, roleReady, user?.company_suspended]);
 
   const renderContent = () => {
     if (!roleReady) {
@@ -8521,6 +8581,7 @@ const SideBar = () => {
 
     if (activeTab === "Appreciation") return <AppreciationCenter />;
     if (activeTab === "Support") return <SupportCenter />;
+    if (activeTab === "Upgrade Plan") return <SubscriptionHistory />;
 
     const hrOrAdmin = ["hr", "hr_admin", "admin", "company_admin", "super_admin"].includes(role);
     const adminOnly = ["admin", "company_admin", "super_admin", "hr_admin"].includes(role);
@@ -8591,11 +8652,11 @@ const SideBar = () => {
         case "Employee Bank Accounts": return <EmployeeBankAccounts />;
         case "Settlements":         return <PayrollManagement initialTab="reports" />;
         case "Payroll Forms":       return <PayrollManagement initialTab="reports" />;
-        case "Report Invoice": return <ReportInvoice />;
-        case "Report Expenses": return <ReportExpenses />;
-        case "Account Payment": return <AccountPayments />;
-        case "Account Expenses": return <AccountExpenses />;
-        case "Account Invoice": return <AccountInvoice />;
+        case "Report Invoice": return <AccountsPage key="report-invoices" kind="invoices" report />;
+        case "Report Expenses": return <AccountsPage key="report-expenses" kind="expenses" report />;
+        case "Account Payment": return <AccountsPage key="payments" kind="payments" />;
+        case "Account Expenses": return <AccountsPage key="expenses" kind="expenses" />;
+        case "Account Invoice": return <AccountsPage key="invoices" kind="invoices" />;
         case "Project Dashboard": return <ProjectDashboard />;
         case "Projects": return <ProjectList setActiveTab={setActiveTab} />;
         case "Project Grid": return <ProjectGrid setActiveTab={setActiveTab} />;
@@ -8616,6 +8677,7 @@ const SideBar = () => {
         case "Company Information": return <CompanyInformation />;
         case "Company Settings": return <CompanySettingsNavigation />;
         case "Account Details": return <AccountDetails />;
+        case "Automation Settings": return <AutomationSettings />;
         case "Roles": return <Roles />;
         case "User Management": return <AdminUsers />;
         case "Ticket Management": return <TicketManagement />;
@@ -8668,7 +8730,7 @@ const SideBar = () => {
         isMobile={isMobile}
         onOpenNavigation={() => setIsSidebarCollapsed(false)}
       />
-      <PlatformOffersPrompt role={role} />
+      {user.company_id && <PlatformOffersPrompt key={user.company_id} role={role} suspended={!!user.company_suspended} />}
 
       {isMobile && !isSidebarCollapsed && (
         <button
@@ -8804,6 +8866,36 @@ const SideBar = () => {
           )}
         </div>
 
+        {!isSidebarCollapsed && isPaymentAdminRole && user.company_id && (
+          <div className="mx-3 mb-3 shrink-0 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 p-3 text-white shadow-lg">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-violet-100">Current plan</p>
+              <button type="button" onClick={() => setPlanRefresh((value) => value + 1)} className="text-[10px] underline" aria-label="Refresh current plan">Refresh</button>
+            </div>
+            {planState.loading ? (
+              <p className="mt-1 text-xs" role="status">Loading plan...</p>
+            ) : planState.error ? (
+              <div role="alert" className="mt-1 text-xs">
+                <p>Could not load your plan.</p>
+                <button type="button" onClick={() => setPlanRefresh((value) => value + 1)} className="mt-2 underline">Retry</button>
+              </div>
+            ) : (
+              <>
+                <p className="mt-1 text-sm font-semibold">
+                  {planState.subscription?.plan?.name || "No plan assigned"}
+                </p>
+                {planState.subscription?.billed_seats != null && (
+                  <p className="text-xs text-violet-100">{planState.subscription.billed_seats} billed seats</p>
+                )}
+                {canUpgradePlan && (
+                  <button type="button" onClick={() => handleItemClick("Upgrade Plan")} className="mt-2 w-full rounded-lg bg-white/20 px-2 py-2 text-xs font-semibold hover:bg-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+                    Upgrade plan
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
         {!isSidebarCollapsed && (
           <div className="p-4 border-t shrink-0" style={{ borderColor: "var(--glass-border)" }}>
             <div className="flex items-center justify-between text-[10px] font-medium" style={{ color: "var(--glass-text-muted)" }}>
@@ -8818,7 +8910,16 @@ const SideBar = () => {
         className={`relative min-h-screen min-w-0 pt-16 transition-all duration-300 ${isMobile ? "ml-0" : isSidebarCollapsed ? "ml-[72px]" : "ml-[260px]"}`}
         style={{ zIndex: 1, color: "var(--glass-text)" }}
       >
-        <div className="max-w-[1600px] mx-auto p-4 sm:p-6">{renderContent()}</div>
+        <div className="max-w-[1600px] mx-auto p-4 sm:p-6">
+          {user?.payment_due && isPaymentAdminRole && (
+            <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+              {user.company_suspended
+                ? "Your company is suspended due to pending payment. Only payment access is available until the dues are cleared."
+                : `Payment is due${user.amount_due ? ` (₹${Number(user.amount_due).toLocaleString("en-IN")})` : ""}. Please pay to avoid suspension.`}
+            </div>
+          )}
+          {renderContent()}
+        </div>
       </div>
 
       {canUseAssistant && (

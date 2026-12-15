@@ -75,6 +75,7 @@ const getStatusBadge = (status) => {
 const ReportInvoice = () => {
   return (
     <div className="p-4 mt-4 min-h-screen max-w-[1500px] mx-auto">
+      <div role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Example data only. Client invoice reporting is not connected to accounting records.</div>
       {/* ─── Page Header ─── */}
       <div className="mb-6">
         <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">

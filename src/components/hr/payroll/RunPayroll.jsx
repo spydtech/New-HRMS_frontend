@@ -17,6 +17,7 @@ export default function RunPayroll() {
     pay_period_start: "",
     pay_period_end: "",
     payroll_type: "Monthly",
+    use_effective_pf_rules: false,
     notes: "",
   });
   const [preview, setPreview] = useState(null);
@@ -65,6 +66,7 @@ export default function RunPayroll() {
         pay_period_start: form.pay_period_start,
         pay_period_end: form.pay_period_end,
         payroll_type: form.payroll_type,
+        use_effective_pf_rules: form.use_effective_pf_rules,
       });
       setPreview({
         ...r.data,
@@ -107,6 +109,8 @@ export default function RunPayroll() {
         pay_period_start: form.pay_period_start,
         pay_period_end: form.pay_period_end,
         payroll_type: form.payroll_type,
+        use_effective_pf_rules: form.use_effective_pf_rules,
+        preview_fingerprint: form.use_effective_pf_rules ? preview.preview_fingerprint : undefined,
         notes: form.notes,
       });
       setResult(r.data);
@@ -150,6 +154,12 @@ export default function RunPayroll() {
       {step === 1 && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mt-6">
           <h2 className="text-lg font-bold text-slate-800 mb-4">Configure payroll run</h2>
+          <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            {form.use_effective_pf_rules
+              ? "Saved rules use basic wages only and support full calendar months without loss of pay or bonuses. Review eligibility and statutory rounding before finalizing."
+              : "PF uses current company settings, not effective-dated rules or employee membership. EPS allocation is not calculated. Check the applicable ceiling and transition before finalizing."}{" "}
+            <a className="underline" href="https://www.epfo.gov.in/notices/wage-ceiling-circular-28-09-2026/" target="_blank" rel="noreferrer">EPFO guidance</a>
+          </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Field label="Pay Group">
               <select
@@ -204,6 +214,11 @@ export default function RunPayroll() {
               />
             </Field>
           </div>
+          <label className="mt-4 flex items-start gap-2 text-sm text-slate-700">
+            <input type="checkbox" checked={form.use_effective_pf_rules}
+              onChange={(event) => updateForm("use_effective_pf_rules", event.target.checked)} />
+            Use saved PF rules and memberships for this run. I confirm basic pay is the only PF-eligible wage.
+          </label>
           <div className="mt-6 flex justify-end">
             <button
               onClick={onPreview}
@@ -223,6 +238,9 @@ export default function RunPayroll() {
             {preview.total_employees} employees · Gross ₹{fmt(preview.total_gross)} ·
             Deductions ₹{fmt(preview.total_deductions)} · Net ₹{fmt(preview.total_net)}
           </p>
+          {preview.statutory_warning && (
+            <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{preview.statutory_warning}</p>
+          )}
 
           <div className="overflow-x-auto rounded-xl border border-slate-100">
             <table className="w-full text-sm">
@@ -248,6 +266,23 @@ export default function RunPayroll() {
               </tbody>
             </table>
           </div>
+          {form.use_effective_pf_rules && Array.isArray(preview.pf_allocations) && (
+            <div className="mt-4 overflow-x-auto rounded-xl border border-slate-100">
+              <table className="w-full min-w-[560px] text-sm">
+                <thead className="bg-slate-50 text-slate-500"><tr><th className="px-4 py-2 text-left">Employee</th>
+                  <th className="px-4 py-2 text-right">PF wages</th><th className="px-4 py-2 text-right">Employee PF</th>
+                  <th className="px-4 py-2 text-right">Employer EPF</th><th className="px-4 py-2 text-right">Employer EPS</th></tr></thead>
+                <tbody>{preview.pf_allocations.map((item) => (
+                  <tr key={item.user_id} className="border-t border-slate-100"><td className="px-4 py-2">
+                    {preview.payslips.find((slip) => slip.user_id === item.user_id)?.name || `User #${item.user_id}`}</td>
+                    <td className="px-4 py-2 text-right">₹{fmt(item.pf_wages)}</td>
+                    <td className="px-4 py-2 text-right">₹{fmt(item.employee_pf)}</td>
+                    <td className="px-4 py-2 text-right">₹{fmt(item.employer_epf)}</td>
+                    <td className="px-4 py-2 text-right">₹{fmt(item.employer_eps)}</td></tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
 
           <div className="flex justify-between mt-6">
             <button

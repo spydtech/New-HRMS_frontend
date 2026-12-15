@@ -723,7 +723,7 @@ import {
   Zap, Shield, Lock, Globe, Users,
   CreditCard, Clock, UserPlus, Calendar, BarChart3,
   FileText, DollarSign, UserCheck, FolderKanban, MessageSquare,
-  Target, Award, Layers, Gift, Rocket, TrendingUp,
+  Target, Award, Layers, Rocket, TrendingUp,
   MapPin, Phone, Mail, MessageCircle, Code2, Briefcase,
 } from "lucide-react";
 
@@ -855,22 +855,21 @@ const BENTO = [
 ];
 
 const MODULES = [
-  { icon: CreditCard, label: "Payroll" },
-  { icon: Clock, label: "Attendance" },
-  { icon: Calendar, label: "Leaves" },
-  { icon: UserPlus, label: "Recruitment" },
-  { icon: UserCheck, label: "Onboarding" },
-  { icon: DollarSign, label: "Compensation" },
-  { icon: FileText, label: "IT Declarations" },
-  { icon: Shield, label: "Compliance" },
-  { icon: FolderKanban, label: "Projects" },
-  { icon: MessageSquare, label: "HR Social" },
-  { icon: Target, label: "Performance" },
-  { icon: BarChart3, label: "Analytics" },
-  { icon: Users, label: "Employee Portal" },
-  { icon: Award, label: "Rewards" },
-  { icon: Layers, label: "Roles & Permissions" },
-  { icon: Gift, label: "Benefits" },
+  { icon: Users, label: "Core HR", description: "Manage employee records, departments and your organisation in one workspace.", items: ["Employee directory", "Departments", "Organisation"] },
+  { icon: UserCheck, label: "Employee self-service", description: "Give employees access to their profile, ID card, company information and workplace policies.", items: ["My profile", "My ID card", "Company information"] },
+  { icon: UserPlus, label: "Hiring & onboarding", description: "Organise job openings and applications, and manage employee onboarding.", items: ["Job openings", "Applications", "Onboarding"] },
+  { icon: Clock, label: "Attendance", description: "Review employee attendance and location information from the attendance workspace.", items: ["Attendance", "Attendance reports", "Employee locations"] },
+  { icon: Calendar, label: "Leave & holidays", description: "Employees can request leave while HR manages requests, balances and holidays.", items: ["Apply for leave", "Leave requests", "Holidays"] },
+  { icon: CreditCard, label: "Payroll", description: "Run payroll, review summaries and manage payslips, settings and settlements.", items: ["Run payroll", "Payroll summary", "Payslips"] },
+  { icon: Shield, label: "PF & statutory", description: "Manage employee PF and UAN details alongside payroll contributions and tax declarations.", items: ["PF & UAN", "Contributions", "IT declarations"] },
+  { icon: DollarSign, label: "Compensation", description: "Review compensation information, salary structures and employee bank details.", items: ["Compensation", "Salary structure", "Bank accounts"] },
+  { icon: Target, label: "Performance", description: "Use the performance workspace to review employee performance.", items: ["Performance reviews", "Employee performance", "Review workspace"] },
+  { icon: FolderKanban, label: "Projects", description: "Keep projects, clients, teams and project tickets together.", items: ["Project dashboard", "Projects & teams", "Project tickets"] },
+  { icon: MessageSquare, label: "Communication", description: "Connect through chat, posts and HR social; companies can choose whether to show the external Inbox link.", items: ["Chat", "Posts & HR social", "Optional Inbox"] },
+  { icon: Award, label: "Recognition & events", description: "Share appreciation and keep employees informed about company events and holidays.", items: ["Appreciation", "Events", "Holidays"] },
+  { icon: BarChart3, label: "Reports & accounts", description: "Access invoice and expense reports alongside account payments and invoices.", items: ["Invoice reports", "Expense reports", "Accounts"] },
+  { icon: Layers, label: "Administration", description: "Manage company settings, users, roles, subscriptions and automation settings.", items: ["Company settings", "Users & roles", "Subscription"] },
+  { icon: FileText, label: "Support & assets", description: "Give authorised administrators a place to manage support, tickets and assets.", items: ["Support", "Ticket management", "Assets"] },
 ];
 
 const PLANS = [
@@ -880,7 +879,7 @@ const PLANS = [
     per: "/user/mo",
     desc: "For small teams getting their HR house in order.",
     features: ["Up to 25 employees", "Core HR & records", "Payroll & compliance", "Attendance & leaves", "Email support"],
-    cta: "Start free trial",
+    cta: "Sign in",
     popular: false,
   },
   {
@@ -889,7 +888,7 @@ const PLANS = [
     per: "/user/mo",
     desc: "For companies ready to scale fast.",
     features: ["Up to 100 employees", "Everything in Starter", "Hiring & onboarding", "Analytics & custom reports", "Priority support"],
-    cta: "Start free trial",
+    cta: "Sign in",
     popular: true,
   },
   {
@@ -935,7 +934,9 @@ export default function LandingPage() {
   const isAuthenticated = useSelector((s) => s.auth.isAuthenticated);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [selectedModule, setSelectedModule] = useState(0);
   const typedText = useTypewriter(TYPE_WORDS);
+  const activeModule = MODULES[selectedModule];
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -1159,7 +1160,7 @@ export default function LandingPage() {
                   Sign in
                 </button>
                 <button
-                  onClick={() => go("/register")}
+                  onClick={() => go("/login")}
                   className="flex-1 py-2 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-cyan-500 via-violet-500 to-pink-500"
                 >
                   Get started
@@ -1204,10 +1205,10 @@ export default function LandingPage() {
           <Reveal delay={300}>
             <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
               <button
-                onClick={() => go("/register")}
+                onClick={() => go("/login")}
                 className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-cyan-500 via-violet-500 to-pink-500 hover:opacity-95 shadow-2xl shadow-violet-500/40 transition-all hover:-translate-y-0.5"
               >
-                Start your free trial
+                Sign in to your account
                 <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
               </button>
               <button
@@ -1459,48 +1460,78 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ───────────── Modules — infinite marquee ───────────── */}
-      <section id="modules" className="py-24 overflow-hidden border-y border-white/5">
-        <div className="max-w-6xl mx-auto px-6 mb-12">
+      {/* ───────────── Module showcase ───────────── */}
+      <section id="modules" className="py-24 px-6 border-y border-white/5">
+        <div className="max-w-6xl mx-auto">
           <Reveal>
-            <div className="text-center max-w-2xl mx-auto">
+            <div className="text-center max-w-2xl mx-auto mb-12">
               <span className="text-xs font-bold text-violet-400 uppercase tracking-widest">Modules</span>
               <h2 className="mt-3 text-4xl md:text-5xl font-black tracking-tight leading-[1.1]">
-                16 modules. <span className="gradient-text">One platform.</span>
+                Explore the platform. <span className="gradient-text">One module at a time.</span>
               </h2>
               <p className="mt-4 text-white/60">
-                Mix and match. Everything works together — no integrations to maintain.
+                Select a module to discover what your team can do. Availability depends on your plan and permissions.
               </p>
             </div>
           </Reveal>
-        </div>
-
-        {/* Marquee row 1 — left */}
-        <div className="relative">
-          <div className="absolute left-0 top-0 bottom-0 w-40 bg-gradient-to-r from-[#0a0824] to-transparent z-10 pointer-events-none" />
-          <div className="absolute right-0 top-0 bottom-0 w-40 bg-gradient-to-l from-[#0a0824] to-transparent z-10 pointer-events-none" />
-          <div className="flex gap-3 animate-marquee-left" style={{ width: "max-content" }}>
-            {[...MODULES, ...MODULES].map(({ icon: Icon, label }, i) => (
-              <div key={i} className="glass rounded-full px-5 py-3 flex items-center gap-2.5 whitespace-nowrap hover:border-white/20 transition-colors">
-                <Icon size={16} className="text-cyan-400" />
-                <span className="text-sm font-medium text-white/85">{label}</span>
+          <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
+            <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2 lg:max-h-none" aria-label="Choose a module">
+              {MODULES.map(({ icon: Icon, label }, i) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={selectedModule === i}
+                  onClick={() => setSelectedModule(i)}
+                  className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 ${
+                    selectedModule === i ? "border-cyan-400/60 bg-cyan-400/10 text-white" : "border-white/10 bg-white/5 text-white/70 hover:border-white/30 hover:text-white"
+                  }`}
+                >
+                  <Icon size={18} className="shrink-0 text-cyan-400" />
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="glass rounded-2xl p-5 sm:p-7 lg:sticky lg:top-24" aria-live="polite">
+              <span className="text-xs font-semibold uppercase tracking-widest text-cyan-400">Service details</span>
+              <h3 className="mt-3 text-2xl font-bold">{activeModule.label}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-white/70">{activeModule.description}</p>
+              <div className="mt-6 overflow-hidden rounded-xl border border-white/10 bg-[#100e2d]">
+                <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+                  <div className="flex gap-1.5" aria-hidden="true">
+                    <span className="h-2 w-2 rounded-full bg-rose-400/70" />
+                    <span className="h-2 w-2 rounded-full bg-amber-400/70" />
+                    <span className="h-2 w-2 rounded-full bg-emerald-400/70" />
+                  </div>
+                  <span className="text-xs text-white/50">Illustrative preview</span>
+                </div>
+                <div className="p-4 sm:p-6">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-white/40">Workspace</div>
+                  <div className="mt-2 text-lg font-bold">{activeModule.label}</div>
+                  <div className="mt-5 space-y-3">
+                    {activeModule.items.map((item) => (
+                      <div key={item} className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 px-4 py-3">
+                        <CheckCircle size={16} className="shrink-0 text-cyan-400" />
+                        <span className="text-sm text-white/80">{item}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
-            ))}
+              <p className="mt-3 text-xs text-white/45">Preview is illustrative, not an application screenshot.</p>
+            </div>
           </div>
-        </div>
-
-        {/* Marquee row 2 — right */}
-        <div className="relative mt-4">
-          <div className="absolute left-0 top-0 bottom-0 w-40 bg-gradient-to-r from-[#0a0824] to-transparent z-10 pointer-events-none" />
-          <div className="absolute right-0 top-0 bottom-0 w-40 bg-gradient-to-l from-[#0a0824] to-transparent z-10 pointer-events-none" />
-          <div className="flex gap-3 animate-marquee-right" style={{ width: "max-content" }}>
-            {[...MODULES.slice().reverse(), ...MODULES.slice().reverse()].map(({ icon: Icon, label }, i) => (
-              <div key={i} className="glass rounded-full px-5 py-3 flex items-center gap-2.5 whitespace-nowrap hover:border-white/20 transition-colors">
-                <Icon size={16} className="text-violet-400" />
-                <span className="text-sm font-medium text-white/85">{label}</span>
-              </div>
-            ))}
-          </div>
+          <figure className="mt-12 overflow-hidden rounded-2xl border border-white/10 bg-white/5">
+            <figcaption className="px-5 py-4 sm:px-7">
+              <h3 className="font-bold">Dashboard screenshot</h3>
+              <p className="mt-1 text-sm text-white/60">A preview account showing the HR workspace and service navigation. The module previews above are illustrative.</p>
+            </figcaption>
+            <img
+              src={`${import.meta.env.BASE_URL}dashboard-demo.png`}
+              alt="HR dashboard with a preview user and links to core HR, hiring, payroll, projects and social services"
+              loading="lazy"
+              className="block h-auto w-full"
+            />
+          </figure>
         </div>
       </section>
 
@@ -1537,7 +1568,7 @@ export default function LandingPage() {
                   </div>
 
                   <button
-                    onClick={() => go(plan.name === "Enterprise" ? "/login" : "/register")}
+                    onClick={() => go("/login")}
                     className={`mt-6 w-full py-2.5 rounded-xl text-sm font-semibold transition-all ${
                       plan.popular
                         ? "bg-white text-[#0a0824] hover:bg-white/90 shadow-lg"

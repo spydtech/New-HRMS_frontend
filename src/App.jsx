@@ -822,7 +822,6 @@ import LandingPage from "./pages/LandingPage";                       // ✅ NEW
 import { CareersList, JobApply, ApplicationStatus } from "./components/hr/hiring management/Careers";
 
 import { PlatformShell } from "./super_admin/layout/PlatformShell";
-import SuperAdminLogin from "./super_admin/pages/Login";
 import SuperAdminDashboard from "./super_admin/pages/Dashboard";
 import SuperAdminCompanies from "./super_admin/pages/Companies";
 import SuperAdminCompanyDetail from "./super_admin/pages/CompanyDetail";
@@ -830,7 +829,7 @@ import SuperAdminPlans from "./super_admin/pages/Plans";
 import SuperAdminSubscriptions from "./super_admin/pages/Subscriptions";
 import SuperAdminInvoices from "./super_admin/pages/Invoices";
 import SuperAdminPayments from "./super_admin/pages/Payments";
-import SuperAdminOffers from "./super_admin/pages/Offers";
+import SuperAdminOffers from "./super_admin/pages/CampaignsPage";
 import SuperAdminSupport from "./super_admin/pages/Support";
 import { ToastProvider } from "./super_admin/ui/Toast";
 
@@ -850,7 +849,7 @@ function RequireAuth({ children }) {
   const location = useLocation();
   const hasToken = localStorage.getItem("token") || localStorage.getItem("employeeJwt");
   if (!isAuthenticated && !hasToken) {
-    return <Navigate to="/super_admin/login" state={{ from: location }} replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
   return children;
 }
@@ -870,14 +869,26 @@ function RoleRedirect() {
 /**
  * `/` is smart:
  *   - signed in → redirect to the role's dashboard
- *   - signed out → show the public landing page
+ *   - signed out on Android → sign in
+ *   - signed out on the web → show the public landing page
  */
 function HomeRoute() {
   const isAuthenticated = useSelector((s) => s.auth.isAuthenticated);
   const hasToken = localStorage.getItem("token") || localStorage.getItem("employeeJwt");
 
   if (isAuthenticated || hasToken) return <RoleRedirect />;
+  if (Capacitor.getPlatform() === "android") return <Navigate to="/login" replace />;
   return <LandingPage />;
+}
+
+function RegisterRoute() {
+  const { isAuthenticated, user } = useSelector((s) => s.auth);
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  const role = String(user?.role || "").toLowerCase().replace(/\s+/g, "_");
+  if (!["super_admin", "company_admin", "admin", "hr_admin", "hr", "manager"].includes(role)) {
+    return <RoleRedirect />;
+  }
+  return <Register />;
 }
 
 function ThemedRoutes() {
@@ -887,11 +898,10 @@ function ThemedRoutes() {
   return (
     <ThemeProvider key={scope} scope={scope}>
       <Routes>
-        <Route path="/" element={<HomeRoute />} />                          {/* ✅ Landing OR redirect */}
-        <Route path="/" element={<LandingPage />} />                    {/* explicit landing (for back-nav) */}
+        <Route path="/" element={<HomeRoute />} />
 
         <Route path="/login" element={<HrLogin />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/register" element={<RegisterRoute />} />
         <Route path="/forget-password" element={<ForgotPassword />} />
         <Route path="/option" element={<Options />} />
 
@@ -906,7 +916,7 @@ function ThemedRoutes() {
         <Route path="/careers/:slug" element={<JobApply />} />
 
         {/* Super admin */}
-        <Route path="/super_admin/login" element={<SuperAdminLogin />} />
+        <Route path="/super_admin/login" element={<Navigate to="/login" replace />} />
         <Route path="/super_admin" element={<RequireAuth><PlatformShell /></RequireAuth>}>
           <Route index element={<SuperAdminDashboard />} />
           <Route path="companies" element={<SuperAdminCompanies />} />

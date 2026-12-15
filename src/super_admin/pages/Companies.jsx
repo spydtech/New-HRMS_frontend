@@ -1763,6 +1763,24 @@ export default function Companies() {
     onError: (e) => toast.error(extractError(e)),
   });
 
+  const toggleSuspension = useMutation({
+    mutationFn: ({ id, suspend }) =>
+      (suspend ? platformAPI.suspendCompany(id) : platformAPI.activateCompany(id)).then((res) => res.data),
+    onSuccess: (_, { suspend }) => {
+      toast.success(suspend ? "Company suspended" : "Company reactivated");
+      qc.invalidateQueries({ queryKey: ["companies"] });
+      qc.invalidateQueries({ queryKey: ["payment-due"] });
+    },
+    onError: (e) => toast.error(extractError(e)),
+  });
+
+  const { data: dueData } = useQuery({
+    queryKey: ["payment-due"],
+    queryFn: () => platformAPI.getPaymentDueCompanies().then((res) => res.data),
+  });
+  const dueCompanies = dueData?.data?.items ?? [];
+  const dueById = Object.fromEntries(dueCompanies.map((d) => [d.company_id, d]));
+
   const toggleService = (code) => {
     if (code === "core_hr") return; // Cannot unselect core HR
     setForm((prev) => ({
@@ -1806,6 +1824,11 @@ export default function Companies() {
       </div>
 
       <Card className="overflow-hidden">
+        {dueCompanies.length > 0 && (
+          <p role="alert" className="border-b border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            {dueCompanies.length} company(ies) have payment due: {dueCompanies.map((d) => d.name).join(", ")}
+          </p>
+        )}
         <div className="flex items-center gap-2 border-b p-4 bg-gray-50/50">
           <Search size={18} className="text-gray-400" />
           <input
@@ -1864,6 +1887,28 @@ export default function Companies() {
                     }`}>
                       {c.is_active ? "Company active" : "Company suspended"}
                     </span>
+                    {dueById[c.id] && (
+                      <span className="mt-1 ml-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                        Payment due{dueById[c.id].amount_due ? ` · ${money(dueById[c.id].amount_due, "INR")}` : ""}
+                      </span>
+                    )}
+                    <div>
+                      <button
+                        type="button"
+                        disabled={toggleSuspension.isPending}
+                        onClick={() => {
+                          const suspend = Boolean(c.is_active);
+                          if (window.confirm(`${suspend ? "Suspend" : "Reactivate"} ${c.name}?`)) {
+                            toggleSuspension.mutate({ id: c.id, suspend });
+                          }
+                        }}
+                        className={`mt-2 rounded-md px-2 py-1 text-[11px] font-semibold ${
+                          c.is_active ? "bg-rose-600 text-white hover:bg-rose-700" : "bg-emerald-600 text-white hover:bg-emerald-700"
+                        }`}
+                      >
+                        {c.is_active ? "Suspend" : "Activate"}
+                      </button>
+                    </div>
                   </td>
                   <td className="px-6 py-4">
                     <span className="font-semibold text-gray-800">{c.active_users ?? 0}</span>

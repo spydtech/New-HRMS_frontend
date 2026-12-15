@@ -2897,7 +2897,7 @@ const EmployeeSideBar = ({ isImpersonating }) => {
       localStorage.removeItem("EMPLOYEE_ACTIVE_TAB");
       localStorage.removeItem("EMPLOYEE_OPEN_DROPDOWN");
       localStorage.removeItem("view_mode");
-      navigate("/");
+      navigate("/login", { replace: true });
     }
   };
 

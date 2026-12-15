@@ -463,8 +463,11 @@ function ChangePlanModal({
         },
         onSuccess: async (rzp) => {
           try {
-            await paymentsAPI.verify(rzp);
+            const { data } = await paymentsAPI.verify(rzp);
             toast.success("Subscription activated");
+            if (data.invoice_email && !data.invoice_email.sent) {
+              toast.warn(`${data.invoice_email.reason}. You can resend it from Billing History.`);
+            }
             onDone();
           } catch (e) {
             toast.error(

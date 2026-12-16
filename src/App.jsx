@@ -830,6 +830,7 @@ import SuperAdminSubscriptions from "./super_admin/pages/Subscriptions";
 import SuperAdminInvoices from "./super_admin/pages/Invoices";
 import SuperAdminPayments from "./super_admin/pages/Payments";
 import SuperAdminOffers from "./super_admin/pages/CampaignsPage";
+import SuperAdminSocialHub from "./super_admin/pages/SocialHub";
 import SuperAdminSupport from "./super_admin/pages/Support";
 import { ToastProvider } from "./super_admin/ui/Toast";
 
@@ -923,6 +924,7 @@ function ThemedRoutes() {
           <Route path="companies/:id" element={<SuperAdminCompanyDetail />} />
           <Route path="plans" element={<SuperAdminPlans />} />
           <Route path="offers" element={<SuperAdminOffers />} />
+          <Route path="social" element={<SuperAdminSocialHub />} />
           <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
           <Route path="invoices" element={<SuperAdminInvoices />} />
           <Route path="payments" element={<SuperAdminPayments />} />

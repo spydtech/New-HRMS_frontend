@@ -85,6 +85,18 @@ export default function AIAssistant({ canManageDocuments = false, canManageSuppo
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
+  useEffect(() => {
+    const handleOpenAssistant = (event) => {
+      setMode("workspace");
+      setIsOpen(true);
+      if (typeof event.detail?.question === "string") {
+        setQuestion(event.detail.question);
+      }
+    };
+    window.addEventListener("hrms:open-ai-assistant", handleOpenAssistant);
+    return () => window.removeEventListener("hrms:open-ai-assistant", handleOpenAssistant);
+  }, []);
+
   const sendQuestion = async (value) => {
     const text = value.trim();
     if (!text || asking) return;

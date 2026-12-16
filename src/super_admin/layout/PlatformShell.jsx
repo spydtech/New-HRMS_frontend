@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Building2, CreditCard, LayoutDashboard, LifeBuoy, LogOut, Megaphone, Menu, Receipt, Sparkles, X } from "lucide-react";
+import { Building2, CreditCard, LayoutDashboard, LifeBuoy, LogOut, Megaphone, Menu, Receipt, Share2, Sparkles, X } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../../store/slices/authSlice";
 import AuthService from "../../services/authService";
@@ -10,6 +10,7 @@ const NAV = [
   { to: "/super_admin/companies", label: "Companies", icon: Building2 },
   { to: "/super_admin/plans", label: "Plans", icon: Sparkles },
   { to: "/super_admin/offers", label: "Campaigns & offers", icon: Megaphone },
+  { to: "/super_admin/social", label: "Social hub", icon: Share2 },
   { to: "/super_admin/subscriptions", label: "Subscriptions", icon: CreditCard },
   { to: "/super_admin/invoices", label: "Invoices", icon: Receipt },
   { to: "/super_admin/payments", label: "Payments", icon: Receipt },

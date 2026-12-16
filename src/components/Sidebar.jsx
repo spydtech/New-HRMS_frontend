@@ -7939,7 +7939,7 @@ import {
   FaUser, FaCog, FaInfoCircle, FaSitemap, FaBell,
   FaExternalLinkAlt, FaMapMarkerAlt,
 } from "react-icons/fa";
-import { MdSpaceDashboard, MdManageAccounts, MdOutlinePayment, MdOutlineSocialDistance, MdAdminPanelSettings } from "react-icons/md";
+import { MdSpaceDashboard, MdManageAccounts, MdOutlinePayment, MdAdminPanelSettings } from "react-icons/md";
 import { RiMoneyRupeeCircleFill } from "react-icons/ri";
 import { HiOutlineDocumentReport } from "react-icons/hi";
 import { GiPayMoney } from "react-icons/gi";
@@ -7966,7 +7966,6 @@ import HolidayTab from "../components/hr/holiday/HolidayList";
 import Events from "../components/hr/events/Events";
 import Activities from "../components/hr/activities/Activities";
 import PostsFeed from "./hr/posts/PostsFeed";
-import HrSocial from "../components/hr/hr_social/HrSocial";
 import AllEmployee from "../components/hr/hr_management/allEmployee/AllEmployee";
 import Leaves from "../components/hr/hr_management/Leaves/Leaves";
 import Attendance from "./hr/hr_management/employeAttandance/Attendance";
@@ -7984,6 +7983,8 @@ import PayrollManagement from "./hr/payroll/PayrollManagement";
 import EmployeeBankAccounts from "./hr/payroll/EmployeeBankAccounts";
 import EmployeeLocationMap from "./hr/locations/EmployeeLocationMap";
 import PerformanceReviews from "./hr/performance/PerformanceReviews";
+import PeopleGrowth from "./hr/people/PeopleGrowth";
+import PeopleAnalytics from "./hr/people/PeopleAnalytics";
 import AccountsPage from "../components/hr/account/AccountsPage";
 
 // ── Project modules ──────────────────────────────────────
@@ -8100,7 +8101,7 @@ const SECTIONS = [
   },
   {
     label: "Recognition",
-    roles: ["employee", "manager", "hr", "hr_admin", "admin", "company_admin", "super_admin"],
+    roles: ["employee", "hr", "hr_admin", "admin", "company_admin", "super_admin"],
     items: [
       { title: "Appreciation", icon: <ImProfile />, always: true },
     ],
@@ -8133,6 +8134,15 @@ const SECTIONS = [
       { title: "Department", icon: <FaBuilding />, required: "employees.list" },
       { title: "Organization", icon: <FaSitemap />, required: "employees.list" },
       { title: "Emp password Request", icon: <FaLock />, required: "admin.users" },
+    ],
+  },
+  {
+    label: "Talent & Growth",
+    roles: ["employee", "hr", "hr_admin", "admin", "company_admin", "super_admin"],
+    items: [
+      { title: "Talent & Growth", icon: <FaUserGraduate />, always: true },
+      { title: "Performance & OKRs", icon: <FaTachometerAlt />, always: true },
+      { title: "People Analytics", icon: <FaTachometerAlt />, roles: ["hr", "hr_admin", "admin", "company_admin", "super_admin"], always: true },
     ],
   },
   {
@@ -8192,7 +8202,6 @@ const SECTIONS = [
     roles: ["hr", "hr_admin", "admin", "company_admin", "super_admin"],
     items: [
       { title: "Posts", icon: <FaNewspaper />, always: true },
-      { title: "HR Social", icon: <MdOutlineSocialDistance />, always: true },
       { title: "Activities", icon: <FaTasks />, always: true },
       { title: "Events", icon: <FaCalendarCheck />, always: true },
       { title: "Holiday", icon: <FaCalendarAlt />, always: true },
@@ -8610,6 +8619,8 @@ const SideBar = () => {
         case "Inbox": return <EmployeeInbox />;
         case "Organization": return <OrgManagement readOnly />;
         case "My Performance": return <PerformanceReviews />;
+        case "Talent & Growth": return <PeopleGrowth />;
+        case "Performance & OKRs": return <PeopleGrowth initialPanel="Objectives & key results" />;
         default: break;
       }
     }
@@ -8621,12 +8632,14 @@ const SideBar = () => {
         case "Events": return <Events />;
         case "Activities": return <Activities />;
         case "Posts": return <PostsFeed />;
-        case "HR Social": return <HrSocial />;
         case "All Employees": return <AllEmployee />;
         case "Leaves": return <Leaves />;
         case "Emp Attendance": return <Attendance />;
         case "Employee Locations": return <EmployeeLocationMap />;
         case "Performance": return <PerformanceReviews />;
+        case "Talent & Growth": return <PeopleGrowth />;
+        case "Performance & OKRs": return <PeopleGrowth initialPanel="Objectives & key results" />;
+        case "People Analytics": return <PeopleAnalytics />;
         case "Complaint Management": return <TicketManagement key="complaints" initialCategory="Complaint" />;
         case "Compensation": return <Compensation />;
         case "IT Declarations": return <ITDeclarations />;

@@ -139,6 +139,23 @@ export const performanceAPI = {
   updateReview: (id, payload) => api.patch(`/performance/reviews/${id}`, payload),
 };
 
+export const peopleGrowthAPI = {
+  analytics: () => api.get("/people/analytics"),
+  skills: (params = {}) => api.get("/people/skills", { params }),
+  skillsDirectory: () => api.get("/people/skills/directory"),
+  addSkill: (payload) => api.post("/people/skills", payload),
+  deleteSkill: (id) => api.delete(`/people/skills/${id}`),
+  matches: () => api.get("/people/matches"),
+  createInternalRole: (payload) => api.post("/people/internal-roles", payload),
+  deleteInternalRole: (id) => api.delete(`/people/internal-roles/${id}`),
+  colleagues: () => api.get("/people/colleagues"),
+  objectives: () => api.get("/people/objectives"),
+  createObjective: (payload) => api.post("/people/objectives", payload),
+  updateObjective: (id, payload) => api.patch(`/people/objectives/${id}`, payload),
+  feedback: () => api.get("/people/feedback"),
+  createFeedback: (payload) => api.post("/people/feedback", payload),
+};
+
 
 // export const leavesAPI = {
 //   getTypes: () => api.get("/leaves/types"),
@@ -748,6 +765,14 @@ export const platformAPI = {
   getOfferResponses: (id) => api.get(`/platform/offers/${id}/responses`),
   createOffer: (data) => api.post("/platform/offers", data),
   updateOffer: (id, data) => api.patch(`/platform/offers/${id}`, data),
+  getSocialOverview: () => api.get("/platform/social/overview"),
+  createSocialPost: (data) => api.post("/platform/social/posts", data),
+  updateSocialPost: (id, data) => api.patch(`/platform/social/posts/${id}`, data),
+  deleteSocialPost: (id) => api.delete(`/platform/social/posts/${id}`),
+  publishSocialPost: (id) => api.post(`/platform/social/posts/${id}/publish`),
+  updateSocialSettings: (data) => api.put("/platform/social/settings", data),
+  generateSocialCopy: () => api.post("/platform/social/generate"),
+  runSocialAutoPromotion: () => api.post("/platform/social/auto-run"),
 
   // Invoices / payments
   getInvoices: (params) => api.get("/platform/invoices", { params }),

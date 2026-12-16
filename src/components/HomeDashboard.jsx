@@ -718,7 +718,7 @@
 
 // src/components/HomeDashboard.jsx
 /* eslint-disable react/prop-types */
-import React, { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
 import {
   FaCalendarCheck, FaUsers, FaClock, FaProjectDiagram,
   FaInbox, FaComments, FaTicketAlt, FaUser, FaGraduationCap,
@@ -988,7 +988,7 @@ export default function HomeDashboard({ onNavigate, visibleSections = [] }) {
       if (cancelled) return;
 
       /* ── dev-only diagnostics ── */
-      if (process.env.NODE_ENV !== "production") {
+      if (import.meta.env.DEV) {
         console.debug("[HomeDashboard] raw stats responses:", {
           leaveBalance: results[0],
           attendance: results[1],
@@ -1003,7 +1003,7 @@ export default function HomeDashboard({ onNavigate, visibleSections = [] }) {
       if (lb.status === "fulfilled") {
         const { total, found } = sumLeaveBalance(lb.value?.data);
         if (found) leaveBalance = `${total} days`; // show 0 too, not just > 0
-      } else if (process.env.NODE_ENV !== "production") {
+      } else if (import.meta.env.DEV) {
         console.warn("[HomeDashboard] leave balance failed:", lb.reason);
       }
 
@@ -1048,7 +1048,7 @@ export default function HomeDashboard({ onNavigate, visibleSections = [] }) {
 
           attendance = `${present} days`; // show 0 too
         }
-      } else if (process.env.NODE_ENV !== "production") {
+      } else if (import.meta.env.DEV) {
         console.warn("[HomeDashboard] attendance failed:", at.reason);
       }
 
@@ -1083,7 +1083,7 @@ export default function HomeDashboard({ onNavigate, visibleSections = [] }) {
             if (amt != null) payslip = formatINR(amt);
           }
         }
-      } else if (process.env.NODE_ENV !== "production") {
+      } else if (import.meta.env.DEV) {
         console.warn("[HomeDashboard] payslip failed:", ps.reason);
       }
 
@@ -1096,7 +1096,7 @@ export default function HomeDashboard({ onNavigate, visibleSections = [] }) {
           "reopened", "assigned",
         ]);
         if (open != null) openTickets = String(open);
-      } else if (process.env.NODE_ENV !== "production") {
+      } else if (import.meta.env.DEV) {
         console.warn("[HomeDashboard] tickets failed:", tk.reason);
       }
 
@@ -1120,6 +1120,17 @@ export default function HomeDashboard({ onNavigate, visibleSections = [] }) {
   }, [visibleSections]);
 
   const isEmployee = activeView === "employee";
+  const canManagePeople = ["super_admin", "company_admin", "admin", "hr_admin", "hr"]
+    .includes(String(user?.role || "").toLowerCase().replace(/\s+/g, "_"));
+  const openAssistant = () => {
+    window.dispatchEvent(new CustomEvent("hrms:open-ai-assistant", {
+      detail: {
+        question: isEmployee
+          ? "How many leaves do I have?"
+          : "Show attrition by department.",
+      },
+    }));
+  };
 
   const statCards = useMemo(
     () => [
@@ -1211,6 +1222,41 @@ export default function HomeDashboard({ onNavigate, visibleSections = [] }) {
           </div>
         </div>
       )}
+
+      <section>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-2 text-2xl font-semibold text-slate-900">
+              <FaGraduationCap className="text-[var(--primary)]" /> People Intelligence
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">Build skills, grow with measurable goals, and ask HR questions in plain language.</p>
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <button type="button" onClick={openAssistant} className="group rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white"><MdManageAccounts size={20} /></span>
+            <span className="mt-3 block font-semibold text-slate-900">AI HR assistant</span>
+            <span className="mt-1 block text-xs leading-5 text-slate-500">{isEmployee ? "Ask about leave, attendance, and payslips." : "Ask workforce questions or review company HR data."}</span>
+          </button>
+          <button type="button" onClick={() => onNavigate("Talent & Growth")} className="group rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-white"><FaGraduationCap /></span>
+            <span className="mt-3 block font-semibold text-slate-900">Skills & talent marketplace</span>
+            <span className="mt-1 block text-xs leading-5 text-slate-500">Map skills, discover internal roles, and track learning interests.</span>
+          </button>
+          <button type="button" onClick={() => onNavigate("Performance & OKRs")} className="group rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white"><FaBolt /></span>
+            <span className="mt-3 block font-semibold text-slate-900">Performance & OKRs</span>
+            <span className="mt-1 block text-xs leading-5 text-slate-500">Set objectives, update key results, and share feedback.</span>
+          </button>
+          {canManagePeople && (
+            <button type="button" onClick={() => onNavigate("People Analytics")} className="group rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-white"><FaFire /></span>
+              <span className="mt-3 block font-semibold text-slate-900">Predictive people analytics</span>
+              <span className="mt-1 block text-xs leading-5 text-slate-500">Review hiring pace, department data, and workload signals.</span>
+            </button>
+          )}
+        </div>
+      </section>
 
       {/* ── Section cards ── */}
       <div>

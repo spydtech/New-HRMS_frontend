@@ -1566,7 +1566,6 @@ import {
   FaRegCalendarAlt, FaHourglassHalf, FaMoneyBillWave, FaReceipt,
   FaHandHoldingUsd, FaUserGraduate,
 } from "react-icons/fa";
-import { MdOutlineSocialDistance } from "react-icons/md";
 import { usePermissionsContext } from "../context/PermissionsContext";
 
 const NavItem = ({
@@ -1664,7 +1663,6 @@ const MENU_SECTIONS = [
       },
       { title: "HR Management",    icon: <FaUserFriends />,        hasSubOptions: true, anyOf: ["employees.list", "employees.create", "employees.import"] },
       { title: "Posts",            icon: <FaNewspaper />,          always: true },
-      { title: "HR Social",        icon: <MdOutlineSocialDistance />, always: true },
       { title: "Activities",       icon: <FaTasks />,              always: true },
       { title: "Events",           icon: <FaCalendarCheck />,      always: true },
     ],

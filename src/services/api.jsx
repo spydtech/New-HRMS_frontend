@@ -117,6 +117,9 @@ export const documentsAPI = {
   save: (formData) => api.post("/aadhar/save", formData),
   update: (formData) => api.put("/aadhar/update", formData),
   remove: (employeeId, idType) => api.delete(`/aadhar/${employeeId}/${idType}`),
+  reviewQueue: (params) => api.get("/aadhar/reviews", { params }),
+  review: (id, data) => api.put(`/aadhar/reviews/${id}`, data),
+  reviewFile: (id) => api.get(`/aadhar/reviews/${id}/file`, { responseType: "blob" }),
 };
 
 export const attendanceAPI = {
@@ -553,6 +556,11 @@ export const rolesAPI = {
 
 
 export const hiringAPI = {
+  preboardingApplications: (params) => api.get("/hiring/preboarding/applications", { params }),
+  preboardingInvite: (id) => api.post(`/hiring/applications/${id}/preboarding/invite`),
+  preboardingDocuments: (id) => api.get(`/hiring/applications/${id}/preboarding`),
+  preboardingFile: (id, docId) => api.get(`/hiring/applications/${id}/preboarding/${docId}/file`, { responseType: "blob" }),
+  preboardingReview: (id, docId, data) => api.put(`/hiring/applications/${id}/preboarding/${docId}`, data),
   // Jobs
   listJobs: (params = {}) => api.get("/hiring/jobs", { params }),
   createJob: (data) => api.post("/hiring/jobs", data),
@@ -729,6 +737,7 @@ export const supportAPI = {
 
 export const platformAPI = {
   getStats: () => api.get("/platform/stats"),
+  getEnquiries: (params) => api.get("/platform/enquiries", { params }),
 
   getCompanies: (params) => api.get("/platform/companies", { params }),
   createCompany: (data) => api.post("/platform/companies", data),

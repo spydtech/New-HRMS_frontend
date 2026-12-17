@@ -8,6 +8,7 @@ import {
   Target, Users, X,
 } from "lucide-react";
 import logo from "../assets/logo/RubicHR-logo.png";
+import { API_URL } from "../services/api";
 
 const CONTACT_EMAIL = "sales@spyd-tech.com";
 const CONTACT_PHONE = "63011307579";
@@ -173,26 +174,30 @@ ModulePreview.propTypes = {
 
 function ContactForm({ kind }) {
   const [values, setValues] = useState({ name: "", email: "", company: "", message: "" });
-  const [opened, setOpened] = useState(false);
+  const [status, setStatus] = useState("idle");
   const isInvestor = kind === "investor";
   const update = (event) => {
     const { name, value, required } = event.target;
     event.target.setCustomValidity(required && !value.trim() ? "Please enter a value." : "");
     setValues((current) => ({ ...current, [name]: value }));
-    setOpened(false);
+    setStatus((current) => current === "sending" ? current : "idle");
   };
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
-    const subject = isInvestor ? "RubicHR investor enquiry" : "RubicHR customer enquiry";
-    const body = [
-      `Name: ${values.name.trim()}`,
-      `Email: ${values.email.trim()}`,
-      `Company: ${values.company.trim() || "Not provided"}`,
-      "",
-      values.message.trim(),
-    ].join("\n");
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setOpened(true);
+    setStatus("sending");
+    try {
+      const response = await fetch(`${API_URL}/website/enquiries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, ...Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()])) }),
+      });
+      if (!response.ok) throw new Error(`Enquiry submission failed (${response.status})`);
+      setValues({ name: "", email: "", company: "", message: "" });
+      setStatus("success");
+    } catch (error) {
+      console.error("Could not submit enquiry:", error);
+      setStatus("error");
+    }
   };
   const field = "mt-1.5 w-full rounded-xl border border-white/90 bg-white/80 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
 
@@ -201,18 +206,21 @@ function ContactForm({ kind }) {
       <div>
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-600">{isInvestor ? "Investor enquiry" : "Customer enquiry"}</p>
         <h3 className="mt-2 text-xl font-bold text-slate-900">{isInvestor ? "Start a conversation." : "Tell us what your team needs."}</h3>
-        <p className="mt-2 text-sm leading-6 text-slate-500">This opens your email app with your enquiry. Review and send it there.</p>
+        <p className="mt-2 text-sm leading-6 text-slate-500">Send your enquiry directly to the RubicHR team.</p>
       </div>
+      <fieldset disabled={status === "sending"} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-xs font-semibold text-slate-600">Name <input className={field} name="name" value={values.name} onChange={update} autoComplete="name" maxLength={100} required /></label>
         <label className="text-xs font-semibold text-slate-600">Email <input className={field} name="email" type="email" value={values.email} onChange={update} autoComplete="email" maxLength={254} required /></label>
       </div>
       <label className="block text-xs font-semibold text-slate-600">Company or organisation <span className="font-normal text-slate-400">(optional)</span><input className={field} name="company" value={values.company} onChange={update} autoComplete="organization" maxLength={150} /></label>
       <label className="block text-xs font-semibold text-slate-600">{isInvestor ? "Tell us about your interest" : "How can we help?"}<textarea className={`${field} min-h-[110px] resize-y`} name="message" value={values.message} onChange={update} maxLength={2000} required /></label>
-      <button type="submit" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
-        <Mail size={16} aria-hidden="true" /> Open email enquiry
+      </fieldset>
+      <button type="submit" disabled={status === "sending"} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+        <Mail size={16} aria-hidden="true" /> {status === "sending" ? "Sending..." : "Send enquiry"}
       </button>
-      {opened && <p role="status" className="text-xs leading-5 text-slate-600">Your email app should open. If it did not, email <a className="font-semibold text-indigo-700 underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> directly.</p>}
+      {status === "success" && <p role="status" className="text-sm text-emerald-700">Thank you. Your enquiry has been sent.</p>}
+      {status === "error" && <p role="alert" className="text-sm text-rose-700">Could not send your enquiry. Please try again or email <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>}
     </form>
   );
 }
@@ -365,7 +373,7 @@ export default function LandingPage() {
         <div className="mx-auto grid max-w-7xl gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2"><p className="text-xl font-extrabold">Rubic<span className="text-indigo-300">HR</span></p><p className="mt-3 max-w-sm text-sm leading-6 text-slate-400">A connected workspace for people, HR and the work that brings them together.</p></div>
           <div><h2 className="text-sm font-bold">Explore</h2><ul className="mt-4 space-y-3 text-sm text-slate-400"><li><a href="#modules" className="hover:text-white">Modules</a></li><li><a href="#customers" className="hover:text-white">For customers</a></li><li><a href="#investors" className="hover:text-white">For investors</a></li><li><Link to="/careers" className="hover:text-white">Careers</Link></li></ul></div>
-          <div><h2 className="text-sm font-bold">Get in touch</h2><p className="mt-4 text-sm text-slate-400"><a href={`mailto:${CONTACT_EMAIL}`} className="break-all hover:text-white">{CONTACT_EMAIL}</a></p><p className="mt-3 text-sm text-slate-400"><a href={`tel:${CONTACT_PHONE}`} className="hover:text-white">{CONTACT_PHONE}</a></p><Link to="/login" className="mt-4 inline-block text-sm font-semibold text-indigo-300 hover:text-white">Sign in <ArrowRight size={14} className="inline" aria-hidden="true" /></Link></div>
+          <div><h2 className="text-sm font-bold">Get in touch</h2><p className="mt-4 text-sm text-slate-400"><a href="#customers" className="hover:text-white">Send a contact enquiry</a></p><p className="mt-3 text-sm text-slate-400"><a href={`mailto:${CONTACT_EMAIL}`} className="break-all hover:text-white">{CONTACT_EMAIL}</a></p><p className="mt-3 text-sm text-slate-400"><a href={`tel:${CONTACT_PHONE}`} className="hover:text-white">{CONTACT_PHONE}</a></p><Link to="/login" className="mt-4 inline-block text-sm font-semibold text-indigo-300 hover:text-white">Sign in <ArrowRight size={14} className="inline" aria-hidden="true" /></Link></div>
         </div>
         <div className="mx-auto mt-12 max-w-7xl border-t border-slate-800 pt-6 text-xs text-slate-500">© {new Date().getFullYear()} RubicHR. All rights reserved.</div>
       </footer>

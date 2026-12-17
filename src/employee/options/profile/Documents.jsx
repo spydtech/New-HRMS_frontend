@@ -1106,7 +1106,7 @@ const Documents = ({
           <table className="w-full text-sm text-left whitespace-nowrap">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
-                {["Sl. No", "Employee ID", "ID Type", "ID Number", "File", ""].map((h) => (
+                {["Sl. No", "Employee ID", "ID Type", "ID Number", "File", "Verification", ""].map((h) => (
                   <th
                     key={h}
                     className="py-2.5 px-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider"
@@ -1136,6 +1136,10 @@ const Documents = ({
                   </td>
                   <td className="py-3 px-4 text-[12px] text-slate-600 max-w-[200px] truncate">
                     {item.fileName || item.image || "—"}
+                  </td>
+                  <td className="py-3 px-4 text-[12px]">
+                    <span className="font-semibold capitalize">{item.file_path ? (item.review_status || "pending") : "No file uploaded"}</span>
+                    {item.review_comment && <p className="mt-1 max-w-xs whitespace-normal text-slate-600">{item.review_comment}</p>}
                   </td>
                   <td className="py-3 px-4 text-right">
                     <div className="flex justify-end gap-1">

@@ -7967,6 +7967,8 @@ import Events from "../components/hr/events/Events";
 import Activities from "../components/hr/activities/Activities";
 import PostsFeed from "./hr/posts/PostsFeed";
 import AllEmployee from "../components/hr/hr_management/allEmployee/AllEmployee";
+import DocumentReviews from "./hr/hr_management/DocumentReviews";
+import PreboardingQueue from "./hr/hiring management/PreboardingQueue";
 import Leaves from "../components/hr/hr_management/Leaves/Leaves";
 import Attendance from "./hr/hr_management/employeAttandance/Attendance";
 import Compensation from "./hr/hr_management/compensation/Compensation";
@@ -8124,6 +8126,8 @@ const SECTIONS = [
     items: [
       { title: "Onboarding", icon: <FaUserGraduate />, required: "employees.onboarding" },
       { title: "All Employees", icon: <FaUsers />, required: "employees.list" },
+      { title: "Document verification", icon: <FaShieldAlt />, required: "employees.list" },
+      { title: "Pre-onboarding verification", icon: <FaShieldAlt />, roles: ["hr", "hr_admin", "admin", "company_admin"], required: "employees.list" },
       { title: "Performance", icon: <FaTachometerAlt />, required: "employees.list" },
       { title: "Complaint Management", icon: <FaTicketAlt />, required: "employees.list" },
       { title: "Compensation", icon: <FaMoneyBillWave />, required: "employees.compensation" },
@@ -8633,6 +8637,8 @@ const SideBar = () => {
         case "Activities": return <Activities />;
         case "Posts": return <PostsFeed />;
         case "All Employees": return <AllEmployee />;
+        case "Document verification": return <DocumentReviews />;
+        case "Pre-onboarding verification": return <PreboardingQueue />;
         case "Leaves": return <Leaves />;
         case "Emp Attendance": return <Attendance />;
         case "Employee Locations": return <EmployeeLocationMap />;

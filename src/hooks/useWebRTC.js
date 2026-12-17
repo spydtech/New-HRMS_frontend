@@ -1495,13 +1495,20 @@
 
 // src/hooks/useWebRTC.js
 import { useCallback, useEffect, useRef, useState } from "react";
-import { chatAPI } from "../services/api";
+import { acquireCallMedia } from "./callMedia.mjs";
+
+// Set VITE_TURN_URLS (comma separated), VITE_TURN_USERNAME and VITE_TURN_CREDENTIAL for a private TURN server.
+const TURN_URLS = (import.meta.env.VITE_TURN_URLS || "").split(",").map((u) => u.trim()).filter(Boolean);
+const TURN_SERVERS = TURN_URLS.length
+  ? [{ urls: TURN_URLS, username: import.meta.env.VITE_TURN_USERNAME, credential: import.meta.env.VITE_TURN_CREDENTIAL }]
+  : [];
 
 const ICE_SERVERS = {
   iceServers: [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
     { urls: "stun:stun.cloudflare.com:3478" },
+    ...TURN_SERVERS,
   ],
   iceCandidatePoolSize: 10,
 };
@@ -1519,11 +1526,14 @@ const getErrorMessage = (err) => {
     case "SecurityError":
       return "Media access is blocked by browser security settings. Use localhost or HTTPS.";
     case "AbortError":
-      return "Camera or microphone initialization was interrupted.";
+      return "Camera or microphone initialization was interrupted. Close other apps or tabs using them, check device permissions, and try again.";
     default:
       return err?.message || "Unable to access camera or microphone.";
   }
 };
+
+const isAvailableForCall = (state) =>
+  ["idle", "ended", "failed", "no-answer", "unavailable"].includes(state);
 
 const normalizeWsUrl = (base, userId, token) => {
   if (!base || !userId || !token) return null;
@@ -1562,6 +1572,8 @@ const useWebRTC = ({ userId, token, wsBase }) => {
   const pendingCandidatesRef = useRef(new Map());
   const outgoingRef = useRef(new Map());
   const incomingRef = useRef(null);
+  const callVersionRef = useRef(0);
+  const callTimeoutRef = useRef(null);
   
   const callStateRef = useRef("idle");
   const callTypeRef = useRef("video");
@@ -1604,33 +1616,8 @@ const useWebRTC = ({ userId, token, wsBase }) => {
     }
   }, []);
 
-  const getMedia = useCallback(async (type) => {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error("Camera access is unavailable. Use localhost or HTTPS and a supported browser.");
-    }
-
-    if (type === "audio") {
-      try {
-        return await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-      } catch (err) {
-        throw new Error(getErrorMessage(err));
-      }
-    }
-
-    try {
-      return await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
-        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-      });
-    } catch (videoErr) {
-      console.warn("Preferred camera constraints failed:", videoErr);
-      try {
-        return await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-      } catch (simpleVideoErr) {
-        console.warn("Simple video access failed:", simpleVideoErr);
-        throw new Error(getErrorMessage(simpleVideoErr));
-      }
-    }
+  const getMedia = useCallback(async (type, version) => {
+    return acquireCallMedia(navigator.mediaDevices, type, () => version === callVersionRef.current);
   }, []);
 
   const stopStream = useCallback((stream) => {
@@ -1676,6 +1663,9 @@ const useWebRTC = ({ userId, token, wsBase }) => {
 
   const cleanupPeers = useCallback(() => {
     for (const pc of peerConnectionsRef.current.values()) {
+      pc.onconnectionstatechange = null;
+      pc.onicecandidate = null;
+      pc.ontrack = null;
       try { pc.close(); } catch {}
     }
     peerConnectionsRef.current.clear();
@@ -1686,12 +1676,27 @@ const useWebRTC = ({ userId, token, wsBase }) => {
   }, [updateRemoteStreams, updateParticipants]);
 
   const cleanupCall = useCallback(() => {
+    callVersionRef.current += 1;
+    clearTimeout(callTimeoutRef.current);
+    callTimeoutRef.current = null;
     cleanupPeers();
     cleanupLocalMedia();
     incomingRef.current = null;
     setStateSafe(setIncomingCall, null);
     setStateSafe(setPeerName, "");
   }, [cleanupPeers, cleanupLocalMedia, setStateSafe]);
+
+  const armCallTimeout = useCallback(() => {
+    clearTimeout(callTimeoutRef.current);
+    callTimeoutRef.current = setTimeout(() => {
+      const state = callStateRef.current;
+      if (state !== "calling" && state !== "connecting") return;
+      peerConnectionsRef.current.forEach((_, peerId) => sendSignal({ type: "end", to: peerId }));
+      cleanupCall();
+      setStateSafe(setMediaError, state === "calling" ? "The call was not answered." : "The call could not connect. Check your network and try again.");
+      updateCallState(state === "calling" ? "no-answer" : "failed");
+    }, 40000);
+  }, [cleanupCall, sendSignal, setStateSafe, updateCallState]);
 
   const createPeer = useCallback((peerId, name = "User") => {
     const existing = peerConnectionsRef.current.get(peerId);
@@ -1722,31 +1727,43 @@ const useWebRTC = ({ userId, token, wsBase }) => {
 
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === "connected") {
-        if (["calling", "ringing"].includes(callStateRef.current)) {
+        clearTimeout(callTimeoutRef.current);
+        callTimeoutRef.current = null;
+        if (["calling", "connecting"].includes(callStateRef.current)) {
           updateCallState("connected");
         }
       }
       if (["failed", "closed"].includes(pc.connectionState)) {
         closePeer(peerId);
-        if (peerConnectionsRef.current.size === 0 && callStateRef.current === "connected") {
-          updateCallState("ended");
+        if (peerConnectionsRef.current.size === 0 && ["calling", "connecting", "connected"].includes(callStateRef.current)) {
+          cleanupCall();
+          setStateSafe(setMediaError, "The call connection failed. Check your network and try again.");
+          updateCallState("failed");
         }
       }
     };
 
     return pc;
-  }, [updateParticipants, updateRemoteStreams, sendSignal, updateCallState, closePeer]);
+  }, [updateParticipants, updateRemoteStreams, sendSignal, updateCallState, closePeer, cleanupCall, setStateSafe]);
 
   const addCandidate = useCallback(async (peerId, candidateData) => {
+    if (!candidateData) return;
     const pc = peerConnectionsRef.current.get(peerId);
-    if (!pc || !candidateData) return;
 
     try {
       const candidate = new RTCIceCandidate(candidateData);
-      if (pc.remoteDescription) {
+      if (pc?.remoteDescription) {
         await pc.addIceCandidate(candidate);
       } else {
+        if (!pendingCandidatesRef.current.has(peerId) && pendingCandidatesRef.current.size >= 32) {
+          console.warn("Too many pending call candidates.");
+          return;
+        }
         const pending = pendingCandidatesRef.current.get(peerId) || [];
+        if (pending.length >= 100) {
+          console.warn("Too many call candidates for peer:", peerId);
+          return;
+        }
         pending.push(candidate);
         pendingCandidatesRef.current.set(peerId, pending);
       }
@@ -1767,12 +1784,15 @@ const useWebRTC = ({ userId, token, wsBase }) => {
   }, []);
 
   const endCall = useCallback(() => {
-    Array.from(peerConnectionsRef.current.keys()).forEach((peerId) => {
+    const peerIds = new Set(peerConnectionsRef.current.keys());
+    if (incomingRef.current) peerIds.add(incomingRef.current.from);
+    peerIds.forEach((peerId) => {
       sendSignal({ type: "end", to: peerId });
     });
     cleanupCall();
+    setStateSafe(setMediaError, "");
     updateCallState("idle");
-  }, [sendSignal, cleanupCall, updateCallState]);
+  }, [sendSignal, cleanupCall, updateCallState, setStateSafe]);
 
   // ✅ FIXED SIGNAL HANDLER (Handles SDP payload properly)
   const handleSignal = useCallback(async (data) => {
@@ -1786,7 +1806,7 @@ const useWebRTC = ({ userId, token, wsBase }) => {
     const peerNameFromSignal = data.fromName || `User ${peerId}`;
 
     if (type === "offer") {
-      if (callStateRef.current !== "idle" && callStateRef.current !== "ended") {
+      if (!isAvailableForCall(callStateRef.current)) {
         sendSignal({ type: "reject", to: peerId, reason: "busy" });
         return;
       }
@@ -1795,8 +1815,10 @@ const useWebRTC = ({ userId, token, wsBase }) => {
         from: peerId, 
         fromName: peerNameFromSignal, 
         callType: data.callType || "video", 
-        sdp: data.sdp 
+        sdp: data.sdp,
+        groupId: data.groupId || null,
       };
+      setStateSafe(setMediaError, "");
       setStateSafe(setIncomingCall, incomingRef.current);
       setStateSafe(setPeerName, peerNameFromSignal);
       updateCallType(data.callType || "video");
@@ -1811,10 +1833,19 @@ const useWebRTC = ({ userId, token, wsBase }) => {
         // Server sends SDP inside "sdp" property.
         await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
         await flushCandidates(peerId);
-        updateCallState("connected");
+        if (peerConnectionsRef.current.get(peerId) !== pc) return;
+        if (pc.connectionState === "connected") {
+          updateCallState("connected");
+        } else {
+          updateCallState("connecting");
+          armCallTimeout();
+        }
       } catch (err) {
         console.error("Answer handling failed:", err);
+        sendSignal({ type: "end", to: peerId });
+        cleanupCall();
         setStateSafe(setMediaError, "Failed to connect: " + err.message);
+        updateCallState("failed");
       }
       return;
     }
@@ -1825,50 +1856,81 @@ const useWebRTC = ({ userId, token, wsBase }) => {
     }
 
     if (type === "reject") {
+      if (!peerConnectionsRef.current.has(peerId)) return;
       closePeer(peerId);
       if (peerConnectionsRef.current.size === 0) {
+        cleanupCall();
         updateCallState("ended");
-        setStateSafe(setMediaError, "Call was rejected.");
+        const message = data.reason === "busy"
+          ? "The other user is on another call."
+          : data.reason === "accept-failed"
+            ? "The other user could not access their camera or microphone, or connect to the call."
+            : "Call was declined.";
+        setStateSafe(setMediaError, message);
       }
       return;
     }
 
     if (type === "unavailable") {
       closePeer(peerId);
-      updateCallState("unavailable");
-      setStateSafe(setMediaError, "The other user is unavailable.");
+      if (peerConnectionsRef.current.size === 0) {
+        cleanupCall();
+        updateCallState("unavailable");
+        setStateSafe(setMediaError, "The other user is unavailable.");
+      }
       return;
     }
 
     if (type === "end") {
+      const isIncoming = incomingRef.current?.from === peerId;
+      if (!isIncoming && !peerConnectionsRef.current.has(peerId)) return;
       closePeer(peerId);
       if (peerConnectionsRef.current.size === 0) {
-        cleanupLocalMedia();
+        cleanupCall();
         updateCallState("ended");
       }
       return;
     }
-  }, [userId, sendSignal, updateCallType, updateCallState, addCandidate, flushCandidates, closePeer, cleanupLocalMedia, setStateSafe]);
+  }, [userId, sendSignal, updateCallType, updateCallState, addCandidate, flushCandidates, closePeer, cleanupCall, armCallTimeout, setStateSafe]);
 
   // ✅ FIXED ACCEPT CALL (Sends SDP properly)
-  const acceptCall = useCallback(async () => {
+  const acceptCall = useCallback(async (audioOnly = false) => {
     const incoming = incomingRef.current;
-    if (!incoming) return;
+    if (!incoming || callStateRef.current !== "ringing") return;
+    const version = callVersionRef.current;
     setStateSafe(setMediaError, "");
+    updateCallState("connecting");
+
+    let stream;
+    try {
+      stream = await getMedia(audioOnly ? "audio" : incoming.callType, version);
+    } catch (err) {
+      if (version !== callVersionRef.current) return;
+      console.error("Call media access failed:", err);
+      setStateSafe(setMediaError, getErrorMessage(err));
+      updateCallState("ringing");
+      return;
+    }
 
     try {
-      const stream = await getMedia(incoming.callType);
+      if (version !== callVersionRef.current) {
+        stopStream(stream);
+        return;
+      }
       localStreamRef.current = stream;
       setStateSafe(setLocalStream, stream);
+      setStateSafe(setCameraOff, audioOnly && incoming.callType === "video");
 
       const pc = createPeer(incoming.from, incoming.fromName);
       
       // The incoming.sdp holds the raw SDP string from the server
       await pc.setRemoteDescription(new RTCSessionDescription(incoming.sdp));
       await flushCandidates(incoming.from);
+      if (version !== callVersionRef.current) return;
 
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
+      if (version !== callVersionRef.current) return;
 
       const sent = sendSignal({ 
         type: "answer", 
@@ -1880,35 +1942,40 @@ const useWebRTC = ({ userId, token, wsBase }) => {
 
       setStateSafe(setIncomingCall, null);
       incomingRef.current = null;
-      updateCallState("connected");
+      if (pc.connectionState === "connected") updateCallState("connected");
+      else armCallTimeout();
     } catch (err) {
+      if (version !== callVersionRef.current) return;
       console.error("Accept call error:", err);
       setStateSafe(setMediaError, getErrorMessage(err));
-      sendSignal({ type: "reject", to: incoming.from });
+      sendSignal({ type: "reject", to: incoming.from, reason: "accept-failed" });
       cleanupCall();
       updateCallState("failed");
     }
-  }, [getMedia, createPeer, flushCandidates, sendSignal, cleanupCall, updateCallState, setStateSafe]);
+  }, [getMedia, stopStream, createPeer, flushCandidates, sendSignal, cleanupCall, updateCallState, armCallTimeout, setStateSafe]);
 
   const rejectCall = useCallback(() => {
     const incoming = incomingRef.current;
     if (incoming) sendSignal({ type: "reject", to: incoming.from });
-    incomingRef.current = null;
-    setStateSafe(setIncomingCall, null);
-    setStateSafe(setPeerName, "");
+    cleanupCall();
     updateCallState("idle");
-  }, [sendSignal, updateCallState, setStateSafe]);
+  }, [sendSignal, cleanupCall, updateCallState]);
 
   const startCall = useCallback(async (targetId, targetName, options = {}) => {
-    if (callStateRef.current !== "idle" && callStateRef.current !== "ended") return;
+    if (!isAvailableForCall(callStateRef.current)) return;
     const type = options.callType || "video";
     setStateSafe(setMediaError, "");
     updateCallType(type);
     setStateSafe(setPeerName, targetName || "User");
     updateCallState("calling");
+    const version = callVersionRef.current;
 
     try {
-      const stream = await getMedia(type);
+      const stream = await getMedia(type, version);
+      if (version !== callVersionRef.current) {
+        stopStream(stream);
+        return;
+      }
       localStreamRef.current = stream;
       setStateSafe(setLocalStream, stream);
 
@@ -1918,6 +1985,7 @@ const useWebRTC = ({ userId, token, wsBase }) => {
       const pc = createPeer(peerId, targetName);
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
+      if (version !== callVersionRef.current) return;
 
       const sent = sendSignal({
         type: "offer",
@@ -1928,24 +1996,31 @@ const useWebRTC = ({ userId, token, wsBase }) => {
       });
 
       if (!sent) throw new Error("Unable to send call request.");
+      armCallTimeout();
     } catch (err) {
+      if (version !== callVersionRef.current) return;
       console.error("Start call error:", err);
       setStateSafe(setMediaError, getErrorMessage(err));
       cleanupCall();
       updateCallState("failed");
     }
-  }, [getMedia, createPeer, sendSignal, cleanupCall, updateCallType, updateCallState, setStateSafe]);
+  }, [getMedia, stopStream, createPeer, sendSignal, cleanupCall, updateCallType, updateCallState, armCallTimeout, setStateSafe]);
 
   const startGroupCall = useCallback(async (group, type = "video") => {
     if (!group) return;
-    if (callStateRef.current !== "idle" && callStateRef.current !== "ended") return;
+    if (!isAvailableForCall(callStateRef.current)) return;
     updateCallType(type);
     updateCallState("calling");
     setStateSafe(setPeerName, group.name || "Group");
     setStateSafe(setMediaError, "");
+    const version = callVersionRef.current;
 
     try {
-      const stream = await getMedia(type);
+      const stream = await getMedia(type, version);
+      if (version !== callVersionRef.current) {
+        stopStream(stream);
+        return;
+      }
       localStreamRef.current = stream;
       setStateSafe(setLocalStream, stream);
 
@@ -1961,22 +2036,28 @@ const useWebRTC = ({ userId, token, wsBase }) => {
         const pc = createPeer(peerId, name);
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
+        if (version !== callVersionRef.current) return;
         
-        sendSignal({
+        const sent = sendSignal({
           type: "offer",
           to: peerId,
           sdp: pc.localDescription,
           callType: type,
+          groupId: group.id,
           fromName: localStorage.getItem("userName") || "Someone",
         });
+        if (!sent) throw new Error("Unable to send call request.");
       }
+      if (callStateRef.current === "calling") armCallTimeout();
     } catch (err) {
+      if (version !== callVersionRef.current) return;
       console.error("Group call error:", err);
+      peerConnectionsRef.current.forEach((_, peerId) => sendSignal({ type: "end", to: peerId }));
       setStateSafe(setMediaError, getErrorMessage(err));
       cleanupCall();
       updateCallState("failed");
     }
-  }, [userId, getMedia, createPeer, sendSignal, cleanupCall, updateCallType, updateCallState, setStateSafe]);
+  }, [userId, getMedia, stopStream, createPeer, sendSignal, cleanupCall, updateCallType, updateCallState, armCallTimeout, setStateSafe]);
 
   const toggleMute = useCallback(() => {
     const stream = localStreamRef.current;
@@ -2031,26 +2112,26 @@ const useWebRTC = ({ userId, token, wsBase }) => {
     setStateSafe(setScreenSharing, false);
   }, [stopStream, setStateSafe]);
 
-  // ✅ WEBSOCKET (Fixes StrictMode Double-Mount Crash)
   useEffect(() => {
     mountedRef.current = true;
     if (!userId || !token || !wsBase) {
       setSignalingState("closed");
-      return;
+      return () => { mountedRef.current = false; };
     }
 
     const url = normalizeWsUrl(wsBase, userId, token);
     if (!url) {
       setSignalingState("closed");
-      return;
+      return () => { mountedRef.current = false; };
     }
 
     let socket;
+    let disposed = false;
+    let reconnectAttempts = 0;
 
-    // 150ms delay prevents "WS closed before established" in React StrictMode
-    const connectTimeout = setTimeout(() => {
-      if (!mountedRef.current) return;
-      
+    const connect = () => {
+      if (disposed) return;
+      setSignalingState("connecting");
       try {
         socket = new WebSocket(url);
         wsRef.current = socket;
@@ -2061,7 +2142,10 @@ const useWebRTC = ({ userId, token, wsBase }) => {
       }
 
       socket.onopen = () => {
-        if (mountedRef.current) setSignalingState("open");
+        if (!disposed) {
+          reconnectAttempts = 0;
+          setSignalingState("open");
+        }
       };
 
       socket.onmessage = async (event) => {
@@ -2077,14 +2161,28 @@ const useWebRTC = ({ userId, token, wsBase }) => {
         console.error("WebRTC WebSocket error:", event);
       };
 
-      socket.onclose = () => {
-        if (mountedRef.current) setSignalingState("closed");
+      socket.onclose = (event) => {
+        if (disposed) return;
+        if (wsRef.current === socket) wsRef.current = null;
+        if (event.code === 1008) {
+          setSignalingState("closed");
+          return;
+        }
+        setSignalingState("connecting");
+        const delay = Math.min(1000 * (2 ** reconnectAttempts), 30000);
+        reconnectAttempts = Math.min(reconnectAttempts + 1, 5);
+        reconnectTimerRef.current = setTimeout(connect, delay);
       };
-    }, 150);
+    };
+
+    const connectTimeout = setTimeout(connect, 150);
 
     return () => {
+      disposed = true;
       mountedRef.current = false;
       clearTimeout(connectTimeout);
+      clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
       try {
         if (socket) socket.close();
       } catch {}

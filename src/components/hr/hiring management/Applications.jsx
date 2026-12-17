@@ -1248,6 +1248,7 @@ import {
 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import { hiringAPI, usersAPI } from "../../../services/api";
+import PreboardingReview from "./PreboardingReview";
 import { useTheme } from "../../../context/ThemeContext";
 
 const STAGES = {
@@ -1728,6 +1729,7 @@ function CandidateDrawer({ app, interviewers, primaryHex, onClose, onStageChange
             { id: "overview", label: "Overview" },
             { id: "interviews", label: "Interviews" },
             { id: "offer", label: "Offer" },
+            { id: "verification", label: "Document verification" },
             { id: "onboarding", label: "Onboarding" },
           ].map((t) => (
             <button
@@ -1797,6 +1799,7 @@ function CandidateDrawer({ app, interviewers, primaryHex, onClose, onStageChange
                   onReload={loadAll}
                 />
               )}
+              {tab === "verification" && <PreboardingReview applicationId={app.id} />}
             </>
           )}
         </div>

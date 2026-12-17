@@ -818,6 +818,7 @@ import Options from "./optionsPages/Options";
 import { ThemeProvider } from "./context/ThemeContext";
 import { PermissionsProvider, usePermissionsContext } from "./context/PermissionsContext";
 import LandingPage from "./pages/LandingPage";                       // ✅ NEW
+import Preboarding from "./pages/Preboarding";
 
 import { CareersList, JobApply, ApplicationStatus } from "./components/hr/hiring management/Careers";
 
@@ -832,6 +833,7 @@ import SuperAdminPayments from "./super_admin/pages/Payments";
 import SuperAdminOffers from "./super_admin/pages/CampaignsPage";
 import SuperAdminSocialHub from "./super_admin/pages/SocialHub";
 import SuperAdminSupport from "./super_admin/pages/Support";
+import SuperAdminEnquiries from "./super_admin/pages/Enquiries";
 import { ToastProvider } from "./super_admin/ui/Toast";
 
 const qc = new QueryClient({
@@ -915,6 +917,7 @@ function ThemedRoutes() {
         <Route path="/careers" element={<CareersList />} />
         <Route path="/careers/status/:token" element={<ApplicationStatus />} />
         <Route path="/careers/:slug" element={<JobApply />} />
+        <Route path="/preboarding" element={<Preboarding />} />
 
         {/* Super admin */}
         <Route path="/super_admin/login" element={<Navigate to="/login" replace />} />
@@ -929,6 +932,7 @@ function ThemedRoutes() {
           <Route path="invoices" element={<SuperAdminInvoices />} />
           <Route path="payments" element={<SuperAdminPayments />} />
           <Route path="support" element={<SuperAdminSupport />} />
+          <Route path="enquiries" element={<SuperAdminEnquiries />} />
         </Route>
 
         <Route path="/*" element={<NotFoundPage />} />

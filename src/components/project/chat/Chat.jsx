@@ -3351,6 +3351,7 @@ import {
 import { BiMicrophone, BiMicrophoneOff } from "react-icons/bi";
 import { chatAPI, WS_CHAT_URL } from "../../../services/api";
 import useWebRTC from "../../../hooks/useWebRTC";
+import { IncomingCallSound, RemoteMedia } from "../../chat/CallMedia";
 import { useTheme } from "../../../context/ThemeContext";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
@@ -3392,23 +3393,6 @@ const renderTextWithLinks = (text) => {
   );
 };
 
-/* ─────────────── REMOTE VIDEO COMPONENT ─────────────── */
-const RemoteVideo = ({ stream, name }) => {
-  const ref = useRef(null);
-  useEffect(() => {
-    if (ref.current) ref.current.srcObject = stream;
-    return () => { if (ref.current) ref.current.srcObject = null; };
-  }, [stream]);
-  return (
-    <div className="relative bg-black rounded-2xl overflow-hidden aspect-video">
-      <video ref={ref} autoPlay playsInline className="w-full h-full object-cover" />
-      <span className="absolute bottom-2 left-2 text-[11px] text-white/90 bg-black/50 px-2 py-0.5 rounded">
-        {name}
-      </span>
-    </div>
-  );
-};
-
 /* ─────────────── CALL MODAL (FIXED) ─────────────── */
 const CallModal = ({
   callState, callType, participants, peerName,
@@ -3438,12 +3422,15 @@ const CallModal = ({
                 {peerName?.[0]?.toUpperCase() || "?"}
               </div>
               <p className="text-lg font-medium text-slate-300">
-                {callState === "calling" ? `Calling ${peerName}...` : `${peerName} · ${peerCount} participant${peerCount !== 1 ? "s" : ""}`}
+                {callState === "calling" ? `Calling ${peerName}...` : callState === "connecting" ? "Connecting call..." : isTerminal ? "Call ended" : `${peerName} · ${peerCount} participant${peerCount !== 1 ? "s" : ""}`}
               </p>
+              {isAudio && Object.entries(remoteStreams).map(([pid, stream]) => (
+                <RemoteMedia key={pid} stream={stream} name={participants[pid]?.name || `User ${pid}`} audioOnly />
+              ))}
             </div>
           ) : (
             Object.entries(remoteStreams).map(([pid, stream]) => (
-              <RemoteVideo key={pid} stream={stream} name={participants[pid]?.name || `User ${pid}`} />
+              <RemoteMedia key={pid} stream={stream} name={participants[pid]?.name || `User ${pid}`} />
             ))
           )}
         </div>
@@ -3462,6 +3449,7 @@ const CallModal = ({
           <div className="absolute top-4 left-4 right-4 bg-rose-500/90 text-white text-sm p-3 rounded-xl">{mediaError}</div>
         )}
 
+        {isTerminal && <button type="button" onClick={onEnd} className="mx-auto mb-8 rounded-xl bg-white px-5 py-3 font-semibold text-slate-900">Back to chat</button>}
         {!isTerminal && (
           <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-4">
             <button onClick={onToggleMute} className={`w-14 h-14 rounded-full flex items-center justify-center text-white ${muted ? "bg-rose-500/90" : "bg-white/10 hover:bg-white/20"}`}>
@@ -3487,7 +3475,7 @@ const CallModal = ({
   );
 };
 
-const IncomingCallModal = ({ incoming, onAccept, onReject }) => {
+const IncomingCallModal = ({ incoming, mediaError, onAccept, onReject }) => {
   if (!incoming) return null;
   const isAudio = incoming.callType === "audio";
   return (
@@ -3498,10 +3486,13 @@ const IncomingCallModal = ({ incoming, onAccept, onReject }) => {
         </div>
         <h3 className="text-xl font-bold text-slate-800">{incoming.fromName}</h3>
         <p className="text-sm text-slate-500 mb-8">Incoming {isAudio ? "audio" : "video"} call...</p>
+        <IncomingCallSound />
+        {mediaError && <p role="alert" className="mb-4 text-sm text-rose-700">{mediaError}</p>}
         <div className="flex justify-center gap-6">
-          <button onClick={onReject} className="w-14 h-14 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center"><FiPhoneOff size={24} /></button>
-          <button onClick={onAccept} className="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center animate-bounce">{isAudio ? <FiPhone size={24} /> : <FiVideo size={24} />}</button>
+          <button aria-label="Decline call" onClick={onReject} className="w-14 h-14 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center"><FiPhoneOff size={24} /></button>
+          <button aria-label={mediaError ? "Retry answering call" : "Answer call"} onClick={() => onAccept(false)} className="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center animate-bounce">{isAudio ? <FiPhone size={24} /> : <FiVideo size={24} />}</button>
         </div>
+        {mediaError && !isAudio && <button type="button" onClick={() => onAccept(true)} className="mt-4 text-sm font-semibold text-primary underline">Answer without camera</button>}
       </div>
     </div>
   );
@@ -3691,7 +3682,7 @@ const Chat = ({ notificationConversation }) => {
     else if (selected?.kind === "dm") startCall(selectedPerson.id, selectedPerson.name, { callType: "video" });
   };
 
-  const showCallModal = ["calling", "connected", "unavailable", "no-answer", "failed", "ended"].includes(callState);
+  const showCallModal = ["calling", "connecting", "connected", "unavailable", "no-answer", "failed", "ended"].includes(callState);
   const showIncoming = !!incomingCall && callState === "ringing";
 
   const filteredChats = useMemo(() => {
@@ -3727,7 +3718,7 @@ const Chat = ({ notificationConversation }) => {
         </div>
         <div className="flex gap-2 items-center">
           {signalingState !== "open" && (
-            <span className="text-xs font-bold text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200 animate-pulse">Connecting...</span>
+            <span className="text-xs font-bold text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">{signalingState === "closed" ? "Calling unavailable. Check your access and sign in again." : "Connecting calls..."}</span>
           )}
           <button onClick={() => setShowSettingsModal(true)} className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors">
             <FiSettings size={20} />
@@ -3914,7 +3905,7 @@ const Chat = ({ notificationConversation }) => {
         <CallModal callState={callState} callType={callType} participants={participants} peerName={peerName} localStream={localStream} remoteStreams={remoteStreams} muted={muted} cameraOff={cameraOff} screenSharing={screenSharing} mediaError={mediaError}
           onToggleMute={toggleMute} onToggleCamera={toggleCamera} onToggleScreen={screenSharing ? stopScreenShare : startScreenShare} onEnd={endCall} />
       )}
-      {showIncoming && <IncomingCallModal incoming={incomingCall} onAccept={acceptCall} onReject={rejectCall} />}
+      {showIncoming && <IncomingCallModal incoming={incomingCall} mediaError={mediaError} onAccept={(audioOnly) => { setTab("chats"); setSelected(incomingCall.groupId ? { kind: "group", group_id: incomingCall.groupId } : { kind: "dm", user_id: incomingCall.from }); acceptCall(audioOnly); }} onReject={rejectCall} />}
 
       {showNewChatModal && (
         <NewChatModal contacts={contacts} primaryHex={primaryHex} onClose={() => setShowNewChatModal(false)} onSelect={(uid) => { setSelected({ kind: "dm", user_id: uid }); setShowNewChatModal(false); }} />

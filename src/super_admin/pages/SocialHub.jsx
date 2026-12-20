@@ -6,6 +6,7 @@ import { FaFacebook, FaLinkedin, FaXTwitter } from "react-icons/fa6";
 import { platformAPI } from "../../services/api";
 import { useToast } from "../ui/Toast";
 import { extractError } from "../../lib/format";
+import { suggestedImageAlt } from "./socialComposer.mjs";
 
 const PLATFORMS = [
   { id: "linkedin", label: "LinkedIn", icon: FaLinkedin },
@@ -81,6 +82,7 @@ export default function SocialHub() {
   const [hashtags, setHashtags] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
   const [mediaAlt, setMediaAlt] = useState("");
+  const [mediaFilename, setMediaFilename] = useState("");
   const [imageError, setImageError] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
@@ -96,7 +98,7 @@ export default function SocialHub() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["platform-social"] });
   const onError = (e) => toast.error(extractError(e));
   const resetComposer = () => {
-    setContent(""); setTitle(""); setLinkUrl(""); setHashtags(""); setMediaUrl(""); setMediaAlt("");
+    setContent(""); setTitle(""); setLinkUrl(""); setHashtags(""); setMediaUrl(""); setMediaAlt(""); setMediaFilename("");
     setScheduleAt(""); setEditingId(null); setImageError(false);
   };
 
@@ -197,6 +199,7 @@ export default function SocialHub() {
     setHashtags((post.hashtags || []).map((tag) => `#${tag}`).join(" "));
     setMediaUrl(post.media_url || "");
     setMediaAlt(post.media_alt || "");
+    setMediaFilename("");
     setImageError(false);
     setScheduleAt(post.scheduled_at ? new Date(toDate(post.scheduled_at).getTime() - toDate(post.scheduled_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -207,7 +210,6 @@ export default function SocialHub() {
     if (!platforms.length) return toast.error("Select at least one platform");
     if (action === "schedule" && !scheduleAt) return toast.error("Pick a date and time");
     if (action === "schedule" && new Date(scheduleAt) <= new Date()) return toast.error("Choose a future date and time");
-    if (mediaUrl && !mediaAlt.trim()) return toast.error("Add image alt text for accessibility");
     if (linkUrl && !/^https?:\/\//i.test(linkUrl.trim())) return toast.error("Use an HTTP or HTTPS link");
     const payload = {
       content: content.trim(),
@@ -218,7 +220,7 @@ export default function SocialHub() {
       link_url: linkUrl.trim() || null,
       hashtags: hashtags.split(/[,\s]+/).map((tag) => tag.replace(/^#/, "")).filter(Boolean),
       media_url: mediaUrl.trim() || null,
-      media_alt: mediaAlt.trim() || null,
+      media_alt: mediaAlt.trim() || (mediaUrl ? suggestedImageAlt({ title, content, filename: mediaFilename }) : null),
     };
     if (editingId) {
       update.mutate({ id: editingId, payload: { ...payload, action: undefined, scheduled_at: scheduleAt ? new Date(scheduleAt).toISOString() : null } });
@@ -338,18 +340,19 @@ export default function SocialHub() {
               <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file && file.size > 5 * 1024 * 1024) toast.error("Images must be at most 5 MB");
-                else if (file) upload.mutate(file);
+                else if (file) { setMediaFilename(file.name); upload.mutate(file); }
               }} />
             </label>
             <input className={fieldClass} type="url" aria-label="Image URL" placeholder="Or paste a public HTTPS image URL" value={mediaUrl} onChange={(e) => { setMediaUrl(e.target.value); setImageError(false); }} />
-            <input className={fieldClass} aria-label="Image alt text" placeholder="Describe the image for accessibility" maxLength={300} value={mediaAlt} onChange={(e) => setMediaAlt(e.target.value)} />
+            <input className={fieldClass} aria-label="Image alt text (optional)" placeholder="Optional: describe the image for accessibility" maxLength={300} value={mediaAlt} onChange={(e) => setMediaAlt(e.target.value)} />
+            <p className="text-xs text-slate-500">If left blank, RubicHR uses the post title or a short description automatically.</p>
             <p className="text-xs text-slate-500">Images publish to LinkedIn and Buffer-supported channels. Direct X publishing is text-only.</p>
             {mediaUrl && <button type="button" className="text-xs text-rose-600" onClick={() => { setMediaUrl(""); setMediaAlt(""); }}>Remove image</button>}
           </div>
           <div className="rounded-xl bg-slate-50 p-3">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Preview</p>
             <p className="whitespace-pre-wrap text-sm text-slate-800">{compose(content, title, linkUrl, hashtags) || "Your post preview will appear here."}</p>
-            {mediaUrl && !imageError && <img src={mediaUrl} alt={mediaAlt || "Post preview"} className="mt-3 max-h-64 w-full rounded-lg object-contain" onError={() => setImageError(true)} />}
+            {mediaUrl && !imageError && <img src={mediaUrl} alt={mediaAlt || suggestedImageAlt({ title, content, filename: mediaFilename })} className="mt-3 max-h-64 w-full rounded-lg object-contain" onError={() => setImageError(true)} />}
             {imageError && <p className="mt-2 text-xs text-rose-600">Image preview unavailable. Check the URL.</p>}
           </div>
           <PlatformPicker value={platforms} onChange={setPlatforms} channels={channels} />

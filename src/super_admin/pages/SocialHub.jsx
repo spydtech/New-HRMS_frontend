@@ -1,7 +1,7 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, CalendarClock, RefreshCw, Send, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { Bot, CalendarClock, ImagePlus, RefreshCw, Send, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { FaFacebook, FaLinkedin, FaXTwitter } from "react-icons/fa6";
 import { platformAPI } from "../../services/api";
 import { useToast } from "../ui/Toast";
@@ -16,9 +16,11 @@ const PLATFORMS = [
 const STATUS_STYLES = {
   draft: "bg-slate-100 text-slate-600",
   scheduled: "bg-sky-100 text-sky-700",
+  pending: "bg-violet-100 text-violet-700",
   published: "bg-emerald-100 text-emerald-700",
   partial: "bg-amber-100 text-amber-700",
   failed: "bg-rose-100 text-rose-700",
+  demo: "bg-violet-100 text-violet-700",
 };
 
 const fieldClass =
@@ -26,6 +28,12 @@ const fieldClass =
 
 const toDate = (value) => (value ? new Date(/Z|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`) : null);
 const fmt = (value) => (value ? toDate(value).toLocaleString() : "-");
+const compose = (content, title, link, hashtags) => {
+  const tags = hashtags.split(/[,\s]+/).map((tag) => tag.replace(/^#/, "")).filter(Boolean);
+  return [title.trim(), content.trim(), link.trim() && !content.includes(link.trim()) ? link.trim() : "",
+    tags.filter((tag) => !content.toLowerCase().includes(`#${tag.toLowerCase()}`)).map((tag) => `#${tag}`).join(" ")]
+    .filter(Boolean).join("\n\n");
+};
 
 function PlatformPicker({ value, onChange, channels }) {
   const toggle = (id) => onChange(value.includes(id) ? value.filter((p) => p !== id) : [...value, id]);
@@ -47,7 +55,7 @@ function PlatformPicker({ value, onChange, channels }) {
             {label}
             <span
               className={`h-2 w-2 rounded-full ${channels?.[id] ? "bg-emerald-500" : "bg-slate-300"}`}
-              title={channels?.[id] ? "Connected" : "Not configured"}
+              title={channels?.[id] ? "Configured; connection not verified" : "Not configured"}
             />
           </button>
         );
@@ -68,6 +76,13 @@ export default function SocialHub() {
   const [content, setContent] = useState("");
   const [platforms, setPlatforms] = useState(["linkedin", "twitter"]);
   const [scheduleAt, setScheduleAt] = useState("");
+  const [title, setTitle] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [hashtags, setHashtags] = useState("");
+  const [mediaUrl, setMediaUrl] = useState("");
+  const [mediaAlt, setMediaAlt] = useState("");
+  const [imageError, setImageError] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["platform-social"],
@@ -80,6 +95,10 @@ export default function SocialHub() {
   const posts = data?.posts ?? [];
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["platform-social"] });
   const onError = (e) => toast.error(extractError(e));
+  const resetComposer = () => {
+    setContent(""); setTitle(""); setLinkUrl(""); setHashtags(""); setMediaUrl(""); setMediaAlt("");
+    setScheduleAt(""); setEditingId(null); setImageError(false);
+  };
 
   const create = useMutation({
     mutationFn: (payload) => platformAPI.createSocialPost(payload),
@@ -87,12 +106,13 @@ export default function SocialHub() {
       const post = res.data?.data;
       if (vars.action === "now") {
         if (post?.status === "published") toast.success("Published to all selected platforms");
+        else if (post?.status === "pending") toast.success("Queued for approval in n8n");
+        else if (post?.status === "demo") toast.success("Demo completed - nothing was sent");
         else toast.error("Not fully published - see the result details below");
       } else {
         toast.success(vars.action === "schedule" ? "Post scheduled" : "Draft saved");
       }
-      setContent("");
-      setScheduleAt("");
+      resetComposer();
       refresh();
     },
     onError,
@@ -125,26 +145,89 @@ export default function SocialHub() {
   });
   const runAuto = useMutation({
     mutationFn: () => platformAPI.runSocialAutoPromotion(),
-    onSuccess: () => {
-      toast.success("RubicHR promotion post created");
+    onSuccess: (res) => {
+      const post = res.data?.data;
+      if (post?.status === "published") toast.success("RubicHR promotion published");
+      else if (post?.status === "pending") toast.success("Promotion queued for approval in n8n");
+      else if (post?.status === "demo") toast.success("Demo completed - nothing was sent");
+      else toast.error("Promotion was not fully published - see the result details below");
       refresh();
     },
     onError,
   });
+  const verifyLinkedIn = useMutation({
+    mutationFn: () => platformAPI.verifyLinkedIn(),
+    onSuccess: (res) => {
+      const result = res.data?.data;
+      if (result?.verified) toast.success(result.message);
+      else toast.error(result?.message || "LinkedIn verification failed");
+      refresh();
+    },
+    onError,
+  });
+  const upload = useMutation({
+    mutationFn: (file) => platformAPI.uploadSocialMedia(file),
+    onSuccess: (res) => {
+      setMediaUrl(res.data?.data?.url ?? "");
+      setImageError(false);
+      toast.success("Image uploaded");
+    },
+    onError,
+  });
+  const probeWebhook = useMutation({
+    mutationFn: () => platformAPI.probeSocialWebhook(),
+    onSuccess: (res) => {
+      const result = res.data?.data;
+      if (result?.reachable && result.message.includes("correctly rejected")) toast.success(result.message);
+      else toast.error(result?.message || "Webhook probe failed");
+    },
+    onError,
+  });
+  const update = useMutation({
+    mutationFn: ({ id, payload }) => platformAPI.updateSocialPost(id, payload),
+    onSuccess: () => { toast.success("Post updated"); resetComposer(); refresh(); },
+    onError,
+  });
+
+  const editPost = (post) => {
+    setEditingId(post.id);
+    setContent(post.content);
+    setTitle(post.title || "");
+    setLinkUrl(post.link_url || "");
+    setHashtags((post.hashtags || []).map((tag) => `#${tag}`).join(" "));
+    setMediaUrl(post.media_url || "");
+    setMediaAlt(post.media_alt || "");
+    setImageError(false);
+    setScheduleAt(post.scheduled_at ? new Date(toDate(post.scheduled_at).getTime() - toDate(post.scheduled_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const submit = (action) => {
     if (!content.trim()) return toast.error("Write the post content first");
     if (!platforms.length) return toast.error("Select at least one platform");
     if (action === "schedule" && !scheduleAt) return toast.error("Pick a date and time");
-    create.mutate({
+    if (action === "schedule" && new Date(scheduleAt) <= new Date()) return toast.error("Choose a future date and time");
+    if (mediaUrl && !mediaAlt.trim()) return toast.error("Add image alt text for accessibility");
+    if (linkUrl && !/^https?:\/\//i.test(linkUrl.trim())) return toast.error("Use an HTTP or HTTPS link");
+    const payload = {
       content: content.trim(),
       platforms,
       action,
       scheduled_at: action === "schedule" ? new Date(scheduleAt).toISOString() : null,
-    });
+      title: title.trim() || null,
+      link_url: linkUrl.trim() || null,
+      hashtags: hashtags.split(/[,\s]+/).map((tag) => tag.replace(/^#/, "")).filter(Boolean),
+      media_url: mediaUrl.trim() || null,
+      media_alt: mediaAlt.trim() || null,
+    };
+    if (editingId) {
+      update.mutate({ id: editingId, payload: { ...payload, action: undefined, scheduled_at: scheduleAt ? new Date(scheduleAt).toISOString() : null } });
+    } else {
+      create.mutate(payload);
+    }
   };
 
-  const notConfigured = channels && !channels.enabled;
+  const notConfigured = channels && !channels.enabled && !channels.demo;
 
   return (
     <div className="space-y-6">
@@ -162,8 +245,30 @@ export default function SocialHub() {
         </button>
       </header>
 
+      {data?.funnel && (
+        <section aria-label="Marketing funnel" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {[
+            ["Posts published", (data.funnel.posts.published ?? 0) + (data.funnel.posts.partial ?? 0)],
+            ["Scheduled", data.funnel.posts.scheduled ?? 0],
+            ["Failed", data.funnel.posts.failed ?? 0],
+            ["Website leads (30d)", Object.values(data.funnel.leads_30d).reduce((a, b) => a + b, 0)],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-2xl font-semibold text-slate-900">{value}</p>
+              <p className="text-xs text-slate-500">{label}</p>
+            </div>
+          ))}
+        </section>
+      )}
       {isError && (
         <p className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{extractError(error)}</p>
+      )}
+      {channels?.demo && (
+        <p role="status" className="rounded-xl bg-violet-50 p-4 text-sm text-violet-800">
+          Demo mode: nothing is sent, even if credentials are configured. Scheduled and automatic posts
+          are simulated only while demo mode is enabled. Pending scheduled and automatic posts may publish
+          for real after demo mode is disabled; review them first.
+        </p>
       )}
       {notConfigured && (
         <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
@@ -171,12 +276,36 @@ export default function SocialHub() {
           credentials; until then posts are recorded but not sent.
         </p>
       )}
+      {channels?.linkedin && channels.linkedin_direct && !channels.demo && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span>
+            LinkedIn credentials are configured. Company-page posting requires w_organization_social and an appropriate page role.
+          </span>
+          <button
+            type="button"
+            disabled={verifyLinkedIn.isPending}
+            onClick={() => verifyLinkedIn.mutate()}
+            className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 font-medium text-sky-700 disabled:opacity-50"
+          >
+            {verifyLinkedIn.isPending ? "Verifying..." : "Verify LinkedIn"}
+          </button>
+        </div>
+      )}
+      {channels?.n8n && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span>LinkedIn publishing is routed through n8n. The test sends no post.</span>
+          <button type="button" disabled={probeWebhook.isPending} onClick={() => probeWebhook.mutate()} className="rounded-lg border border-sky-200 px-3 py-1.5 text-sky-700 disabled:opacity-50">
+            {probeWebhook.isPending ? "Testing..." : "Test n8n webhook"}
+          </button>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-5">
         <section className="space-y-4 rounded-2xl border border-white/60 bg-white/70 p-5 shadow-sm lg:col-span-3">
           <h2 className="flex items-center gap-2 font-semibold text-slate-900">
             <Send size={18} aria-hidden="true" /> Compose post
           </h2>
+          <input className={fieldClass} placeholder="Post title (optional)" aria-label="Post title" value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} />
           <textarea
             className={`${fieldClass} min-h-[140px]`}
             placeholder="What should RubicHR say?"
@@ -185,7 +314,7 @@ export default function SocialHub() {
             onChange={(e) => setContent(e.target.value)}
           />
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>{content.length}/3000 (X is trimmed to 280)</span>
+            <span>{compose(content, title, linkUrl, hashtags).length}/3000 (X is trimmed to 280)</span>
             <button
               type="button"
               onClick={() => generate.mutate()}
@@ -195,8 +324,44 @@ export default function SocialHub() {
               <Wand2 size={14} aria-hidden="true" /> {generate.isPending ? "Generating..." : "Generate RubicHR copy"}
             </button>
           </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm text-slate-600">Call-to-action link
+              <input className={`${fieldClass} mt-1`} type="url" placeholder="https://www.rubichr.com" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
+            </label>
+            <label className="text-sm text-slate-600">Hashtags
+              <input className={`${fieldClass} mt-1`} placeholder="#RubicHR #HRMS #Payroll" value={hashtags} onChange={(e) => setHashtags(e.target.value)} />
+            </label>
+          </div>
+          <div className="space-y-2 rounded-xl border border-dashed border-slate-300 p-3">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-indigo-700">
+              <ImagePlus size={18} aria-hidden="true" /> {upload.isPending ? "Uploading image..." : "Upload image (JPEG, PNG, WebP; max 5 MB)"}
+              <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file && file.size > 5 * 1024 * 1024) toast.error("Images must be at most 5 MB");
+                else if (file) upload.mutate(file);
+              }} />
+            </label>
+            <input className={fieldClass} type="url" aria-label="Image URL" placeholder="Or paste a public HTTPS image URL" value={mediaUrl} onChange={(e) => { setMediaUrl(e.target.value); setImageError(false); }} />
+            <input className={fieldClass} aria-label="Image alt text" placeholder="Describe the image for accessibility" maxLength={300} value={mediaAlt} onChange={(e) => setMediaAlt(e.target.value)} />
+            <p className="text-xs text-slate-500">Images publish to LinkedIn and Buffer-supported channels. Direct X publishing is text-only.</p>
+            {mediaUrl && <button type="button" className="text-xs text-rose-600" onClick={() => { setMediaUrl(""); setMediaAlt(""); }}>Remove image</button>}
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Preview</p>
+            <p className="whitespace-pre-wrap text-sm text-slate-800">{compose(content, title, linkUrl, hashtags) || "Your post preview will appear here."}</p>
+            {mediaUrl && !imageError && <img src={mediaUrl} alt={mediaAlt || "Post preview"} className="mt-3 max-h-64 w-full rounded-lg object-contain" onError={() => setImageError(true)} />}
+            {imageError && <p className="mt-2 text-xs text-rose-600">Image preview unavailable. Check the URL.</p>}
+          </div>
           <PlatformPicker value={platforms} onChange={setPlatforms} channels={channels} />
           <div className="flex flex-wrap items-end gap-3">
+            {editingId ? (
+              <>
+                <input type="datetime-local" className={`${fieldClass} w-auto`} aria-label="Edit schedule time" value={scheduleAt} onChange={(e) => setScheduleAt(e.target.value)} />
+                <button type="button" disabled={update.isPending} onClick={() => submit("draft")} className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">Save changes</button>
+                <button type="button" onClick={resetComposer} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-700">Cancel edit</button>
+              </>
+            ) : (
+              <>
             <button
               type="button"
               disabled={create.isPending}
@@ -230,6 +395,8 @@ export default function SocialHub() {
                 <CalendarClock size={16} aria-hidden="true" /> Schedule
               </button>
             </div>
+              </>
+            )}
           </div>
         </section>
 
@@ -270,6 +437,10 @@ export default function SocialHub() {
                   onChange={(next) => next.length && saveSettings.mutate({ platforms: next })}
                 />
               </div>
+              <p className="text-xs text-slate-500">
+                LinkedIn authentication failures pause auto-promotion. Renew the token, restart the backend,
+                test a manual post, then re-enable it.
+              </p>
               <p className="text-xs text-slate-500">Last auto post: {fmt(settings.last_auto_at)}</p>
               <button
                 type="button"
@@ -304,13 +475,16 @@ export default function SocialHub() {
                 </div>
                 <div className="flex gap-2">
                   {["draft", "scheduled", "failed"].includes(post.status) && (
+                    <button type="button" onClick={() => editPost(post)} className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600">Edit</button>
+                  )}
+                  {["draft", "scheduled", "failed", "demo"].includes(post.status) && (
                     <button
                       type="button"
                       disabled={publish.isPending}
                       onClick={() => publish.mutate(post.id)}
                       className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-indigo-600"
                     >
-                      {post.status === "failed" ? "Retry" : "Publish now"}
+                      {post.status === "failed" || post.status === "demo" ? "Retry" : "Publish now"}
                     </button>
                   )}
                   <button
@@ -323,7 +497,8 @@ export default function SocialHub() {
                   </button>
                 </div>
               </div>
-              <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800">{post.content}</p>
+              <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800">{post.rendered_content || post.content}</p>
+              {post.media_url && <img src={post.media_url} alt={post.media_alt || "Post image"} className="mt-3 max-h-64 w-full rounded-lg object-contain" />}
               <div className="mt-2 flex flex-wrap gap-2 text-xs">
                 {post.platforms.map((p) => {
                   const r = post.results?.[p];

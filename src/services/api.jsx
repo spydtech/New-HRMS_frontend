@@ -782,6 +782,13 @@ export const platformAPI = {
   updateSocialSettings: (data) => api.put("/platform/social/settings", data),
   generateSocialCopy: () => api.post("/platform/social/generate"),
   runSocialAutoPromotion: () => api.post("/platform/social/auto-run"),
+  verifyLinkedIn: () => api.post("/platform/social/linkedin/verify"),
+  probeSocialWebhook: () => api.post("/platform/social/n8n/probe"),
+  uploadSocialMedia: (file) => {
+    const data = new FormData();
+    data.append("file", file);
+    return api.post("/platform/social/media", data);
+  },
 
   // Invoices / payments
   getInvoices: (params) => api.get("/platform/invoices", { params }),

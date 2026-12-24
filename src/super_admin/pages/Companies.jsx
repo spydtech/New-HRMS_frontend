@@ -1720,6 +1720,7 @@ export default function Companies() {
   const [open, setOpen] = useState(false);
   const [createdCreds, setCreatedCreds] = useState(null);
   const [copiedField, setCopiedField] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const qc = useQueryClient();
   const toast = useToast();
 
@@ -1736,8 +1737,8 @@ export default function Companies() {
   });
 
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["companies", q, page],
-    queryFn: () => platformAPI.getCompanies({ q, page, size: 50 }).then((res) => res.data),
+    queryKey: ["companies", q, page, statusFilter],
+    queryFn: () => platformAPI.getCompanies({ q, page, size: 50, ...(statusFilter === "all" ? {} : { active: statusFilter === "active" }) }).then((res) => res.data),
   });
 
   const { data: plansData } = useQuery({
@@ -1757,6 +1758,7 @@ export default function Companies() {
       qc.invalidateQueries({ queryKey: ["companies"] });
       qc.invalidateQueries({ queryKey: ["stats"] });
       setOpen(false);
+      setForm((previous) => ({ ...previous, name: "", slug: "", billing_email: "", billing_phone: "", admin_name: "", admin_email: "", plan_id: "", selected_services: ["core_hr"] }));
       const creds = data?.data?.credentials ?? data?.credentials;
       if (creds) setCreatedCreds(creds);
     },
@@ -1811,14 +1813,14 @@ export default function Companies() {
   return (
     <div className="space-y-6">
       {/* Header & Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Companies</h1>
+          <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Companies</h1>
           <p className="text-sm text-gray-500">
             Monitor company status, active accounts, plan and renewal date.
           </p>
         </div>
-        <Button onClick={() => setOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white">
+        <Button onClick={() => setOpen(true)} className="w-full bg-blue-600 text-white hover:bg-blue-700 sm:w-auto">
           <Plus size={16} /> New Company
         </Button>
       </div>
@@ -1829,9 +1831,11 @@ export default function Companies() {
             {dueCompanies.length} company(ies) have payment due: {dueCompanies.map((d) => d.name).join(", ")}
           </p>
         )}
-        <div className="flex items-center gap-2 border-b p-4 bg-gray-50/50">
+        <div className="flex flex-col gap-3 border-b bg-gray-50/50 p-4 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
           <Search size={18} className="text-gray-400" />
           <input
+            aria-label="Search companies"
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -1840,6 +1844,10 @@ export default function Companies() {
             placeholder="Search companies..."
             className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-gray-400"
           />
+          </div>
+          <select aria-label="Filter company status" className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+            <option value="all">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option>
+          </select>
         </div>
         {isError && (
           <p role="alert" className="border-b border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -1956,7 +1964,7 @@ export default function Companies() {
             </tbody>
           </table>
         </div>
-        <div className="flex items-center justify-between border-t px-4 py-3 text-xs text-gray-500">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-xs text-gray-500">
           <span>
             {total ? `Showing ${(page - 1) * 50 + 1}–${Math.min(page * 50, total)} of ${total} companies` : "No companies"}
           </span>
@@ -1973,16 +1981,16 @@ export default function Companies() {
 
       {/* Create Modal */}
       <Modal open={open} onClose={() => setOpen(false)} title="Onboard New Company">
-        <form onSubmit={handleCreate} className="max-h-[80vh] space-y-6 overflow-y-auto pr-2">
+        <form onSubmit={handleCreate} className="space-y-6">
           
           {/* Company Info */}
           <div className="space-y-3">
             <h3 className="text-sm font-bold text-gray-800 border-b pb-1">Company Details</h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input label="Company Name" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} required />
-              <Input label="Slug (e.g. acme)" value={form.slug} onChange={(e) => setForm({...form, slug: e.target.value})} required />
+              <Input label="Slug (e.g. acme)" value={form.slug} onChange={(e) => setForm({...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")})} required />
               <Input label="Billing Email" type="email" value={form.billing_email} onChange={(e) => setForm({...form, billing_email: e.target.value})} required />
-              <Input label="Billing Phone" value={form.billing_phone} onChange={(e) => setForm({...form, billing_phone: e.target.value})} />
+              <Input label="Billing Phone" type="tel" value={form.billing_phone} onChange={(e) => setForm({...form, billing_phone: e.target.value})} />
             </div>
           </div>
 
@@ -2000,8 +2008,9 @@ export default function Companies() {
             <h3 className="text-sm font-bold text-gray-800 border-b pb-1">Services & Subscription</h3>
             
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Base Plan</label>
+              <label htmlFor="company-plan" className="block text-xs font-semibold text-gray-600 mb-1">Base Plan</label>
               <select 
+                id="company-plan"
                 value={form.plan_id} 
                 onChange={(e) => setForm({...form, plan_id: e.target.value})}
                 className="w-full h-10 px-3 border rounded-lg text-sm"
@@ -2015,15 +2024,18 @@ export default function Companies() {
             </div>
 
             <div className="mt-4">
-              <label className="block text-xs font-semibold text-gray-600 mb-2">Select Modules (Services)</label>
+              <p className="block text-xs font-semibold text-gray-600 mb-2">Select Modules (Services)</p>
               <div className="space-y-2">
                 {PLATFORM_SERVICES.map((svc) => {
                   const isSelected = form.selected_services.includes(svc.code);
                   return (
-                    <div 
+                    <button
+                      type="button"
                       key={svc.code}
                       onClick={() => toggleService(svc.code)}
-                      className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-colors ${
+                      aria-pressed={isSelected}
+                      disabled={svc.is_core}
+                      className={`flex w-full items-center justify-between p-3 text-left border rounded-lg transition-colors ${
                         isSelected ? "bg-blue-50 border-blue-200" : "hover:bg-gray-50"
                       } ${svc.is_core ? "opacity-70 cursor-not-allowed" : ""}`}
                     >
@@ -2036,14 +2048,14 @@ export default function Companies() {
                       }`}>
                         {isSelected && <CheckCircle2 size={14} />}
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             </div>
           </div>
 
-          <div className="pt-4 border-t flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" className="bg-blue-600 text-white" loading={create.isPending}>
               Register Company

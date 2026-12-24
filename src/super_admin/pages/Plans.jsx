@@ -370,7 +370,7 @@ export default function PlansPage() {
   const [open, setOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ["plans"],
     queryFn: () => platformAPI.getPlans().then((res) => res.data),
   });
@@ -412,15 +412,15 @@ export default function PlansPage() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-semibold">Plans</h1>
+          <h1 className="text-2xl font-semibold sm:text-3xl">Plans</h1>
           <p className="text-sm text-muted">
             Manage pricing, billing intervals, seat limits, trial periods and included modules.
           </p>
         </div>
-        <Button onClick={() => { setEditingPlan(null); setOpen(true); }}>
+        <Button className="w-full sm:w-auto" onClick={() => { setEditingPlan(null); setOpen(true); }}>
           <Plus size={16} /> New plan
         </Button>
       </div>
@@ -428,18 +428,19 @@ export default function PlansPage() {
       {isLoading && (
         <Card className="p-8 text-center text-sm text-muted">Loading plans…</Card>
       )}
+      {isError && <p role="alert" className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">{extractError(error)}</p>}
 
-      {!isLoading && plans.length === 0 && (
+      {!isLoading && !isError && plans.length === 0 && (
         <Card className="p-8 text-center text-sm text-muted">
           No plans yet — click <strong>New plan</strong> to create one.
         </Card>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => (
-          <Card key={p.id} className="p-5">
+          <Card key={p.id} className="flex flex-col p-5">
             <div className="flex items-center justify-between">
-              <div className="font-semibold">{p.name}</div>
+              <div className="text-lg font-semibold">{p.name}</div>
               <Badge color={p.is_active ? "green" : "gray"}>
                 {p.is_active ? "Active" : "Inactive"}
               </Badge>
@@ -491,7 +492,7 @@ export default function PlansPage() {
             <Button
               type="button"
               variant="ghost"
-              className="mt-4 w-full"
+              className="mt-auto w-full"
               onClick={() => {
                 setEditingPlan(p);
                 setOpen(true);

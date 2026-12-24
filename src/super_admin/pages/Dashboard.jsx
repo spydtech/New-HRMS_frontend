@@ -67,6 +67,7 @@ import {
   YAxis,
 } from "recharts";
 import { Link } from "react-router-dom";
+import { ArrowUpRight, Building2, CreditCard, Users } from "lucide-react";
 import { platformAPI } from "../../services/api";
 import { Card } from "../ui/Card";
 import { money } from "../../lib/format";
@@ -133,13 +134,22 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Platform overview</h1>
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-semibold sm:text-3xl">Platform overview</h1>
+          <p className="mt-1 text-sm text-muted">Monitor companies, subscriptions and platform revenue.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/super_admin/companies" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700"><Building2 size={16} /> Companies</Link>
+          <Link to="/super_admin/plans" className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white"><CreditCard size={16} /> Manage plans</Link>
+        </div>
+      </header>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((c) => (
           <Card key={c.label} className="p-5">
-            <div className="text-xs uppercase tracking-wide text-muted">
-              {c.label}
+            <div className="flex items-center justify-between gap-2 text-xs uppercase tracking-wide text-muted">
+              {c.label}<ArrowUpRight size={14} className="text-slate-400" />
             </div>
             <div className="mt-1 text-2xl font-semibold">
               {isLoading ? "—" : c.value}
@@ -149,7 +159,7 @@ export default function DashboardPage() {
       </div>
 
       <Card className="p-5">
-        <div className="mb-3 text-sm font-medium">Revenue snapshot</div>
+        <div className="mb-3 flex items-center gap-2 text-sm font-medium"><Users size={16} /> Revenue snapshot</div>
         <div className="h-64">
           <ResponsiveContainer>
             <BarChart data={chart}>

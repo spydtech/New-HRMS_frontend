@@ -103,7 +103,7 @@ export function PlatformShell() {
           </button>
           <span className="text-sm font-semibold">Super Admin</span>
         </div>
-        <div className="mx-auto max-w-6xl p-4 sm:p-8"><Outlet /></div>
+        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-8 sm:py-8"><Outlet /></div>
       </main>
     </div>
   );

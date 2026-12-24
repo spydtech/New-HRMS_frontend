@@ -1807,7 +1807,17 @@ export default function Companies() {
   const handleCreate = (e) => {
     e.preventDefault();
     if (!form.plan_id) return toast.error("Please select a base plan");
-    create.mutate(form);
+    const name = form.name.trim();
+    const slug = form.slug.trim().toLowerCase();
+    if (!name) return toast.error("Enter a company name");
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return toast.error("Slug must contain lowercase letters, numbers and single hyphens");
+    if (!form.admin_name.trim() || !form.admin_email.trim()) return toast.error("Enter the company administrator name and email");
+    create.mutate({
+      ...form, name, slug, plan_id: Number(form.plan_id),
+      billing_email: form.billing_email.trim().toLowerCase() || null,
+      billing_phone: form.billing_phone.trim() || null,
+      admin_name: form.admin_name.trim(), admin_email: form.admin_email.trim().toLowerCase(),
+    });
   };
 
   return (
@@ -1987,10 +1997,10 @@ export default function Companies() {
           <div className="space-y-3">
             <h3 className="text-sm font-bold text-gray-800 border-b pb-1">Company Details</h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Input label="Company Name" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} required />
-              <Input label="Slug (e.g. acme)" value={form.slug} onChange={(e) => setForm({...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")})} required />
+              <Input label="Company Name" maxLength={150} value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} required />
+              <Input label="Slug (e.g. acme)" maxLength={64} value={form.slug} onChange={(e) => setForm({...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")})} required />
               <Input label="Billing Email" type="email" value={form.billing_email} onChange={(e) => setForm({...form, billing_email: e.target.value})} required />
-              <Input label="Billing Phone" type="tel" value={form.billing_phone} onChange={(e) => setForm({...form, billing_phone: e.target.value})} />
+              <Input label="Billing Phone" type="tel" maxLength={30} value={form.billing_phone} onChange={(e) => setForm({...form, billing_phone: e.target.value})} />
             </div>
           </div>
 

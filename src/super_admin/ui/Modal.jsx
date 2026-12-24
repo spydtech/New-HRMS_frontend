@@ -4,13 +4,16 @@ import { X } from "lucide-react";
 
 export function Modal({ open, onClose, title, children, footer }) {
   const dialog = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement;
     const focusable = () => Array.from(dialog.current?.querySelectorAll("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex='0']") || []);
-    focusable()[0]?.focus();
+    const firstField = dialog.current?.querySelector("input:not([disabled]), select:not([disabled]), textarea:not([disabled])");
+    (firstField || focusable()[0])?.focus();
     const onKey = (e) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
       if (e.key !== "Tab") return;
       const elements = focusable();
       const first = elements[0];
@@ -20,7 +23,7 @@ export function Modal({ open, onClose, title, children, footer }) {
     };
     window.addEventListener("keydown", onKey);
     return () => { window.removeEventListener("keydown", onKey); previous?.focus?.(); };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return (

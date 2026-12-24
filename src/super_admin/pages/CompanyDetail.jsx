@@ -609,6 +609,9 @@ export default function CompanyDetail() {
   const [editOpen, setEditOpen] = useState(false);
   const [payModalData, setPayModalData] = useState(null);
   const [servicesModalOpen, setServicesModalOpen] = useState(false); // ✅ NEW
+  const [ownerPasswordOpen, setOwnerPasswordOpen] = useState(false);
+  const [ownerPassword, setOwnerPassword] = useState("");
+  const [ownerPasswordConfirm, setOwnerPasswordConfirm] = useState("");
 
   const company = useQuery({
     queryKey: ["company", companyId],
@@ -634,6 +637,11 @@ export default function CompanyDetail() {
       qc.invalidateQueries({ queryKey: ["company", companyId] });
       setEditOpen(false);
     },
+    onError: (e) => toast.error(extractError(e)),
+  });
+  const resetOwnerPassword = useMutation({
+    mutationFn: (password) => platformAPI.resetCompanyAdminPassword(companyId, password),
+    onSuccess: () => { toast.success("Company administrator password updated"); setOwnerPasswordOpen(false); setOwnerPassword(""); setOwnerPasswordConfirm(""); },
     onError: (e) => toast.error(extractError(e)),
   });
 
@@ -739,6 +747,7 @@ export default function CompanyDetail() {
                 <Badge color="blue">{owner.role}</Badge>
                 <Badge color={owner.is_active ? "green" : "gray"}>{owner.is_active ? "Active" : "Inactive"}</Badge>
               </div>
+              <Button type="button" variant="ghost" onClick={() => setOwnerPasswordOpen(true)}>Reset administrator password</Button>
             </div>
           ) : (
             <div className="text-sm text-gray-500 bg-gray-50 p-4 rounded-lg">No owner assigned.</div>
@@ -758,6 +767,14 @@ export default function CompanyDetail() {
           </div>
         </Card>
       </div>
+
+      <Modal open={ownerPasswordOpen} onClose={() => setOwnerPasswordOpen(false)} title="Reset company administrator password">
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (ownerPassword !== ownerPasswordConfirm) return toast.error("Passwords do not match"); resetOwnerPassword.mutate(ownerPassword); }}>
+          <Input label="New password" type="password" minLength={8} maxLength={72} autoComplete="new-password" value={ownerPassword} onChange={(e) => setOwnerPassword(e.target.value)} required />
+          <Input label="Confirm password" type="password" minLength={8} maxLength={72} autoComplete="new-password" value={ownerPasswordConfirm} onChange={(e) => setOwnerPasswordConfirm(e.target.value)} required />
+          <Button type="submit" loading={resetOwnerPassword.isPending}>Update password</Button>
+        </form>
+      </Modal>
 
       <section aria-label="Company usage" className="grid gap-4 sm:grid-cols-2">
         <Card className="flex items-center gap-4 p-5">

@@ -100,7 +100,7 @@ export const employeesAPI = {
     api.put(`/employee/update/${employeeId}`, employeeData),
   delete: (employeeId) => api.delete(`/employee/delete/${employeeId}`),
   getById: (employeeId) => api.get(`/employee/${employeeId}`),
-  updatePassword: (email, data) => api.put(`/employee/password/${email}`, data),
+  updatePassword: (email, data) => api.put(`/employee/password/${encodeURIComponent(email)}`, data),
 };
 
 export const educationAPI = {
@@ -740,6 +740,7 @@ export const platformAPI = {
   getEnquiries: (params) => api.get("/platform/enquiries", { params }),
 
   getCompanies: (params) => api.get("/platform/companies", { params }),
+  resetCompanyAdminPassword: (id, password) => api.post(`/platform/companies/${id}/owner/password`, { newPassword: password }),
   createCompany: (data) => api.post("/platform/companies", data),
   getCompany: (id) => api.get(`/platform/companies/${id}`),
   updateCompany: (id, data) => api.put(`/platform/companies/${id}`, data),

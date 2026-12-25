@@ -235,7 +235,8 @@
 // };
 
 // src/context/ThemeContext.jsx
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
+import PropTypes from "prop-types";
 import { themePreferencesAPI } from "../services/api";
 
 const ThemeContext = createContext(null);
@@ -305,6 +306,9 @@ export const defaultThemes = {
   honey:     { name: "Honey Glow",      primary: "#A77739", hover: "#895F2D", stops: ["#F5D98E", "#E8BB6F", "#E9A5B5"], bg: "radial-gradient(ellipse at 12% 10%, rgba(255, 235, 178, 0.72), transparent 42%), radial-gradient(ellipse at 88% 84%, rgba(250, 211, 218, 0.56), transparent 42%), #FFFCF5", icon: "cloud-sun", isDark: false },
   snow:      { name: "Snowfall",        primary: "#6F91AE", hover: "#547590", stops: ["#E5F0F7", "#C5DAEA", "#C9D0EA"], bg: "radial-gradient(ellipse at 14% 10%, rgba(226, 241, 250, 0.82), transparent 42%), radial-gradient(ellipse at 88% 82%, rgba(213, 220, 245, 0.58), transparent 42%), #FAFCFE", icon: "snow", isDark: false },
   overcast:  { name: "Overcast Calm",   primary: "#667985", hover: "#4E616E", stops: ["#D9E1E3", "#B9C9CD", "#C9BEC8"], bg: "radial-gradient(ellipse at 12% 12%, rgba(222, 232, 232, 0.8), transparent 42%), radial-gradient(ellipse at 88% 84%, rgba(230, 219, 228, 0.56), transparent 42%), #F8FAFA", icon: "cloud", isDark: false },
+  midnight:  { name: "Midnight Indigo", primary: "#A5B4FC", hover: "#818CF8", stops: ["#6366F1", "#4338CA", "#0F172A"], sidebarStops: ["#312E81", "#0F172A"], bg: "radial-gradient(ellipse at 12% 12%, rgba(99,102,241,.32), transparent 45%), #0F172A", icon: "cloud-moon", isDark: true },
+  forest:    { name: "Forest Night", primary: "#6EE7B7", hover: "#34D399", stops: ["#059669", "#065F46", "#052E16"], sidebarStops: ["#064E3B", "#052E16"], bg: "radial-gradient(ellipse at 12% 12%, rgba(16,185,129,.28), transparent 45%), #052E16", icon: "cloud", isDark: true },
+  ocean:     { name: "Ocean Deep", primary: "#67E8F9", hover: "#22D3EE", stops: ["#0891B2", "#155E75", "#082F49"], sidebarStops: ["#155E75", "#082F49"], bg: "radial-gradient(ellipse at 12% 12%, rgba(6,182,212,.28), transparent 45%), #082F49", icon: "cloud-rain", isDark: true },
 };
 
 const buildCustomTheme = (colors) => {
@@ -514,7 +518,11 @@ export const ThemeProvider = ({ children, scope = "hr" }) => {
     applyTokens(t, mode);
   }, [theme, themes, customColors, mode]);
 
-  const setTheme = useCallback((next) => setThemeState(next), []);
+  const setTheme = useCallback((next) => {
+    if (next !== "custom" && !Object.prototype.hasOwnProperty.call(defaultThemes, next)) return;
+    setThemeState(next);
+    if (next !== "custom") setModeState(defaultThemes[next].isDark ? "dark" : "light");
+  }, []);
 
   const setCustomColors = useCallback((next) => {
     const arr = (Array.isArray(next) ? next : [next])
@@ -554,6 +562,8 @@ export const ThemeProvider = ({ children, scope = "hr" }) => {
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };
+
+ThemeProvider.propTypes = { children: PropTypes.node, scope: PropTypes.string };
 
 export const useTheme = () => {
   const ctx = useContext(ThemeContext);

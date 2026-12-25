@@ -8047,6 +8047,8 @@ import { useToast } from "../super_admin/ui/Toast";
 import NotificationsPage from "./NotificationsPage";
 import PlatformOffersPrompt from "../admin/options/accountdetailes/PlatformOffersPrompt";
 import AIAssistant from "./ai/AIAssistant";
+import TaskManagement from "./project/TaskManagement";
+import { orderSidebarSections } from "./sidebarOrder.mjs";
 
 const ACTIVE_TAB_KEY = "ACTIVE_TAB";
 
@@ -8066,6 +8068,11 @@ const EXTERNAL_LINKS = {
 // Module registry
 // ─────────────────────────────────────────────────────────────
 const SECTIONS = [
+  {
+    label: "Tasks",
+    roles: ["employee", "manager", "hr", "hr_admin", "admin", "company_admin", "super_admin"],
+    items: [{ title: "Task Management", icon: <FaTasks />, always: true }],
+  },
   {
     label: "Overview",
     items: [
@@ -8092,7 +8099,6 @@ const SECTIONS = [
       { title: "Activities", icon: <FaTasks />, always: true },
       { title: "Holidays", icon: <FaCalendarAlt />, always: true },
       { title: "Events", icon: <BsCalendarEvent />, always: true, service: "social" },
-      { title: "Payslips", icon: <RiMoneyRupeeCircleFill />, always: true, service: "payroll" },
       { title: "Rules", icon: <FaGavel />, always: true },
       { title: "Projects", icon: <FaProjectDiagram />, always: true, service: "projects" },
       { title: "Posts", icon: <FaNewspaper />, always: true, service: "social" },
@@ -8495,7 +8501,7 @@ const SideBar = () => {
 
   const visibleSections = useMemo(() => {
     if (!roleReady) return [];
-    return SECTIONS
+    return orderSidebarSections(SECTIONS
       .filter(sectionAllowed)
       .map((s) => ({
         ...s,
@@ -8508,7 +8514,7 @@ const SideBar = () => {
           return allowed(item);
         }),
       }))
-      .filter((s) => s.items.length > 0);
+      .filter((s) => s.items.length > 0));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role, roleReady, isFullAccess, activeServices, activeView, canUpgradePlan, inboxEnabled, user?.company_suspended]);
 
@@ -8593,6 +8599,7 @@ const SideBar = () => {
     }
 
     if (activeTab === "Appreciation") return <AppreciationCenter />;
+    if (activeTab === "Task Management") return <TaskManagement />;
     if (activeTab === "Support") return <SupportCenter />;
     if (activeTab === "Upgrade Plan") return <SubscriptionHistory />;
 
@@ -8815,7 +8822,7 @@ const SideBar = () => {
                 <p className="text-[11px] truncate mt-0.5" style={{ color: "var(--glass-text-muted)" }}>{displayRole}</p>
                 {uploadingImage && <p className="text-[10px] text-blue-500 mt-1">Uploading...</p>}
               </div>
-              <ThemeToggle />
+              <ThemeToggle variant="picker" />
             </div>
           </div>
         ) : (
@@ -8824,7 +8831,7 @@ const SideBar = () => {
               <img src={profileImage} alt="Profile" className="rounded-full w-9 h-9 border-2 object-cover" style={{ borderColor: "var(--glass-border)" }} onError={(e) => { e.currentTarget.src = profile; }} />
               {uploadingImage && <div className="absolute inset-0 bg-black/50 flex items-center justify-center"><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /></div>}
             </button>
-            <ThemeToggle />
+            <ThemeToggle variant="picker" />
           </div>
         )}
 
@@ -8850,6 +8857,7 @@ const SideBar = () => {
                       onMouseOver={(e) => handleMouseOver(e, item.title)}
                       onMouseOut={handleMouseOut}
                       className={`mx-2 my-0.5 flex items-center gap-3 cursor-pointer rounded-xl transition-all py-2.5 border ${isSidebarCollapsed ? "px-0 justify-center" : "pl-3 pr-2"}`}
+                      title={isSidebarCollapsed ? item.title : undefined}
                       style={{
                         background: isActive ? "var(--glass-active)" : "transparent",
                         borderColor: isActive ? "rgba(var(--primary-rgb), 0.3)" : "transparent",

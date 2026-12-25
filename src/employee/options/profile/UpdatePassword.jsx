@@ -532,11 +532,51 @@
 
 
 import { useState } from "react";
+import PropTypes from "prop-types";
 import {
   FiCheckCircle, FiEye, FiEyeOff, FiLock, FiShield,
 } from "react-icons/fi";
-import { useSelector } from "react-redux";
-import api from "../../../services/api";
+import { authAPI } from "../../../services/api";
+
+const PasswordField = ({ label, value, setValue, show, setShow, hint, autoComplete }) => {
+  const id = label.toLowerCase().replaceAll(" ", "-");
+  return (
+    <div>
+      <label htmlFor={id} className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+        <FiLock size={10} className="text-slate-400" />
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          type={show ? "text" : "password"}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          autoComplete={autoComplete}
+          minLength={label === "Current Password" ? undefined : 8}
+          maxLength={72}
+          required
+          className="w-full h-10 pl-3 pr-10 rounded-lg bg-slate-50 border border-slate-200 text-[13px] text-slate-900 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none transition-all"
+        />
+        <button
+          type="button"
+          onClick={() => setShow(!show)}
+          aria-label={`${show ? "Hide" : "Show"} ${label.toLowerCase()}`}
+          className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 transition-colors"
+        >
+          {show ? <FiEyeOff size={14} /> : <FiEye size={14} />}
+        </button>
+      </div>
+      {hint && <p className="text-[10px] text-slate-400 mt-1">{hint}</p>}
+    </div>
+  );
+};
+
+PasswordField.propTypes = {
+  label: PropTypes.string.isRequired, value: PropTypes.string.isRequired,
+  setValue: PropTypes.func.isRequired, show: PropTypes.bool.isRequired, setShow: PropTypes.func.isRequired,
+  hint: PropTypes.string, autoComplete: PropTypes.string,
+};
 
 const UpdatePassword = () => {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -547,23 +587,19 @@ const UpdatePassword = () => {
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-
-  const auth = useSelector((state) => state.auth);
-  const userEmail = auth.user?.email;
+  const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage("");
+    if (newPassword.length < 8) return setMessage("New password must be at least 8 characters");
     if (newPassword !== confirmPassword) {
       setMessage("New passwords do not match");
       return;
     }
-    if (!userEmail) {
-      setMessage("User email not found");
-      return;
-    }
+    setSaving(true);
     try {
-      await api.put(`/employee/password/${userEmail}`, {
+      await authAPI.changePassword({
         currentPassword, newPassword, confirmPassword,
       });
       setShowPopup(true);
@@ -575,34 +611,10 @@ const UpdatePassword = () => {
       setMessage(
         error.response?.data?.detail || error.message || "Error updating password"
       );
+    } finally {
+      setSaving(false);
     }
   };
-
-  const PasswordField = ({ label, value, setValue, show, setShow, hint }) => (
-    <div>
-      <label className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-        <FiLock size={10} className="text-slate-400" />
-        {label}
-      </label>
-      <div className="relative">
-        <input
-          type={show ? "text" : "password"}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          required
-          className="w-full h-10 pl-3 pr-10 rounded-lg bg-slate-50 border border-slate-200 text-[13px] text-slate-900 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary-ring outline-none transition-all"
-        />
-        <button
-          type="button"
-          onClick={() => setShow(!show)}
-          className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 transition-colors"
-        >
-          {show ? <FiEyeOff size={14} /> : <FiEye size={14} />}
-        </button>
-      </div>
-      {hint && <p className="text-[10px] text-slate-400 mt-1">{hint}</p>}
-    </div>
-  );
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden max-w-2xl">
@@ -612,7 +624,7 @@ const UpdatePassword = () => {
             Update Password
           </h2>
           <p className="text-[11px] text-slate-500 mt-0.5">
-            Choose a strong password you don't use elsewhere
+            Choose a strong password you don&apos;t use elsewhere
           </p>
         </div>
         <div className="w-9 h-9 rounded-lg bg-primary-soft border border-primary-border flex items-center justify-center">
@@ -627,6 +639,7 @@ const UpdatePassword = () => {
           setValue={setCurrentPassword}
           show={showCurrent}
           setShow={setShowCurrent}
+          autoComplete="current-password"
         />
         <PasswordField
           label="New Password"
@@ -634,6 +647,7 @@ const UpdatePassword = () => {
           setValue={setNewPassword}
           show={showNew}
           setShow={setShowNew}
+          autoComplete="new-password"
           hint="Use 8+ characters with a mix of letters, numbers & symbols"
         />
         <PasswordField
@@ -642,10 +656,11 @@ const UpdatePassword = () => {
           setValue={setConfirmPassword}
           show={showConfirm}
           setShow={setShowConfirm}
+          autoComplete="new-password"
         />
 
         {message && (
-          <div className="flex items-center gap-2 text-[12px] font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+          <div role="alert" className="flex items-center gap-2 text-[12px] font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
             {message}
           </div>
@@ -654,10 +669,10 @@ const UpdatePassword = () => {
         <div className="flex justify-end pt-2">
           <button
             type="submit"
-            disabled={!(currentPassword && newPassword && confirmPassword)}
+            disabled={saving || !(currentPassword && newPassword && confirmPassword)}
             className="px-5 py-2 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-semibold shadow-sm shadow-primary-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Update Password
+            {saving ? "Updating..." : "Update Password"}
           </button>
         </div>
       </form>

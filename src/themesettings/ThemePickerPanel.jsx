@@ -1,5 +1,5 @@
 // src/components/ThemePickerPanel.jsx
-import React from "react";
+import PropTypes from "prop-types";
 import { FaCheck } from "react-icons/fa";
 import { useTheme } from "../context/ThemeContext";
 import CloudMoodIcon from "../components/common/CloudMoodIcon";
@@ -53,14 +53,14 @@ export default function ThemePickerPanel({ onClose }) {
       </button>
 
       {/* Weather-inspired theme presets */}
-      <div className="grid grid-cols-4 gap-2 p-1">
+      <div className="grid max-h-64 grid-cols-3 gap-2 overflow-y-auto p-1 sm:grid-cols-4">
         {Object.entries(themes)
           .filter(([k]) => k !== "custom")
           .map(([key, t]) => (
             <button
               key={key}
               onClick={() => handlePresetClick(key)}
-              className={`group relative h-12 overflow-hidden rounded-xl border-2 transition-all flex flex-col items-center justify-center gap-0.5 ${
+              className={`group relative h-14 overflow-hidden rounded-xl border-2 transition-all flex flex-col items-center justify-center gap-1 ${
                 theme === key
                   ? "border-slate-700 shadow-md shadow-primary/20"
                   : "border-white/60 hover:border-white"
@@ -70,8 +70,8 @@ export default function ThemePickerPanel({ onClose }) {
               aria-label={`Apply ${t.name} cloud mood`}
               aria-pressed={theme === key}
             >
-              <CloudMoodIcon mood={t.icon} size={16} style={{ color: "#334155" }} />
-              <span className="max-w-full truncate px-1 text-[8px] font-semibold leading-none text-slate-800">
+              <CloudMoodIcon mood={t.icon} size={18} style={{ color: t.isDark ? "#fff" : "#334155" }} />
+              <span className={`max-w-full truncate px-1 text-[9px] font-semibold leading-none ${t.isDark ? "text-white" : "text-slate-800"}`}>
                 {t.name}
               </span>
               {theme === key && (
@@ -135,3 +135,5 @@ export default function ThemePickerPanel({ onClose }) {
     </>
   );
 }
+
+ThemePickerPanel.propTypes = { onClose: PropTypes.func };

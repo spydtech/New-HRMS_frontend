@@ -1432,7 +1432,7 @@ function ThemePickerPanel({ onClose }) {
       </div>
 
       {/* Presets grid — glass-tinted tiles with glow on active */}
-      <div className="grid grid-cols-4 gap-2 p-1">
+      <div className="grid max-h-64 grid-cols-3 gap-2 overflow-y-auto p-1 sm:grid-cols-4">
         {Object.entries(themes)
           .filter(([k]) => k !== "custom")
           .map(([key, t]) => (
@@ -1454,8 +1454,8 @@ function ThemePickerPanel({ onClose }) {
               aria-label={`Apply ${t.name} cloud mood`}
               aria-pressed={theme === key}
             >
-              <CloudMoodIcon mood={t.icon} size={16} style={{ color: "#334155" }} />
-              <span className="max-w-full truncate px-1 text-[8px] font-semibold leading-none text-slate-800">
+              <CloudMoodIcon mood={t.icon} size={18} style={{ color: t.isDark ? "#fff" : "#334155" }} />
+              <span className={`max-w-full truncate px-1 text-[9px] font-semibold leading-none ${t.isDark ? "text-white" : "text-slate-800"}`}>
                 {t.name}
               </span>
               {theme === key && (

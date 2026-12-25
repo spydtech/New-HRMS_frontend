@@ -1,5 +1,6 @@
 // src/components/common/ThemeToggle.jsx
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
+import PropTypes from "prop-types";
 import { FaMoon, FaSun, FaPalette } from "react-icons/fa";
 import { useTheme } from "../../context/ThemeContext";
 
@@ -20,6 +21,7 @@ export default function ThemeToggle({ variant = "mode" }) {
       <button
         onClick={toggle}
         title={mode === "dark" ? "Switch to light" : "Switch to dark"}
+        aria-label={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
         className="relative w-9 h-9 rounded-xl flex items-center justify-center transition-all border shrink-0"
         style={{
           background: "var(--glass-hover)",
@@ -38,6 +40,8 @@ export default function ThemeToggle({ variant = "mode" }) {
       <button
         onClick={() => setOpen((o) => !o)}
         title="Change theme"
+        aria-label="Change theme"
+        aria-expanded={open}
         className="relative w-9 h-9 rounded-xl flex items-center justify-center transition-all border shrink-0"
         style={{
           background: "var(--glass-hover)",
@@ -70,7 +74,7 @@ export default function ThemeToggle({ variant = "mode" }) {
             </button>
           </div>
 
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid max-h-64 grid-cols-3 gap-2 overflow-y-auto">
             {Object.entries(themes).map(([key, t]) => {
               if (key === "custom") return null;
               const active = theme === key;
@@ -79,12 +83,14 @@ export default function ThemeToggle({ variant = "mode" }) {
                   key={key}
                   onClick={() => setTheme(key)}
                   title={t.name}
-                  className="h-8 rounded-lg border-2 transition-transform hover:scale-105"
+                  aria-label={`Apply ${t.name}`}
+                  aria-pressed={active}
+                  className="h-10 rounded-lg border-2 px-1 text-[9px] font-semibold transition-transform hover:scale-105"
                   style={{
                     background: `linear-gradient(135deg, ${t.stops[0]}, ${t.stops[t.stops.length - 1]})`,
                     borderColor: active ? "var(--glass-text)" : "transparent",
                   }}
-                />
+                >{t.name}</button>
               );
             })}
           </div>
@@ -93,3 +99,5 @@ export default function ThemeToggle({ variant = "mode" }) {
     </div>
   );
 }
+
+ThemeToggle.propTypes = { variant: PropTypes.string };

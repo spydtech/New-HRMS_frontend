@@ -947,6 +947,7 @@ export const timesheetService = {
 // ---------- To-Dos (company-scoped on the server) ----------
 export const todosAPI = {
   list: (params = {}) => api.get("/todos", { params }),
+  assignees: () => api.get("/todos/assignees"),
   create: (data) => api.post("/todos", data),
   update: (id, data) => api.patch(`/todos/${id}`, data),
   toggle: (id) => api.post(`/todos/${id}/toggle`),

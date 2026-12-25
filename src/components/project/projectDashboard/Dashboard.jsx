@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
+import PropTypes from "prop-types";
 import { Line, Doughnut } from "react-chartjs-2";
 import "chart.js/auto";
 import { AiOutlineArrowUp } from "react-icons/ai";
@@ -63,6 +64,13 @@ const Dashboard = () => {
 
   /* ---------- to-do input ---------- */
   const [newTodo, setNewTodo] = useState("");
+  const [assignees, setAssignees] = useState([]);
+  const [assigneeId, setAssigneeId] = useState("");
+  const [taskView, setTaskView] = useState("all");
+  const [priority, setPriority] = useState("medium");
+  const [dueDate, setDueDate] = useState("");
+  const [description, setDescription] = useState("");
+  const [editingTask, setEditingTask] = useState(null);
 
   /* ---------- load projects & teams ---------- */
   const loadDashboard = useCallback(async () => {
@@ -98,11 +106,22 @@ const Dashboard = () => {
   }, []);
 
   useEffect(() => { loadTodos(); }, [loadTodos]);
+  useEffect(() => {
+    todosAPI.assignees().then((res) => setAssignees(res.data || [])).catch(() => setAssignees([]));
+  }, []);
 
   /* ---------- to-do actions ---------- */
   const addTodo = async () => {
     const text = newTodo.trim();
     if (!text) return;
+    if (editingTask) {
+      try {
+        const res = await todosAPI.update(editingTask, { text, description: description || null, priority, due_date: dueDate ? new Date(dueDate).toISOString() : null, ...(assigneeId ? { assignee_id: Number(assigneeId) } : {}) });
+        setTodos((p) => p.map((task) => task.id === editingTask ? res.data : task));
+        setEditingTask(null); setNewTodo(""); setDescription(""); setDueDate(""); setAssigneeId("");
+      } catch (e) { toast.error(e?.response?.data?.detail || "Failed to update task"); }
+      return;
+    }
     const tempId = Date.now();
     // optimistic
     setTodos((p) => [
@@ -111,8 +130,10 @@ const Dashboard = () => {
     ]);
     setNewTodo("");
     try {
-      const res = await todosAPI.create({ text, done: false });
+      const res = await todosAPI.create({ text, done: false, description: description || null, priority, due_date: dueDate ? new Date(dueDate).toISOString() : null, ...(assigneeId ? { assignee_id: Number(assigneeId) } : {}) });
       setTodos((p) => p.map((t) => (t.id === tempId ? res.data : t)));
+      setAssigneeId("");
+      setDescription(""); setDueDate(""); setPriority("medium");
     } catch (e) {
       toast.error(e?.response?.data?.detail || "Failed to add task");
       setTodos((p) => p.filter((t) => t.id !== tempId));
@@ -139,10 +160,24 @@ const Dashboard = () => {
     }
   };
 
+  const editTodo = (task) => {
+    setEditingTask(task.id); setNewTodo(task.text); setDescription(task.description || "");
+    setPriority(task.priority || "medium"); setAssigneeId(String(task.user_id || ""));
+    setDueDate(task.due_date ? new Date(new Date(task.due_date).getTime() - new Date(task.due_date).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
+  };
+
+  const setTaskStatus = async (task, value) => {
+    try {
+      const res = await todosAPI.update(task.id, { task_status: value });
+      setTodos((items) => items.map((item) => item.id === task.id ? res.data : item));
+    } catch (e) { toast.error(e?.response?.data?.detail || "Failed to update status"); }
+  };
+
   const pendingCount = useMemo(
     () => todos.filter((t) => !t.done).length,
     [todos]
   );
+  const visibleTodos = todos.filter((todo) => taskView === "all" || (taskView === "assigned" ? Boolean(todo.assigned_by) : taskView === "personal" ? !todo.assigned_by : todo.task_status === taskView));
 
   /* ---------- derived: KPI cards ---------- */
   const kpi = useMemo(() => {
@@ -518,6 +553,20 @@ const Dashboard = () => {
           </div>
 
           {/* Add */}
+          <div className="mb-3 flex flex-wrap gap-2">
+            <select aria-label="Task assignee" className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+              <option value="">Myself</option>
+              {assignees.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+            </select>
+            <select aria-label="Task view" className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs" value={taskView} onChange={(e) => setTaskView(e.target.value)}>
+              <option value="all">All tasks</option><option value="assigned">Assigned tasks</option><option value="personal">Personal tasks</option><option value="in_progress">In progress</option><option value="done">Completed</option>
+            </select>
+            <select aria-label="Task priority" className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs" value={priority} onChange={(e) => setPriority(e.target.value)}>
+              <option value="low">Low priority</option><option value="medium">Medium priority</option><option value="high">High priority</option><option value="urgent">Urgent</option>
+            </select>
+            <input aria-label="Task due date" type="datetime-local" className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          </div>
+          <textarea aria-label="Task description" placeholder="Task details (optional)" className="mb-3 w-full rounded-lg border border-slate-200 p-2 text-sm" value={description} onChange={(e) => setDescription(e.target.value)} />
           <div className="flex gap-2 mb-4">
             <input
               type="text"
@@ -541,14 +590,14 @@ const Dashboard = () => {
                 color: "#fff",
               }}
             >
-              <FiPlus size={14} /> Add
+              <FiPlus size={14} /> {editingTask ? "Save" : "Add"}
             </button>
           </div>
 
           {/* Items */}
           {todosLoading ? (
             <TableLoader palette={palette} />
-          ) : todos.length === 0 ? (
+          ) : visibleTodos.length === 0 ? (
             <div
               className="flex-1 flex flex-col items-center justify-center text-center py-10 rounded-xl border border-dashed"
               style={{ borderColor: "var(--glass-border)" }}
@@ -558,7 +607,7 @@ const Dashboard = () => {
             </div>
           ) : (
             <ul className="space-y-1.5 max-h-[340px] overflow-y-auto pr-1">
-              {todos.map((t) => (
+              {visibleTodos.map((t) => (
                 <li
                   key={t.id}
                   className="group flex items-start gap-3 p-2.5 rounded-lg transition-colors hover:bg-white/5"
@@ -582,7 +631,18 @@ const Dashboard = () => {
                     }}
                   >
                     {t.text}
+                    {t.assignee_name && <span className="mt-1 block text-xs font-normal text-slate-500">{t.assigned_by ? `Assigned to ${t.assignee_name}` : "Personal task"}</span>}
+                    {t.assigner_name && <span className="block text-xs text-slate-500">Assigned by {t.assigner_name}</span>}
+                    {t.description && <span className="block text-xs text-slate-500">{t.description}</span>}
+                    {t.due_date && <span className="block text-xs text-slate-500">Due {new Date(t.due_date).toLocaleString()}</span>}
                   </span>
+                  <div className="flex shrink-0 flex-col gap-1 text-xs">
+                    <span className={t.priority === "urgent" ? "font-semibold text-rose-600" : "text-slate-500"}>{t.priority || "medium"}</span>
+                    <select aria-label={`Status for ${t.text}`} value={t.task_status || (t.done ? "done" : "todo")} onChange={(e) => setTaskStatus(t, e.target.value)} className="rounded border border-slate-200 bg-white px-1 py-0.5">
+                      <option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option>
+                    </select>
+                    <button type="button" onClick={() => editTodo(t)} className="text-blue-600">Edit</button>
+                  </div>
                   <button
                     onClick={() => removeTodo(t.id)}
                     className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-rose-500/10"
@@ -753,7 +813,7 @@ const TableLoader = ({ palette }) => (
 );
 
 const TeamCard = ({ team, palette }) => {
-  const lead = team.teamLead || (Array.isArray(team.members) ? team.members[0] : null);
+  const lead = team.teamLead || team.lead || null;
   const members = Array.isArray(team.members) ? team.members : [];
   const leadName = lead?.name || "Unassigned";
   const leadImg = avatarFor(leadName, lead?.profileImage, palette.primary);
@@ -860,5 +920,15 @@ const TeamCard = ({ team, palette }) => {
     </div>
   );
 };
+
+const paletteShape = PropTypes.shape({ primary: PropTypes.string, primarySoft: PropTypes.string, primaryBorder: PropTypes.string });
+ChartLoader.propTypes = { palette: paletteShape.isRequired };
+EmptyChart.propTypes = { palette: paletteShape.isRequired, label: PropTypes.string };
+TableLoader.propTypes = { palette: paletteShape.isRequired };
+TeamCard.propTypes = { palette: paletteShape.isRequired, team: PropTypes.shape({
+  teamLead: PropTypes.object, lead: PropTypes.object, members: PropTypes.array, department: PropTypes.object,
+  teamType: PropTypes.string, skills: PropTypes.array, teamName: PropTypes.string, team_name: PropTypes.string,
+  employeeCount: PropTypes.number,
+}).isRequired };
 
 export default Dashboard;

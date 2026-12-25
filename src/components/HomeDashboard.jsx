@@ -722,7 +722,7 @@ import { useMemo, useState, useEffect } from "react";
 import {
   FaCalendarCheck, FaUsers, FaClock, FaProjectDiagram,
   FaInbox, FaComments, FaTicketAlt, FaUser, FaGraduationCap,
-  FaMoneyBillWave, FaArrowRight, FaBolt, FaFire,
+  FaMoneyBillWave, FaArrowRight, FaBolt, FaFire, FaChevronDown, FaChevronUp, FaTasks, FaSearch,
 } from "react-icons/fa";
 import { MdSpaceDashboard, MdOutlineSocialDistance, MdManageAccounts } from "react-icons/md";
 import { RiMoneyRupeeCircleFill } from "react-icons/ri";
@@ -892,41 +892,45 @@ const StatCard = ({ icon, label, value, accent, loading }) => {
   );
 };
 
-const SectionCard = ({ title, subtitle, icon, items, onOpen }) => {
+const SectionCard = ({ title, subtitle, icon, items, onOpen, accent = "blue" }) => {
   const hasItems = items.length > 0;
+  const [expanded, setExpanded] = useState(false);
+  const visibleItems = expanded ? items : items.slice(0, 3);
   return (
     <div
-      className={`${glass} overflow-hidden flex flex-col`}
+      className={`${glass} home-service-card flex min-w-0 flex-col overflow-hidden`}
     >
-      <div className="px-6 pt-6 flex items-center gap-4">
-        <div className="w-12 h-12 rounded-2xl bg-[var(--color-sky)] flex items-center justify-center text-white text-lg shrink-0">
+      <div className="flex items-start gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
+        <div className={`home-service-icon home-service-icon--${accent} flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base`}>
           {icon}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="text-slate-900 font-semibold text-base truncate">{title}</h3>
-          <p className="text-slate-500 text-xs truncate">{subtitle}</p>
+          <h3 className="text-[15px] font-semibold leading-snug text-[var(--glass-text)]">{title}</h3>
+          <p className="mt-1 text-xs leading-5 text-[var(--glass-text-muted)]">{subtitle}</p>
         </div>
         {hasItems && (
-          <span className="text-xs font-medium text-slate-500">
+          <span className="shrink-0 text-xs font-medium text-[var(--glass-text-muted)]">
             {items.length}
           </span>
         )}
       </div>
 
-      <div className="px-6 py-4 flex-1">
-        <div className="grid grid-cols-2 gap-2">
-          {items.slice(0, 6).map((it) => (
+      <div className="flex-1 px-4 py-3 sm:px-5">
+        <div className="grid grid-cols-1 gap-0.5">
+          {visibleItems.map((it) => (
             <button
               key={it.title}
               onClick={() => onOpen(it.title)}
-              className="group/it flex items-center gap-2 px-2.5 py-2 rounded-xl text-sm font-medium
-                         text-slate-700 hover:bg-[rgba(var(--primary-rgb),0.08)]
-                         hover:text-[var(--primary)] transition-colors text-left"
+              title={it.title}
+              className="group/it flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] font-medium
+                         text-[var(--glass-text)] hover:bg-[rgba(var(--primary-rgb),0.08)]
+                         hover:text-[var(--primary)] transition-colors"
             >
-              <span className="text-slate-400 group-hover/it:text-[var(--primary)] transition-colors shrink-0">
+              <span className="shrink-0 text-[var(--glass-text-muted)] transition-colors group-hover/it:text-[var(--primary)]">
                 {it.icon}
               </span>
-              <span className="truncate">{it.title}</span>
+              <span className="min-w-0 break-words">{it.title}</span>
+              <FaArrowRight size={10} className="ml-auto shrink-0 opacity-0 transition group-hover/it:opacity-100 group-focus-visible/it:opacity-100" />
             </button>
           ))}
         </div>
@@ -934,12 +938,12 @@ const SectionCard = ({ title, subtitle, icon, items, onOpen }) => {
 
       {hasItems && (
         <button
-          onClick={() => onOpen(items[0].title)}
-          className="px-6 py-3 text-xs font-semibold tracking-[0.02em] text-slate-500
-                     hover:text-[var(--primary)] flex items-center gap-1 justify-end
-                     border-t border-[#f4f4f5] transition-colors"
+          onClick={() => items.length > 3 ? setExpanded(!expanded) : onOpen(items[0].title)}
+          aria-expanded={items.length > 3 ? expanded : undefined}
+          className="flex items-center justify-between gap-2 border-t border-[var(--glass-border)] px-5 py-3 text-xs font-semibold text-[var(--glass-text-muted)] transition-colors hover:text-[var(--primary)] sm:px-6"
         >
-          Explore <FaArrowRight size={10} />
+          <span>{items.length > 3 ? expanded ? "Show fewer" : `View all ${items.length} services` : "Open service"}</span>
+          {items.length > 3 ? expanded ? <FaChevronUp size={10} /> : <FaChevronDown size={10} /> : <FaArrowRight size={10} />}
         </button>
       )}
     </div>
@@ -969,6 +973,7 @@ export default function HomeDashboard({ onNavigate, visibleSections = [] }) {
     openTickets: "—",
   });
   const [statsLoading, setStatsLoading] = useState(true);
+  const [serviceSearch, setServiceSearch] = useState("");
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60_000);
@@ -1143,17 +1148,31 @@ export default function HomeDashboard({ onNavigate, visibleSections = [] }) {
   );
 
   const sectionCards = [
-    { label: "My Workspace", icon: <FaUser />, subtitle: "Profile, attendance, leaves & more" },
-    { label: "My Payroll", icon: <TbMoneybag />, subtitle: "Payslips, salary & declarations" },
-    { label: "Core HR", icon: <FaUsers />, subtitle: "Employees, leaves & compensation" },
-    { label: "Hiring", icon: <FaGraduationCap />, subtitle: "Job openings & applications" },
-    { label: "Payroll", icon: <FaMoneyBillWave />, subtitle: "Run payroll & settlements" },
-    { label: "Projects", icon: <FaProjectDiagram />, subtitle: "Projects, teams & tickets" },
-    { label: "Social", icon: <MdOutlineSocialDistance />, subtitle: "Posts, events & activities" },
-    { label: "Administration", icon: <MdManageAccounts />, subtitle: "Company, roles & users" },
+    { label: "Tasks", icon: <FaTasks />, subtitle: "Assign and track individual tasks", accent: "blue" },
+    { label: "My Workspace", icon: <FaUser />, subtitle: "Profile, attendance, leaves & more", accent: "teal" },
+    { label: "My Payroll", icon: <TbMoneybag />, subtitle: "Payslips, salary & declarations", accent: "violet" },
+    { label: "Core HR", icon: <FaUsers />, subtitle: "Employees, leaves & compensation", accent: "blue" },
+    { label: "Hiring", icon: <FaGraduationCap />, subtitle: "Job openings & applications", accent: "violet" },
+    { label: "Payroll", icon: <FaMoneyBillWave />, subtitle: "Run payroll & settlements", accent: "teal" },
+    { label: "Projects", icon: <FaProjectDiagram />, subtitle: "Projects, teams & tickets", accent: "blue" },
+    { label: "Social", icon: <MdOutlineSocialDistance />, subtitle: "Posts, events & activities", accent: "rose" },
+    { label: "Administration", icon: <MdManageAccounts />, subtitle: "Company, roles & users", accent: "slate" },
+    { label: "Talent & Growth", icon: <FaGraduationCap />, subtitle: "Skills, learning and performance", accent: "violet" },
+    { label: "Recognition", icon: <FaBolt />, subtitle: "Recognize and appreciate colleagues", accent: "amber" },
+    { label: "Reports & Accounts", icon: <FaMoneyBillWave />, subtitle: "Reports, invoices and accounts", accent: "teal" },
+    { label: "Support", icon: <FaTicketAlt />, subtitle: "Tickets, assets and support", accent: "rose" },
   ];
 
-  const visibleSectionCards = sectionCards.filter((c) => (byLabel[c.label] || []).length > 0);
+  const visibleSectionCards = visibleSections.filter((section) => section.label !== "Overview" && section.items.length).map((section) =>
+    sectionCards.find((card) => card.label === section.label) || { label: section.label, icon: <MdSpaceDashboard />, subtitle: "Explore services available to you" }
+  );
+  const filteredSectionCards = visibleSectionCards.filter((card) => !serviceSearch.trim() || `${card.label} ${card.subtitle} ${(byLabel[card.label] || []).map((item) => item.title).join(" ")}`.toLowerCase().includes(serviceSearch.trim().toLowerCase()));
+  const searchTerm = serviceSearch.trim().toLowerCase();
+  const matchingItems = (card) => {
+    const items = byLabel[card.label] || [];
+    if (!searchTerm || `${card.label} ${card.subtitle}`.toLowerCase().includes(searchTerm)) return items;
+    return items.filter((item) => item.title.toLowerCase().includes(searchTerm));
+  };
 
   const quickActions = [
     { icon: <ImProfile />, label: "My Profile", target: "My Profile" },
@@ -1259,28 +1278,30 @@ export default function HomeDashboard({ onNavigate, visibleSections = [] }) {
       </section>
 
       {/* ── Section cards ── */}
-      <div>
-        <h2 className="text-2xl font-semibold text-slate-900 mb-4 flex items-center gap-2">
-          <MdSpaceDashboard size={14} className="text-[var(--primary)]" /> All Services
-        </h2>
+      <section className="home-services" aria-label="All services">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+          <div><h2 className="flex items-center gap-2 text-xl font-semibold text-[var(--glass-text)]"><MdSpaceDashboard size={19} className="text-[var(--primary)]" /> All Services</h2><p className="mt-1 text-sm text-[var(--glass-text-muted)]">Access the tools available to your role.</p></div>
+          <label className="flex w-full items-center gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-2 sm:w-64"><FaSearch className="text-[var(--glass-text-muted)]" /><input aria-label="Search services" placeholder="Search services..." value={serviceSearch} onChange={(e) => setServiceSearch(e.target.value)} className="w-full bg-transparent text-sm text-[var(--glass-text)] outline-none" /></label>
+        </div>
         <div className="bento-service-grid">
-          {visibleSectionCards.map((c) => (
+          {filteredSectionCards.map((c) => (
             <SectionCard
               key={c.label}
               title={c.label}
               subtitle={c.subtitle}
               icon={c.icon}
-              items={byLabel[c.label] || []}
+              accent={c.accent}
+              items={matchingItems(c)}
               onOpen={onNavigate}
             />
           ))}
         </div>
-        {visibleSectionCards.length === 0 && (
-          <div className={`rounded-2xl ${glass} p-10 text-center text-slate-500 text-sm`}>
-            No modules available for your role yet.
+        {filteredSectionCards.length === 0 && (
+          <div className={`rounded-2xl ${glass} p-10 text-center text-sm text-[var(--glass-text-muted)]`}>
+            {serviceSearch ? "No services match your search." : "No modules available for your role yet."}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

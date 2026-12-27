@@ -1,10 +1,11 @@
 // src/components/hr/hr_management/org/DesignationsTab.jsx
 /* eslint-disable react/prop-types */
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { FaPlus, FaIdBadge } from "react-icons/fa";
 import { orgService } from "../../../../services/api";
+import CatalogPicker from "./CatalogPicker";
 import {
-  GlassCard, GlassButton, GlassInput, GlassModal, GlassBadge, Spinner,
+  GlassCard, GlassButton, GlassInput, GlassModal, Spinner,
 } from "../../../common/GlassUI";
 
 const LEVELS = [
@@ -17,7 +18,7 @@ export default function DesignationsTab({ refreshToken }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modal, setModal] = useState(false);
-  const [form, setForm] = useState({ title: "", level: "Mid Level" });
+  const [form, setForm] = useState({ title: "", code: "", level: "Mid Level" });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -43,9 +44,9 @@ export default function DesignationsTab({ refreshToken }) {
     if (!form.title.trim()) return setFormError("Title is required");
     setSaving(true);
     try {
-      await orgService.createDesignation({ title: form.title.trim(), level: form.level });
+      await orgService.createDesignation({ title: form.title.trim(), code: form.code.trim() || null, level: form.level });
       setModal(false);
-      setForm({ title: "", level: "Mid Level" });
+      setForm({ title: "", code: "", level: "Mid Level" });
       await load();
     } catch (e) {
       setFormError(e?.response?.data?.detail || "Save failed");
@@ -90,7 +91,7 @@ export default function DesignationsTab({ refreshToken }) {
               className="rounded-xl px-3 py-2 border"
               style={{ background: "var(--glass-hover)", borderColor: "var(--glass-border)" }}
             >
-              <div className="text-sm font-semibold">{d.title}</div>
+              <div className="text-sm font-semibold">{d.code ? `${d.code} — ` : ""}{d.title}</div>
               <div className="text-[11px]" style={{ color: "var(--glass-text-muted)" }}>
                 {d.level}
               </div>
@@ -101,6 +102,8 @@ export default function DesignationsTab({ refreshToken }) {
 
       <GlassModal open={modal} title="New Designation" onClose={() => setModal(false)}>
         <div className="space-y-3">
+          <CatalogPicker type="designations" onPick={(item) => setForm({ title: item.title, code: item.code, level: String(item.level) })} />
+          <GlassInput label="Code (optional)" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} />
           <GlassInput
             label="Title"
             value={form.title}
@@ -129,6 +132,7 @@ export default function DesignationsTab({ refreshToken }) {
                   {l}
                 </option>
               ))}
+              {Array.from({ length: 17 }, (_, i) => String(i + 1)).map((level) => <option key={level} value={level}>Level {level}</option>)}
             </select>
           </label>
           {formError && <div className="text-xs text-rose-500">{formError}</div>}

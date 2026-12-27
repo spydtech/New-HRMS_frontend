@@ -9,8 +9,9 @@ import { FiInbox, FiExternalLink } from "react-icons/fi";
 import { notificationsAPI } from "../services/api";
 import { useTheme } from "../context/ThemeContext";
 import { useToast } from "../super_admin/ui/Toast";
+import { avatarUrl } from "../services/avatar.mjs";
 
-const POLL_MS = 30000;
+const POLL_MS = 60000;
 
 const fmtWhen = (iso) => {
   if (!iso) return "";
@@ -36,10 +37,7 @@ export default function NotificationBell({
   const avatarFor = (actor) => {
     if (actor?.profile_image) return actor.profile_image;
     if (actor?.profileImage) return actor.profileImage;
-    const hex = (primaryHex || "#0098F1").replace("#", "");
-    return `https://ui-avatars.com/api/?background=f1f5f9&color=${hex}&name=${encodeURIComponent(
-      actor?.name || "?"
-    )}`;
+    return avatarUrl(actor?.name, primaryHex);
   };
 
   const [open, setOpen] = useState(false);

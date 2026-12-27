@@ -1,5 +1,6 @@
 import axios from "axios";
 import { PRODUCTION_API_URL } from "./productionApi.mjs";
+import { createInFlight } from "./inFlight.mjs";
 
 export const API_URL = (
   import.meta.env.VITE_API_URL ||
@@ -10,12 +11,18 @@ export const WS_CHAT_URL = API_URL.replace(/^http/, "ws") + "/chat";
 // Do NOT set a default Content-Type. Axios picks the right one automatically:
 // - JSON object → application/json
 // - FormData → multipart/form-data
-const api = axios.create({ baseURL: API_URL });
+const api = axios.create({ baseURL: API_URL, timeout: 30000 });
 const TIMESHEET_BASE = "/timesheet-settings";
+const inFlight = createInFlight();
+const sharedGet = (url, params) => {
+  const key = JSON.stringify([url, params || {}, localStorage.getItem("token") || localStorage.getItem("employeeJwt")]);
+  return inFlight(key, () => api.get(url, params ? { params } : undefined));
+};
 
 
 api.interceptors.request.use(
   (config) => {
+    config.metadata = { started: performance.now() };
     const token =
       localStorage.getItem("token") || localStorage.getItem("employeeJwt");
     if (token) config.headers.Authorization = `Bearer ${token}`;
@@ -25,8 +32,18 @@ api.interceptors.request.use(
 );
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (import.meta.env.DEV && response.config?.metadata?.started) {
+      const duration = Math.round(performance.now() - response.config.metadata.started);
+      if (duration >= 500) console.warn(`[API] ${response.config.method?.toUpperCase()} ${response.config.url}: ${duration}ms`);
+    }
+    return response;
+  },
   (error) => {
+    if (import.meta.env.DEV && error.config?.metadata?.started) {
+      const duration = Math.round(performance.now() - error.config.metadata.started);
+      console.warn(`[API] ${error.config.method?.toUpperCase()} ${error.config.url}: ${duration}ms (${error.response?.status || error.code || "network"})`);
+    }
     if (error.response?.status === 401 && !error.config?.skipAuthRedirect) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
@@ -43,7 +60,7 @@ api.interceptors.response.use(
 export const authAPI = {
   login: (credentials) => api.post("/auth/login", credentials),
   register: (userData) => api.post("/auth/register", userData),
-  getProfile: () => api.get("/auth/profile"),
+  getProfile: () => sharedGet("/auth/profile"),
   // Update profile image using the existing profile API
  uploadProfileImage: async (formData) => {
   const file = formData.get("profile_image");
@@ -94,7 +111,7 @@ export const superAdminAPI = {
 };
 
 export const employeesAPI = {
-  getAll: () => api.get("/employee/getAllEmployee"),
+  getAll: () => sharedGet("/employee/getAllEmployee"),
   register: (employeeData) => api.post("/employee/register", employeeData),
   update: (employeeId, employeeData) =>
     api.put(`/employee/update/${employeeId}`, employeeData),
@@ -123,7 +140,7 @@ export const documentsAPI = {
 };
 
 export const attendanceAPI = {
-  getAll: () => api.get("/attendance"),
+  getAll: () => sharedGet("/attendance"),
   create: (payload) => api.post("/attendance", payload),
   complete: (id, payload) => api.patch(`/attendance/${id}`, payload),
 };
@@ -333,7 +350,7 @@ export const payrollAPI = {
   listRunPayslips: (id) => api.get(`/payroll/runs/${id}/payslips`),
 
   // Payslips
-  listPayslips: (params = {}) => api.get("/payroll/payslips", { params }),
+  listPayslips: (params = {}) => sharedGet("/payroll/payslips", params),
   listPfAccounts: () => api.get("/payroll/pf-accounts"),
   getMyPfAccount: () => api.get("/payroll/pf-accounts/me"),
   savePfAccount: (userId, data) => api.put(`/payroll/pf-accounts/${userId}`, data),
@@ -476,8 +493,8 @@ export const companyInfoAPI = {
 
 // ---------- Notifications ----------
 export const notificationsAPI = {
-  list: (params = {}) => api.get("/notifications", { params }),
-  unreadCount: () => api.get("/notifications/unread-count"),
+  list: (params = {}) => sharedGet("/notifications", params),
+  unreadCount: () => sharedGet("/notifications/unread-count"),
   stats: () => api.get("/notifications/stats"),
   markOneRead: (id) => api.post(`/notifications/${id}/read`),
   markAllRead: () => api.post("/notifications/read-all"),
@@ -489,7 +506,7 @@ export const notificationsAPI = {
 // ---------- Tickets ----------
 export const ticketsAPI = {
   list: (params = {}) => api.get("/tickets", { params }),
-  stats: () => api.get("/tickets/stats"),
+  stats: () => sharedGet("/tickets/stats"),
   getById: (id) => api.get(`/tickets/${id}`),
   create: (data) => api.post("/tickets", data),
   update: (id, data) => api.patch(`/tickets/${id}`, data),
@@ -768,7 +785,7 @@ export const platformAPI = {
       cancel_at_period_end: true,
     }),
   getMySubscription: () => api.get("/platform/my-subscription"),
-  getMyOffers: () => api.get("/platform/my-offers"),
+  getMyOffers: () => sharedGet("/platform/my-offers"),
   respondToOffer: (offerId, status) =>
     api.post(`/platform/my-offers/${offerId}/response`, { status }),
   getOffers: () => api.get("/platform/offers"),
@@ -805,6 +822,7 @@ export const platformAPI = {
 export const orgService = {
   getTree:   () => api.get("/org/tree").then(r => r.data),
   getFlat:   () => api.get("/org/employees").then(r => r.data),
+  getCatalog: () => api.get("/org/catalog").then(r => r.data),
 
   listDepartments:  () => api.get("/org/departments").then(r => r.data),
   createDepartment: (data) => api.post("/org/departments", data).then(r => r.data),

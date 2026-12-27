@@ -1,8 +1,9 @@
 // src/components/hr/hr_management/org/BranchesTab.jsx
 /* eslint-disable react/prop-types */
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { FaPlus, FaMapMarkerAlt } from "react-icons/fa";
 import { orgService } from "../../../../services/api";
+import CatalogPicker from "./CatalogPicker";
 import {
   GlassCard, GlassButton, GlassInput, GlassModal, GlassBadge, Spinner,
 } from "../../../common/GlassUI";
@@ -12,7 +13,7 @@ export default function BranchesTab({ refreshToken }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modal, setModal] = useState(false);
-  const [form, setForm] = useState({ name: "", address: "" });
+  const [form, setForm] = useState({ name: "", code: "", address: "" });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -41,10 +42,11 @@ export default function BranchesTab({ refreshToken }) {
     try {
       await orgService.createBranch({
         name: form.name.trim(),
+        code: form.code.trim() || null,
         address: form.address.trim(),
       });
       setModal(false);
-      setForm({ name: "", address: "" });
+      setForm({ name: "", code: "", address: "" });
       await load();
     } catch (e) {
       setFormError(e?.response?.data?.detail || "Save failed");
@@ -90,7 +92,7 @@ export default function BranchesTab({ refreshToken }) {
               style={{ background: "var(--glass-hover)", borderColor: "var(--glass-border)" }}
             >
               <div className="flex items-center justify-between">
-                <div className="font-semibold text-sm">{b.name}</div>
+                <div className="font-semibold text-sm">{b.code ? `${b.code} — ` : ""}{b.name}</div>
                 <GlassBadge tone={b.is_active ? "success" : "danger"}>
                   {b.is_active ? "Active" : "Inactive"}
                 </GlassBadge>
@@ -105,6 +107,8 @@ export default function BranchesTab({ refreshToken }) {
 
       <GlassModal open={modal} title="New Branch" onClose={() => setModal(false)}>
         <div className="space-y-3">
+          <CatalogPicker type="branches" onPick={(item) => setForm({ name: item.name, code: item.code, address: item.address })} />
+          <GlassInput label="Code (optional)" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} />
           <GlassInput
             label="Branch name"
             value={form.name}

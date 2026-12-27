@@ -249,9 +249,10 @@
 
 // src/components/hr/hr_management/org/DepartmentsTab.jsx
 /* eslint-disable react/prop-types */
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { FaPlus, FaEdit, FaTrash, FaBuilding } from "react-icons/fa";
 import { orgService } from "../../../../services/api";
+import CatalogPicker from "./CatalogPicker";
 import {
   GlassCard, GlassButton, GlassInput, GlassModal, GlassBadge, Spinner,
 } from "../../../common/GlassUI";
@@ -427,6 +428,7 @@ export default function DepartmentsTab({ refreshToken }) {
         onClose={() => setModal(null)}
       >
         <div className="space-y-3 bg-white dark:bg-slate-900 p-2 rounded-xl">
+          {modal?.type === "create" && <CatalogPicker type="departments" onPick={(item) => setForm({ ...form, name: item.name, code: item.code })} />}
           <GlassInput
             label="Name"
             value={form.name}

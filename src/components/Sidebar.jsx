@@ -8342,19 +8342,9 @@ const SideBar = () => {
   }, [dispatch]);
 
   useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        const response = await authAPI.getProfile();
-        const userData = response?.data?.data || response?.data?.user || response?.data;
-        const image = userData?.profile_image || userData?.profileImage;
-        if (mounted && image) setProfileImage(image);
-      } catch (err) {
-        console.error("Profile image loading failed:", err?.response?.data || err);
-      }
-    })();
-    return () => { mounted = false; };
-  }, []);
+    const image = user.profile_image || user.profileImage;
+    if (image) setProfileImage(image);
+  }, [user.profile_image, user.profileImage]);
 
   useEffect(() => {
     if (activeTab === "AI Assistant") {

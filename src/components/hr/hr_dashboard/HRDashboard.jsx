@@ -1288,20 +1288,21 @@ import PropTypes from "prop-types";
 import {
   FaArrowUp, FaArrowDown, FaBell, FaSyncAlt,
   FaUsers, FaUserPlus, FaRupeeSign, FaChartLine,
-  FaInbox, FaChevronRight, FaBullhorn, FaPlus, FaPlayCircle,
+  FaInbox, FaChevronRight,
 } from "react-icons/fa";
 import { Doughnut, Bar, Line } from "react-chartjs-2";
 import { Chart } from "chart.js/auto";
 import { toast } from "react-toastify";
 import { employeesAPI, notificationsAPI } from "../../../services/api";
 import { useTheme } from "../../../context/ThemeContext";
+import { avatarUrl } from "../../../services/avatar.mjs";
 
 import DonutChartData from "./data/DonutChartData.json";
 import BarChartData from "./data/BarChartData.json";
 import LineChartData from "./data/LineChartData.json";
 
-const FALLBACK_AVATAR = "https://ui-avatars.com/api/?background=0098F1&color=fff&name=";
-const NOTIF_POLL_MS = 30000;
+const FALLBACK_AVATAR = avatarUrl("?");
+const NOTIF_POLL_MS = 60000;
 
 const fmtWhen = (iso) => {
   if (!iso) return "";
@@ -1316,7 +1317,7 @@ const fmtWhen = (iso) => {
 
 const avatarFor = (actor) =>
   actor?.profile_image ||
-  `${FALLBACK_AVATAR}${encodeURIComponent(actor?.name || "?")}`;
+  avatarUrl(actor?.name);
 
 // ────────────────────── Sub-components ──────────────────────
 
@@ -1349,6 +1350,14 @@ const KpiCard = ({ label, value, icon: Icon, trend, trendPositive }) => (
   </div>
 );
 
+KpiCard.propTypes = {
+  label: PropTypes.string.isRequired,
+  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  icon: PropTypes.elementType.isRequired,
+  trend: PropTypes.string,
+  trendPositive: PropTypes.bool,
+};
+
 const SectionHeader = ({ icon: Icon, title, subtitle, action }) => (
   <div className="flex items-start justify-between mb-4">
     <div className="flex items-start gap-3 min-w-0">
@@ -1366,6 +1375,13 @@ const SectionHeader = ({ icon: Icon, title, subtitle, action }) => (
     {action}
   </div>
 );
+
+SectionHeader.propTypes = {
+  icon: PropTypes.elementType,
+  title: PropTypes.string.isRequired,
+  subtitle: PropTypes.string,
+  action: PropTypes.node,
+};
 
 const NotifSkeleton = () => (
   <div className="flex items-start gap-3 p-3 animate-pulse">
@@ -1472,7 +1488,11 @@ const HRDashboard = ({ onOpenNotification, onViewNotifications }) => {
   useEffect(() => {
     loadNotifications();
     const id = setInterval(loadNotifications, NOTIF_POLL_MS);
-    return () => clearInterval(id);
+    window.addEventListener("hrms:notifications-changed", loadNotifications);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("hrms:notifications-changed", loadNotifications);
+    };
   }, [loadNotifications]);
 
   const handleNotifClick = async (n) => {
@@ -1592,33 +1612,6 @@ const HRDashboard = ({ onOpenNotification, onViewNotifications }) => {
         {/* KPI row */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {kpis.map((k) => <KpiCard key={k.label} {...k} />)}
-        </div>
-
-        {/* Run Ads banner — full gradient background */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[var(--primary-hover)] shadow-lg shadow-[var(--primary-rgb)]/20">
-          <div className="absolute inset-0 bg-white/10 backdrop-blur-sm" />
-          <div className="relative p-6 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-5 flex-1">
-              <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center shadow-lg flex-shrink-0">
-                <FaBullhorn size={24} className="text-white" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-white">Run Dashboard Ads & Announcements</h2>
-                <p className="text-sm text-white/85 mt-1 max-w-xl">
-                  Broadcast important company updates, upcoming events, or promotional
-                  campaigns directly to the employee feed.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 flex-shrink-0 w-full md:w-auto">
-              <button className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white text-slate-900 hover:bg-slate-100 px-5 py-2.5 rounded-lg font-bold text-sm transition-colors shadow-md">
-                <FaPlus size={12} /> Create Ad
-              </button>
-              <button className="flex items-center justify-center w-10 h-10 rounded-lg bg-white/20 hover:bg-white/30 border border-white/30 transition-colors backdrop-blur-sm">
-                <FaPlayCircle size={18} className="text-white" />
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* Charts row */}
@@ -1759,7 +1752,7 @@ const HRDashboard = ({ onOpenNotification, onViewNotifications }) => {
                         <div className="flex items-center gap-3">
                           <img
                             className="h-9 w-9 rounded-full ring-2 ring-white/50 shadow-sm flex-shrink-0"
-                            src={emp.profile_image || emp.profileImage || `https://ui-avatars.com/api/?background=0098F1&color=fff&name=${encodeURIComponent(emp.name || "?")}`}
+                            src={emp.profile_image || emp.profileImage || avatarUrl(emp.name)}
                             alt=""
                             onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = FALLBACK_AVATAR; }}
                           />

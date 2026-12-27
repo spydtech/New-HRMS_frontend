@@ -3519,9 +3519,9 @@ function NavBar({ onIconClick, options = [], isSidebarCollapsed, isMobile, onOpe
 
         {/* Right: quick actions + profile */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <NotificationBell iconColor="var(--primary)" accentColor="var(--primary)" onOpenNotification={onOpenNotification} onViewNotifications={onViewNotifications} />
           <div className="hidden xl:flex items-center gap-1.5">
             <AndroidDownload compact />
-            <NotificationBell iconColor="var(--primary)" accentColor="var(--primary)" onOpenNotification={onOpenNotification} onViewNotifications={onViewNotifications} />
 
             <div className="relative" ref={themeMenuRef}>
               <button
@@ -3639,7 +3639,6 @@ function NavBar({ onIconClick, options = [], isSidebarCollapsed, isMobile, onOpe
           {/* Tablet / mobile menu */}
           <div className="flex items-center gap-1 md:gap-1.5 xl:hidden relative">
             <AndroidDownload compact />
-            <NotificationBell iconColor="var(--primary)" accentColor="var(--primary)" onOpenNotification={onOpenNotification} onViewNotifications={onViewNotifications} />
             <div className="relative" ref={mobileThemeMenuRef}>
               <button
                 onClick={() => setThemeMenuOpen((o) => !o)}

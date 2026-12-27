@@ -2008,7 +2008,7 @@ export default function EmployeeActivities() {
             Employee · Activities
           </p>
           <h1 className="text-[28px] md:text-[34px] font-black text-slate-900 mt-1 tracking-tighter leading-tight">
-            Team Feed
+            Company Feeds
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             {activities.length}{" "}

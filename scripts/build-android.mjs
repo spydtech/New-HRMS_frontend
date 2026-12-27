@@ -13,4 +13,9 @@ if (!existsSync(apk)) throw new Error("Android build did not produce app-debug.a
 const downloads = resolve(root, "public/downloads");
 mkdirSync(downloads, { recursive: true });
 copyFileSync(apk, resolve(downloads, "rubichr.apk"));
+const webDownloads = resolve(root, "dist/downloads");
+if (existsSync(resolve(root, "dist"))) {
+  mkdirSync(webDownloads, { recursive: true });
+  copyFileSync(apk, resolve(webDownloads, "rubichr.apk"));
+}
 console.log("APK ready: public/downloads/rubichr.apk");

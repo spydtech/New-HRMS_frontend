@@ -526,6 +526,7 @@ import {
 } from "react-icons/fi";
 import { postsAPI } from "../../../services/api";
 import { useTheme } from "../../../context/ThemeContext";
+import { feedTimeAgo, feedTimeTitle } from "../../../services/feedTime.mjs";
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
@@ -535,16 +536,7 @@ const errMsg = (err) =>
   err?.message ||
   "Something went wrong";
 
-const timeAgo = (iso) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const secs = Math.floor((Date.now() - d.getTime()) / 1000);
-  if (secs < 60) return "just now";
-  if (secs < 3600) return `${Math.floor(secs / 60)}m ago`;
-  if (secs < 86400) return `${Math.floor(secs / 3600)}h ago`;
-  if (secs < 604800) return `${Math.floor(secs / 86400)}d ago`;
-  return d.toLocaleDateString();
-};
+const timeAgo = feedTimeAgo;
 
 const roleLabel = (role) =>
   (role || "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -586,8 +578,15 @@ const PostCard = ({ post, currentUserId, onLike, onDelete, onCommentAdded }) => 
   const [newComment, setNewComment] = useState("");
   const [postingComment, setPostingComment] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [, setClock] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock((value) => value + 1), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const isMine = post.is_mine || post.author.id === currentUserId;
+  const createdAt = post.created_at;
 
   const loadComments = useCallback(async () => {
     setLoadingComments(true);
@@ -658,7 +657,7 @@ const PostCard = ({ post, currentUserId, onLike, onDelete, onCommentAdded }) => 
           <div>
             <p className="font-semibold text-slate-900">{post.author.name}</p>
             <p className="text-xs text-slate-500">
-              {roleLabel(post.author.role)} · {timeAgo(post.created_at)}
+              {roleLabel(post.author.role)} · <time dateTime={createdAt} title={feedTimeTitle(createdAt)}>{timeAgo(createdAt)}</time>
             </p>
           </div>
         </div>
@@ -762,7 +761,7 @@ const PostCard = ({ post, currentUserId, onLike, onDelete, onCommentAdded }) => 
                     </p>
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] text-slate-400">
-                        {timeAgo(c.created_at)}
+                        <time dateTime={c.created_at} title={feedTimeTitle(c.created_at)}>{timeAgo(c.created_at)}</time>
                       </span>
                       {c.author.id === currentUserId && (
                         <button
@@ -959,9 +958,9 @@ export default function PostsFeed() {
           <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
             HR · Social
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">Company Feed</h1>
+          <h1 className="text-2xl font-bold text-slate-900 mt-1">Company Feeds</h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Share updates, ideas, and moments with the team.
+            Share updates, ideas, and moments across your company.
           </p>
         </div>
         <button

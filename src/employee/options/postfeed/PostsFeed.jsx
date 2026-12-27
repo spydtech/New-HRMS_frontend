@@ -523,6 +523,7 @@ import {
 import { toast } from "react-toastify";
 import { postsAPI } from "../../../services/api";
 import { useTheme } from "../../../context/ThemeContext";
+import { feedTimeAgo, feedTimeTitle } from "../../../services/feedTime.mjs";
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
@@ -541,16 +542,7 @@ const avatarFor = (person, primaryHex = "#0098F1") => {
   )}`;
 };
 
-const timeAgo = (iso) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const secs = Math.floor((Date.now() - d.getTime()) / 1000);
-  if (secs < 60) return "just now";
-  if (secs < 3600) return `${Math.floor(secs / 60)}m ago`;
-  if (secs < 86400) return `${Math.floor(secs / 3600)}h ago`;
-  if (secs < 604800) return `${Math.floor(secs / 86400)}d ago`;
-  return d.toLocaleDateString();
-};
+const timeAgo = feedTimeAgo;
 
 const roleLabel = (role) =>
   (role || "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -567,8 +559,15 @@ const PostCard = ({
   const [newComment, setNewComment] = useState("");
   const [postingComment, setPostingComment] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [, setClock] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock((value) => value + 1), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const isMine = post.is_mine || post.author?.id === currentUserId;
+  const createdAt = post.created_at;
   const authorName = post.author?.name || "Unknown";
   const authorImg = avatarFor(post.author, primaryHex);
 
@@ -655,7 +654,7 @@ const PostCard = ({
             <p className="text-[11px] font-medium text-slate-500 mt-0.5 truncate">
               {roleLabel(post.author?.role) || "Employee"}
               <span className="mx-1 text-slate-300">·</span>
-              {timeAgo(post.created_at)}
+              <time dateTime={createdAt} title={feedTimeTitle(createdAt)}>{timeAgo(createdAt)}</time>
             </p>
           </div>
         </div>
@@ -795,7 +794,7 @@ const PostCard = ({
                     {c.content}
                   </p>
                   <p className="text-[10px] text-slate-400 font-medium mt-1">
-                    {timeAgo(c.created_at)}
+                    <time dateTime={c.created_at} title={feedTimeTitle(c.created_at)}>{timeAgo(c.created_at)}</time>
                   </p>
                 </div>
               </div>
@@ -982,10 +981,10 @@ export default function PostsFeed() {
             Employee · Posts
           </p>
           <h1 className="text-[26px] md:text-[30px] font-black text-slate-900 mt-1 tracking-tighter leading-tight">
-            Team Feed
+            Company Feeds
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Share updates, ideas, and moments with your team.
+            Share updates, ideas, and moments across your company.
           </p>
         </div>
         <button

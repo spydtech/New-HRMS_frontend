@@ -3322,6 +3322,7 @@ import { usePermissionsContext } from "../context/PermissionsContext";
 import NotificationBell from "./NotificationBell";
 import { logoutUser } from "../store/slices/authSlice";
 import CloudMoodIcon from "./common/CloudMoodIcon";
+import AndroidDownload from "./common/AndroidDownload";
 
 // ✅ Local check to guarantee the switch button shows
 const FULL_ACCESS_ROLES = new Set(["super_admin", "company_admin", "admin","hr_amin"]);
@@ -3519,6 +3520,7 @@ function NavBar({ onIconClick, options = [], isSidebarCollapsed, isMobile, onOpe
         {/* Right: quick actions + profile */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <div className="hidden xl:flex items-center gap-1.5">
+            <AndroidDownload compact />
             <NotificationBell iconColor="var(--primary)" accentColor="var(--primary)" onOpenNotification={onOpenNotification} onViewNotifications={onViewNotifications} />
 
             <div className="relative" ref={themeMenuRef}>
@@ -3636,6 +3638,7 @@ function NavBar({ onIconClick, options = [], isSidebarCollapsed, isMobile, onOpe
 
           {/* Tablet / mobile menu */}
           <div className="flex items-center gap-1 md:gap-1.5 xl:hidden relative">
+            <AndroidDownload compact />
             <NotificationBell iconColor="var(--primary)" accentColor="var(--primary)" onOpenNotification={onOpenNotification} onViewNotifications={onViewNotifications} />
             <div className="relative" ref={mobileThemeMenuRef}>
               <button

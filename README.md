@@ -49,6 +49,10 @@ Set-Location android
 ```
 
 The debug APK is written to `android\app\build\outputs\apk\debug\app-debug.apk`.
+Run `npm run android:build` to build it and copy it to
+`public/downloads/rubichr.apk`. The navbar and sidebar show an Android download
+link when that file is available; the link is hidden inside the installed app.
+Run `npm run android:sync` before building a production-connected APK.
 The generated application ID `com.spydtech.hrms` is provisional; confirm it
 before publishing, as changing it later creates a different Android app.
 Release distribution requires a separately configured signing key; never

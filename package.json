@@ -8,6 +8,7 @@
     "build": "vite build",
     "android:sync": "node scripts/check-android-config.mjs && vite build && cap sync android",
     "android:open": "cap open android",
+    "android:build": "node scripts/build-android.mjs",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview"
   },

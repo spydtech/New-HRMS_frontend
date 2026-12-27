@@ -819,3 +819,26 @@ a:focus-visible {
     animation: none;
   }
 }
+
+@media (max-width: 767px) {
+  .app-bg-tint main,
+  .app-bg-tint [role="main"] {
+    min-width: 0;
+  }
+
+  .app-bg-tint table {
+    min-width: 640px;
+  }
+
+  .app-bg-tint input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .app-bg-tint select,
+  .app-bg-tint textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-bg-tint button,
+  .app-bg-tint a {
+    touch-action: manipulation;
+  }
+}

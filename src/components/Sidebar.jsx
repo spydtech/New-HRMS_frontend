@@ -8048,6 +8048,7 @@ import NotificationsPage from "./NotificationsPage";
 import PlatformOffersPrompt from "../admin/options/accountdetailes/PlatformOffersPrompt";
 import AIAssistant from "./ai/AIAssistant";
 import TaskManagement from "./project/TaskManagement";
+import AndroidDownload from "./common/AndroidDownload";
 import { orderSidebarSections } from "./sidebarOrder.mjs";
 
 const ACTIVE_TAB_KEY = "ACTIVE_TAB";
@@ -8838,6 +8839,7 @@ const SideBar = () => {
         <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleImageUpload} />
 
         <div className="flex-1 overflow-y-auto overflow-x-hidden pb-4 scrollbar-thin">
+          {!isSidebarCollapsed && <div className="px-3 pb-2"><AndroidDownload /></div>}
           {visibleSections.map((section) => (
             <div key={section.label}>
               {isSidebarCollapsed ? (
